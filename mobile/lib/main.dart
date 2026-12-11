@@ -3,9 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'core/config/config_error_app.dart';
+import 'core/config/firebase_bootstrap.dart';
 import 'core/theme/app_colors.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -16,5 +18,13 @@ void main() {
     ),
   );
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+
+  // Firebase (identité). Ignoré en mode USE_MOCK.
+  final firebaseError = await FirebaseBootstrap.init();
+  if (firebaseError != null) {
+    runApp(ConfigErrorApp(details: firebaseError));
+    return;
+  }
+
   runApp(const ProviderScope(child: SmartAttendanceApp()));
 }

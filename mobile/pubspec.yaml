@@ -14,10 +14,25 @@ dependencies:
   flutter_riverpod: ^2.6.1
   go_router: ^14.8.1
 
+  # --- Firebase : l'identité uniquement (Authentication). Pas de cloud_firestore :
+  # toutes les données passent par l'API FastAPI. Plages larges : pub choisit
+  # la paire firebase_core / firebase_auth compatible avec votre SDK.
+  firebase_core: '>=3.8.0 <5.0.0'
+  firebase_auth: '>=5.3.0 <7.0.0'
+
+  # --- Réseau et stockage sécurisé
+  dio: ^5.7.0
+  flutter_secure_storage: '>=9.2.2 <11.0.0'
+
+  # --- Caméra (étape IA) : prise de 1 à 5 photos puis redimensionnement
+  camera: ^0.11.0
+  image: ^4.2.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  mocktail: ^1.0.4
 
 flutter:
   uses-material-design: true
