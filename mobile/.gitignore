@@ -1,23 +1,43 @@
-# Secrets
+# --- Flutter / Dart (genere par flutter create) ---
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ / Android Studio
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# Flutter / Dart / Pub : fichiers generes, ne jamais les versionner
+**/doc/api/
+.dart_tool/
+.flutter-plugins-dependencies
+build/
+
+# Symbolication / obfuscation
+app.*.symbols
+app.*.map.json
+
+# Android Studio
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# --- Secrets et configuration locale (jamais versionnes) ---
+google-services.json
+dart_defines.json
 .env
 *.env
-*firebase*adminsdk*.json
-google-services.json
 key.properties
 *.jks
 *.keystore
-
-# Python (backend)
-__pycache__/
-*.pyc
-.venv/
-venv/
-
-# IDE / OS
-.idea/
-.vscode/
-.DS_Store
-Thumbs.db
-
-# Mobile : configuration locale (copier dart_defines.example.json)
-mobile/dart_defines.json
