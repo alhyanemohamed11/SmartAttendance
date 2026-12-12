@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/models.dart';
 import 'prof_providers.dart';
+import '../../../core/models/api_models.dart';
+import '../../../core/models/requests.dart';
 
 /// État de l'appel en cours (une seule séance à la fois).
 class AppelState {
@@ -66,6 +68,56 @@ class AppelController extends Notifier<AppelState> {
       simulerPanne: state.simulerPanne,
       debut: DateTime.now(),
     );
+  }
+
+  List<Etudiant> etudiants = [];
+  ValiderResultat? resultat;
+
+  Future<void> charger(String id) async {
+    final data = await ref.read(profRepositoryProvider).appel(id);
+    if (data.seance.validee) throw StateError('Séance déjà validée.');
+    etudiants = data.etudiants.map((e) => e.etudiant).toList();
+    resultat = null;
+    state = AppelState(
+      seance: data.seance,
+      mode: data.mode ?? AppelMode.manuel,
+      statuts: {for (final e in data.etudiants) e.etudiant.id: e.statut},
+      debut: DateTime.now(),
+    );
+  }
+
+  List<StatutAppel> get _statuts => [
+    for (final e in etudiants)
+      StatutAppel(etudiantId: e.id, statut: state.statuts[e.id]!),
+  ];
+
+  Future<void> sauvegarder() async {
+    await ref
+        .read(profRepositoryProvider)
+        .enregistrerBrouillon(
+          state.seance!.id,
+          BrouillonAppel(mode: AppelMode.manuel, statuts: _statuts),
+        );
+  }
+
+  Future<void> validerManuel() async {
+    final id = state.seance!.id;
+    final r = await ref
+        .read(profRepositoryProvider)
+        .validerAppel(
+          ValiderRequest(
+            seanceId: id,
+            mode: AppelMode.manuel,
+            statuts: _statuts,
+          ),
+        );
+    resultat = r;
+    state = state.copyWith(seance: r.seance, mode: AppelMode.manuel);
+    ref.invalidate(seancesDuJourProvider);
+    ref.invalidate(seancesParDateProvider);
+    ref.invalidate(historiqueProvider);
+    ref.invalidate(seanceProvider(id));
+    ref.invalidate(appelProvider(id));
   }
 
   void choisirMode(AppelMode m) => state = state.copyWith(mode: m);

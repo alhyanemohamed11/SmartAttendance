@@ -17,6 +17,21 @@ class ConfirmationScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final st = ref.watch(appelControllerProvider);
+    final resultat = ref.read(appelControllerProvider.notifier).resultat;
+    if (st.mode == AppelMode.manuel &&
+        (resultat == null || resultat.seance.id != seanceId)) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Confirmation')),
+        body: Center(
+          child: TextButton(
+            onPressed: () => context.go('/prof'),
+            child: const Text(
+              'Aucune validation confirmée. Retour à l’accueil',
+            ),
+          ),
+        ),
+      );
+    }
     final duree = st.debut == null
         ? null
         : DateTime.now().difference(st.debut!);
@@ -90,7 +105,7 @@ class ConfirmationScreen extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: StatTile(
-                        value: '${st.presents}',
+                        value: '${resultat?.presents ?? st.presents}',
                         label: 'Présents',
                         icon: Icons.check_rounded,
                         accent: AppColors.palm,
@@ -100,7 +115,7 @@ class ConfirmationScreen extends ConsumerWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: StatTile(
-                        value: '${st.absents}',
+                        value: '${resultat?.absents ?? st.absents}',
                         label: 'Absents',
                         icon: Icons.close_rounded,
                         accent: AppColors.terracotta,
@@ -127,7 +142,7 @@ class ConfirmationScreen extends ConsumerWidget {
                           'Photos temporaires supprimées du serveur',
                         ),
                       _Check(
-                        '${st.absents} étudiant${st.absents > 1 ? 's' : ''} notifié${st.absents > 1 ? 's' : ''} (push FCM)',
+                        '${resultat?.notificationsEnvoyees ?? st.absents} notification(s) enregistrée(s)',
                       ),
                       const _Check('Action journalisée', last: true),
                     ],

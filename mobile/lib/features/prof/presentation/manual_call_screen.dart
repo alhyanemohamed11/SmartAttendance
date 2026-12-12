@@ -8,7 +8,6 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/common.dart';
 import '../application/appel_controller.dart';
-import '../application/prof_providers.dart';
 
 enum _Filtre { tous, presents, absents }
 
@@ -23,6 +22,46 @@ class ManualCallScreen extends ConsumerStatefulWidget {
 
 class _ManualCallScreenState extends ConsumerState<ManualCallScreen> {
   bool _rafale = false;
+  bool _busy = false;
+  bool _ready = false;
+  Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _charger();
+    });
+  }
+
+  Future<void> _charger() async {
+    setState(() {
+      _ready = false;
+      _error = null;
+    });
+    try {
+      final c = ref.read(appelControllerProvider.notifier);
+      await c.charger(widget.seanceId);
+      c.choisirMode(AppelMode.manuel);
+      if (mounted) setState(() => _ready = true);
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  Future<void> _sauvegarder() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(appelControllerProvider.notifier).sauvegarder();
+      if (mounted) showToast(context, 'Brouillon enregistré');
+    } catch (e) {
+      if (mounted) showToast(context, '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   _Filtre _filtre = _Filtre.tous;
   String _query = '';
 
@@ -31,9 +70,7 @@ class _ManualCallScreenState extends ConsumerState<ManualCallScreen> {
   Offset _drag = Offset.zero;
 
   List<Etudiant> get _etudiants {
-    final st = ref.read(appelControllerProvider);
-    final groupe = st.seance?.groupe ?? '';
-    return ref.read(profRepositoryProvider).etudiantsDuGroupe(groupe);
+    return ref.read(appelControllerProvider.notifier).etudiants;
   }
 
   void _decider(Etudiant e, bool present) {
@@ -58,18 +95,32 @@ class _ManualCallScreenState extends ConsumerState<ManualCallScreen> {
           ConfirmValidationSheet(presents: st.presents, absents: st.absents),
     );
     if (ok != true || !mounted) return;
-    final s = st.seance;
-    ref.read(appelControllerProvider.notifier).finaliser();
-    if (s != null) {
-      ref
-          .read(validationsProvider.notifier)
-          .valider(s.id, st.presents, AppelMode.manuel);
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(appelControllerProvider.notifier).validerManuel();
+      if (mounted) context.go('/prof/appel/${widget.seanceId}/confirmation');
+    } catch (e) {
+      if (mounted) showToast(context, '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
-    context.go('/prof/appel/${widget.seanceId}/confirmation');
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!_ready)
+      return Scaffold(
+        appBar: AppBar(title: const Text('Appel manuel')),
+        body: Center(
+          child: _error == null
+              ? const CircularProgressIndicator()
+              : TextButton(
+                  onPressed: _charger,
+                  child: Text('$_error — Réessayer'),
+                ),
+        ),
+      );
     final st = ref.watch(appelControllerProvider);
     final tous = _etudiants;
     final q = _query.toLowerCase();
@@ -82,52 +133,66 @@ class _ManualCallScreenState extends ConsumerState<ManualCallScreen> {
           e.matricule.toLowerCase().contains(q);
     }).toList();
 
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            AppTopBar(
-              title: 'Appel manuel',
-              subtitle: st.seance == null
-                  ? null
-                  : '${st.seance!.module} · ${st.seance!.groupe}',
-              trailing: _ModeToggle(
-                rafale: _rafale,
-                onChanged: (v) => setState(() {
-                  _rafale = v;
-                  _index = 0;
-                  _drag = Offset.zero;
-                }),
+    return AbsorbPointer(
+      absorbing: _busy,
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              AppTopBar(
+                title: 'Appel manuel',
+                subtitle: st.seance == null
+                    ? null
+                    : '${st.seance!.module} · ${st.seance!.groupe}',
+                trailing: _ModeToggle(
+                  rafale: _rafale,
+                  onChanged: (v) => setState(() {
+                    _rafale = v;
+                    _index = 0;
+                    _drag = Offset.zero;
+                  }),
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-              child: _CounterCard(
-                presents: st.presents,
-                total: st.total,
-                onToutPresent: () {
-                  HapticFeedback.mediumImpact();
-                  ref.read(appelControllerProvider.notifier).toutPresent();
-                },
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                child: _CounterCard(
+                  presents: st.presents,
+                  total: st.total,
+                  onToutPresent: () {
+                    HapticFeedback.mediumImpact();
+                    ref.read(appelControllerProvider.notifier).toutPresent();
+                  },
+                ),
               ),
-            ),
-            Expanded(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 300),
-                child: _rafale
-                    ? _buildRafale(tous, st)
-                    : _buildListe(visibles, st),
+              TextButton(
+                onPressed: _sauvegarder,
+                child: const Text('Enregistrer le brouillon'),
               ),
-            ),
-          ],
+              if (st.statuts.values.any(
+                (s) =>
+                    s != PresenceStatus.present && s != PresenceStatus.absent,
+              ))
+                const Text(
+                  'Tranchez tous les statuts incertains avant validation.',
+                ),
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  child: _rafale
+                      ? _buildRafale(tous, st)
+                      : _buildListe(visibles, st),
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-      bottomNavigationBar: BottomActionBar(
-        child: PrimaryButton(
-          label:
-              'Valider l\'appel · ${st.presents} présent${st.presents > 1 ? 's' : ''}',
-          icon: Icons.check_rounded,
-          onPressed: _valider,
+        bottomNavigationBar: BottomActionBar(
+          child: PrimaryButton(
+            label:
+                'Valider l\'appel · ${st.presents} présent${st.presents > 1 ? 's' : ''}',
+            icon: Icons.check_rounded,
+            onPressed: _valider,
+          ),
         ),
       ),
     );

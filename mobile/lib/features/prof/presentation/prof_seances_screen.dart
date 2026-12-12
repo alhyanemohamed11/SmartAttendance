@@ -34,10 +34,10 @@ class _ProfSeancesScreenState extends ConsumerState<ProfSeancesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final repo = ref.watch(profRepositoryProvider);
+    final async = ref.watch(seancesParDateProvider(_jour));
     final validations = ref.watch(validationsProvider);
     final seances = [
-      for (final s in repo.seancesPour(_jour)) avecValidation(s, validations),
+      for (final s in async.valueOrNull ?? []) avecValidation(s, validations),
     ];
     final now = DateTime.now();
 
@@ -134,7 +134,15 @@ class _ProfSeancesScreenState extends ConsumerState<ProfSeancesScreen> {
                     action:
                         '${seances.length} séance${seances.length > 1 ? 's' : ''}',
                   ),
-                  if (seances.isEmpty)
+                  if (async.isLoading)
+                    const SkeletonList(count: 3)
+                  else if (async.hasError)
+                    TextButton(
+                      onPressed: () =>
+                          ref.invalidate(seancesParDateProvider(_jour)),
+                      child: Text('${async.error} — Réessayer'),
+                    )
+                  else if (seances.isEmpty)
                     const EmptyState(
                       icon: Icons.free_breakfast_outlined,
                       title: 'Aucune séance',

@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/mock/mock_data.dart';
 import '../../../core/models/models.dart';
 import '../../../core/widgets/common.dart';
-import '../application/appel_controller.dart';
 
 /// Point d'entrée unique pour ouvrir l'appel d'une séance.
 void ouvrirSeance(BuildContext context, WidgetRef ref, Seance s) {
@@ -25,6 +24,5 @@ void ouvrirSeance(BuildContext context, WidgetRef ref, Seance s) {
     );
     return;
   }
-  ref.read(appelControllerProvider.notifier).demarrer(s);
   context.push('/prof/appel/${s.id}/mode');
 }

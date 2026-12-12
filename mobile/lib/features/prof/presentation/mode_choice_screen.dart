@@ -9,7 +9,7 @@ import '../../../core/theme/app_text.dart';
 import '../../../core/utils/fr_format.dart';
 import '../../../core/widgets/common.dart';
 import '../application/appel_controller.dart';
-import '../application/prof_providers.dart';
+import '../../../core/config/app_config.dart';
 
 class ModeChoiceScreen extends ConsumerStatefulWidget {
   const ModeChoiceScreen({super.key, required this.seanceId});
@@ -21,18 +21,31 @@ class ModeChoiceScreen extends ConsumerStatefulWidget {
 }
 
 class _ModeChoiceScreenState extends ConsumerState<ModeChoiceScreen> {
+  bool _loading = true;
+  Object? _error;
+
   @override
   void initState() {
     super.initState();
     // Sécurité : si l'écran est ouvert directement, on initialise l'appel.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final st = ref.read(appelControllerProvider);
-      if (st.seance?.id != widget.seanceId) {
-        final s = ref.read(profRepositoryProvider).seance(widget.seanceId);
-        if (s != null) ref.read(appelControllerProvider.notifier).demarrer(s);
-      }
+      _charger();
     });
+  }
+
+  Future<void> _charger() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      await ref.read(appelControllerProvider.notifier).charger(widget.seanceId);
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   void _continuer(AppelState st) {
@@ -44,7 +57,7 @@ class _ModeChoiceScreenState extends ConsumerState<ModeChoiceScreen> {
       case AppelMode.visage:
         ref.read(appelControllerProvider.notifier).reinitialiserPhotos();
         context.push(
-          st.simulerPanne
+          (st.simulerPanne || !AppConfig.useMock)
               ? '/prof/appel/$id/ia-indisponible'
               : '/prof/appel/$id/camera',
         );
@@ -60,6 +73,18 @@ class _ModeChoiceScreenState extends ConsumerState<ModeChoiceScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_loading || _error != null)
+      return Scaffold(
+        appBar: AppBar(title: const Text('Mode d’appel')),
+        body: Center(
+          child: _loading
+              ? const CircularProgressIndicator()
+              : TextButton(
+                  onPressed: _charger,
+                  child: Text('$_error — Réessayer'),
+                ),
+        ),
+      );
     final st = ref.watch(appelControllerProvider);
     final notifier = ref.read(appelControllerProvider.notifier);
     final s = st.seance;
