@@ -21,7 +21,8 @@ from .repositories.profils import (
     MemoireProfilRepository,
     ProfilRepository,
 )
-from .routers import health, session
+from .routers import absences, divers, health, ia, reclamations, referentiel, seances, session, utilisateurs
+from .services import Services
 
 logger = logging.getLogger("smartattendance.http")
 
@@ -31,9 +32,10 @@ def create_app(
     *,
     token_verifier: TokenVerifier | None = None,
     profils: ProfilRepository | None = None,
+    services: Services | None = None,
 ) -> FastAPI:
-    """Construit l'application. Les tests injectent `token_verifier` et
-    `profils` pour fonctionner sans Firebase."""
+    """Construit l'application. Les tests injectent `token_verifier`,
+    `profils` et `services` pour fonctionner sans Firebase."""
     settings = settings or get_settings()
     logging.basicConfig(
         level=settings.log_level.upper(),
@@ -74,6 +76,8 @@ def create_app(
 
     app.state.token_verifier = token_verifier
     app.state.profils = profils
+    # Services métier (P3) : chaque domaine non encore branché répond 501.
+    app.state.services = services or Services()
 
     if settings.cors_origins:
         app.add_middleware(
@@ -105,5 +109,6 @@ def create_app(
 
     install_error_handlers(app)
     app.include_router(health.router)
-    app.include_router(session.router)
+    for module in (session, utilisateurs, referentiel, seances, absences, reclamations, divers, ia):
+        app.include_router(module.router)
     return app
