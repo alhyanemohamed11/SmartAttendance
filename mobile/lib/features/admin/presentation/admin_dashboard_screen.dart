@@ -19,11 +19,14 @@ class AdminDashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider).user;
     final async = ref.watch(dashboardProvider);
-    final enAttente = ref
-        .watch(reclamationsProvider)
-        .where((r) => r.statut == ReclamationStatut.enAttente)
-        .length;
-    final enroles = ref.watch(enrolementProvider).length;
+    final enAttente = async.asData?.value.reclamationsEnAttente ?? 0;
+    final enroles = async.asData?.value.totalEnroles ?? 0;
+    final totalEnrolement =
+        async.asData?.value.enrolement.fold<int>(
+          0,
+          (sum, g) => sum + g.total,
+        ) ??
+        0;
 
     return Scaffold(
       body: SafeArea(
@@ -143,13 +146,18 @@ class AdminDashboardScreen extends ConsumerWidget {
                                   ),
                                 ),
                                 const SizedBox(height: 8),
-                                SlimProgress(value: enroles / 24, height: 6),
+                                SlimProgress(
+                                  value: totalEnrolement == 0
+                                      ? 0.0
+                                      : enroles / totalEnrolement,
+                                  height: 6,
+                                ),
                               ],
                             ),
                           ),
                           const SizedBox(width: 14),
                           Text(
-                            '$enroles/24',
+                            '$enroles/$totalEnrolement',
                             style: AppText.mono(
                               14,
                               color: AppColors.ink,

@@ -99,7 +99,9 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
             ),
           );
       // La liste des comptes reste alimentée par AdminRepository (F8).
-      ref.read(utilisateursProvider.notifier).ajouter(resultat.utilisateur);
+      ref.invalidate(comptesProvider);
+      ref.invalidate(etudiantsProvider);
+      ref.invalidate(dashboardProvider);
       if (!mounted) return;
       showToast(context, 'Compte créé pour ${resultat.utilisateur.nomComplet}');
       final temporaire = resultat.motDePasseTemporaire;

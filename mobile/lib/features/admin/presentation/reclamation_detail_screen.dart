@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/models.dart';
+import '../../../core/models/requests.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/fr_format.dart';
@@ -29,14 +30,31 @@ class _ReclamationDetailScreenState
     super.dispose();
   }
 
-  void _decider(Reclamation r, ReclamationStatut s) {
+  bool _enCours = false;
+  Future<void> _decider(Reclamation r, ReclamationStatut s) async {
+    if (_enCours) return;
+    _enCours = true;
     HapticFeedback.mediumImpact();
     final txt = _reponse.text.trim().isEmpty
         ? (s == ReclamationStatut.acceptee
               ? 'Absence justifiée.'
               : 'Justificatif insuffisant.')
         : _reponse.text.trim();
-    ref.read(reclamationsProvider.notifier).repondre(r.id, s, txt);
+    try {
+      await ref
+          .read(adminRepositoryProvider)
+          .traiterReclamation(r.id, TraiterRequest(decision: s, reponse: txt));
+      if (!mounted) return;
+      ref.invalidate(reclamationsListeProvider);
+      ref.invalidate(dashboardProvider);
+      ref.invalidate(journalProvider);
+    } catch (e) {
+      if (mounted) showToast(context, 'Erreur : $e');
+      return;
+    } finally {
+      _enCours = false;
+    }
+    if (!mounted) return;
     showToast(
       context,
       s == ReclamationStatut.acceptee
@@ -47,11 +65,38 @@ class _ReclamationDetailScreenState
 
   @override
   Widget build(BuildContext context) {
-    final list = ref.watch(reclamationsProvider);
-    final r = list.firstWhere(
-      (x) => x.id == widget.reclamationId,
-      orElse: () => list.first,
-    );
+    final source = ref.watch(reclamationsListeProvider);
+    if (source.isLoading)
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (source.hasError)
+      return Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              AppTopBar(title: 'Chargement impossible'),
+              Text('${source.error}'),
+              TextButton(
+                onPressed: () => ref.invalidate(reclamationsListeProvider),
+                child: const Text('Réessayer'),
+              ),
+            ],
+          ),
+        ),
+      );
+    final list = source.requireValue;
+    final matches = list.where((x) => x.id == widget.reclamationId);
+    if (matches.isEmpty)
+      return Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              AppTopBar(title: 'Réclamation'),
+              Text('Réclamation introuvable'),
+            ],
+          ),
+        ),
+      );
+    final r = matches.first;
     final attente = r.statut == ReclamationStatut.enAttente;
 
     return Scaffold(

@@ -21,8 +21,34 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final users = ref.watch(utilisateursProvider);
-    final enroles = ref.watch(enrolementProvider);
+    final source = ref.watch(comptesProvider);
+    if (source.isLoading)
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (source.hasError)
+      return Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              AppTopBar(title: 'Chargement impossible'),
+              Text('${source.error}'),
+              TextButton(
+                onPressed: () => ref.invalidate(comptesProvider),
+                child: const Text('Réessayer'),
+              ),
+            ],
+          ),
+        ),
+      );
+    final users = source.requireValue;
+    final enroles =
+        ref
+            .watch(etudiantsProvider)
+            .asData
+            ?.value
+            .where((e) => e.enroleVisage)
+            .map((e) => e.id)
+            .toSet() ??
+        <String>{};
     final q = _query.toLowerCase();
     final list = users
         .where((u) => u.role == _role)

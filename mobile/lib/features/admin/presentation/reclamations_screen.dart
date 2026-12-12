@@ -23,7 +23,25 @@ class _AdminReclamationsScreenState
 
   @override
   Widget build(BuildContext context) {
-    final all = ref.watch(reclamationsProvider);
+    final source = ref.watch(reclamationsListeProvider);
+    if (source.isLoading)
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (source.hasError)
+      return Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              AppTopBar(title: 'Chargement impossible'),
+              Text('${source.error}'),
+              TextButton(
+                onPressed: () => ref.invalidate(reclamationsListeProvider),
+                child: const Text('Réessayer'),
+              ),
+            ],
+          ),
+        ),
+      );
+    final all = source.requireValue;
     final list = _filtre == null
         ? all
         : all.where((r) => r.statut == _filtre).toList();

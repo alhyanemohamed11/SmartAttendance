@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/mock/mock_data.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/common.dart';
@@ -24,8 +24,28 @@ class _EnrolementListScreenState extends ConsumerState<EnrolementListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final enroles = ref.watch(enrolementProvider);
-    final tous = MockData.etudiants;
+    final source = ref.watch(etudiantsProvider);
+    if (source.isLoading)
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (source.hasError)
+      return Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              AppTopBar(title: 'Chargement impossible'),
+              Text('${source.error}'),
+              TextButton(
+                onPressed: () => ref.invalidate(etudiantsProvider),
+                child: const Text('Réessayer'),
+              ),
+            ],
+          ),
+        ),
+      );
+    final tous = source.requireValue;
+    final enroles = AppConfig.useMock
+        ? ref.watch(enrolementProvider)
+        : tous.where((e) => e.enroleVisage).map((e) => e.id).toSet();
     final nb = tous.where((e) => enroles.contains(e.id)).length;
     final list = tous.where((e) {
       final ok = enroles.contains(e.id);
@@ -53,7 +73,7 @@ class _EnrolementListScreenState extends ConsumerState<EnrolementListScreen> {
                 child: Row(
                   children: [
                     AttendanceRing(
-                      value: nb / tous.length,
+                      value: tous.isEmpty ? 0.0 : nb / tous.length,
                       size: 88,
                       stroke: 9,
                       track: Colors.white.fade(0.15),
@@ -68,7 +88,7 @@ class _EnrolementListScreenState extends ConsumerState<EnrolementListScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'SIT2 – G1',
+                            'Tous les groupes',
                             style: AppText.eyebrow(color: AppColors.saffron),
                           ),
                           const SizedBox(height: 6),
@@ -131,7 +151,7 @@ class _EnrolementListScreenState extends ConsumerState<EnrolementListScreen> {
                         child: Panel(
                           padding: const EdgeInsets.all(12),
                           radius: 18,
-                          onTap: enroles.contains(e.id)
+                          onTap: !AppConfig.useMock || enroles.contains(e.id)
                               ? null
                               : () => context.push('/admin/enrolement/${e.id}'),
                           child: Row(
