@@ -1,4 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+
+import '../../../core/camera/f9_camera.dart';
+
+import '../../../core/config/app_config.dart';
+import '../../../core/camera/f9_capture_screen.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -35,6 +43,22 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
     super.dispose();
   }
 
+  final _cameraKey = GlobalKey<F9CameraState>();
+  final _images = <Uint8List>[];
+
+  @override
+  void initState() {
+    super.initState();
+
+    if (AppConfig.useMock) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          ref.read(appelControllerProvider.notifier).reinitialiserPhotos();
+        }
+      });
+    }
+  }
+
   void _capture() {
     final st = ref.read(appelControllerProvider);
     if (st.photos >= 5) {
@@ -45,13 +69,13 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
       );
       return;
     }
-    HapticFeedback.heavyImpact();
-    _flash.forward(from: 0);
-    ref.read(appelControllerProvider.notifier).ajouterPhoto();
+    _cameraKey.currentState?.capture();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!AppConfig.useMock)
+      return F9CaptureScreen(id: widget.seanceId, enrolement: false);
     final st = ref.watch(appelControllerProvider);
     final photos = st.photos;
 
@@ -61,9 +85,22 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
         backgroundColor: Colors.black,
         body: Stack(
           children: [
-            // Aperçu (simulé)
+            // Aperçu réel de la caméra
             Positioned.fill(
-              child: CustomPaint(painter: ClassroomPainter(variant: photos)),
+              child: F9Camera(
+                key: _cameraKey,
+                showButton: false,
+                onPhoto: (bytes) {
+                  if (!mounted || _images.length >= 5) return;
+
+                  setState(() => _images.add(bytes));
+
+                  HapticFeedback.heavyImpact();
+                  _flash.forward(from: 0);
+
+                  ref.read(appelControllerProvider.notifier).ajouterPhoto();
+                },
+              ),
             ),
             // Viseur
             Positioned.fill(
@@ -192,13 +229,24 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
                                       const SizedBox(width: 8),
                                   itemBuilder: (context, i) => _Thumb(
                                     variant: i,
+                                    bytes: i < _images.length
+                                        ? _images[i]
+                                        : null,
                                     onRemove: i == photos - 1
-                                        ? () => ref
-                                              .read(
-                                                appelControllerProvider
-                                                    .notifier,
-                                              )
-                                              .retirerPhoto()
+                                        ? () {
+                                            if (_images.isNotEmpty) {
+                                              setState(() {
+                                                _images.removeLast();
+                                              });
+                                            }
+
+                                            ref
+                                                .read(
+                                                  appelControllerProvider
+                                                      .notifier,
+                                                )
+                                                .retirerPhoto();
+                                          }
                                         : null,
                                   ),
                                 ),
@@ -344,7 +392,9 @@ class _SmallGhostButton extends StatelessWidget {
 }
 
 class _Thumb extends StatelessWidget {
-  const _Thumb({required this.variant, this.onRemove});
+  const _Thumb({required this.variant, this.bytes, this.onRemove});
+
+  final Uint8List? bytes;
 
   final int variant;
   final VoidCallback? onRemove;
@@ -363,7 +413,9 @@ class _Thumb extends StatelessWidget {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(10),
-            child: CustomPaint(painter: ClassroomPainter(variant: variant)),
+            child: bytes == null
+                ? CustomPaint(painter: ClassroomPainter(variant: variant))
+                : Image.memory(bytes!, fit: BoxFit.cover),
           ),
         ),
         if (onRemove != null)

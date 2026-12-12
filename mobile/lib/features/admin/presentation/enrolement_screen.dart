@@ -1,4 +1,10 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/camera/f9_camera.dart';
+
+import '../../../core/config/app_config.dart';
+import '../../../core/camera/f9_capture_screen.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,7 +13,7 @@ import '../../../core/mock/mock_data.dart';
 import '../../../core/models/models.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
-import '../../../core/widgets/classroom_painter.dart';
+
 import '../../../core/widgets/common.dart';
 import '../application/admin_providers.dart';
 
@@ -46,7 +52,14 @@ class _EnrolementScreenState extends ConsumerState<EnrolementScreen>
     super.dispose();
   }
 
+  final _cameraKey = GlobalKey<F9CameraState>();
+
   void _capturer() {
+    _cameraKey.currentState?.capture();
+  }
+
+  void _photoCapturee() {
+    if (!mounted || _etape != 1) return;
     HapticFeedback.heavyImpact();
     setState(() => _etape = 2);
     _verif.forward(from: 0);
@@ -60,13 +73,18 @@ class _EnrolementScreenState extends ConsumerState<EnrolementScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (!AppConfig.useMock)
+      return F9CaptureScreen(id: widget.etudiantId, enrolement: true);
     final e = MockData.etudiant(widget.etudiantId);
 
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
-            AppTopBar(title: 'Enrôlement facial', subtitle: e.nomComplet),
+            AppTopBar(
+              title: 'Enrôlement facial · Démo',
+              subtitle: e.nomComplet,
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
               child: _Stepper(etape: _etape),
@@ -288,12 +306,23 @@ class _EnrolementScreenState extends ConsumerState<EnrolementScreen>
             child: Stack(
               fit: StackFit.expand,
               children: [
-                CustomPaint(
-                  painter: PortraitPainter(
-                    deuxVisages: _simulerDeuxVisages,
-                    guideColor: _simulerDeuxVisages
-                        ? AppColors.saffron
-                        : Colors.white,
+                F9Camera(
+                  key: _cameraKey,
+                  showButton: false,
+                  onPhoto: (_) => _photoCapturee(),
+                ),
+                IgnorePointer(
+                  child: Center(
+                    child: FractionallySizedBox(
+                      widthFactor: 0.65,
+                      heightFactor: 0.72,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(200),
+                          border: Border.all(color: Colors.white, width: 3),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
                 Positioned(
@@ -415,7 +444,7 @@ class _EnrolementScreenState extends ConsumerState<EnrolementScreen>
               echec
                   ? 'Plusieurs visages détectés'
                   : (_verif.isCompleted
-                        ? 'Empreinte enregistrée'
+                        ? 'Enrôlement simulé terminé'
                         : 'Vérification de la photo'),
               textAlign: TextAlign.center,
               style: AppText.display(24),
@@ -424,7 +453,7 @@ class _EnrolementScreenState extends ConsumerState<EnrolementScreen>
             Text(
               echec
                   ? 'La photo de référence doit contenir exactement un visage. Reprenez la photo.'
-                  : 'Le serveur vérifie la qualité puis calcule l\'empreinte.',
+                  : 'Mode démo : vérification simulée, sans serveur.',
               textAlign: TextAlign.center,
               style: AppText.body(14, color: AppColors.inkSoft, height: 1.4),
             ),
