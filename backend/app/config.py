@@ -37,6 +37,16 @@ class Settings(BaseSettings):
     app_timezone: str = "Africa/Casablanca"
     log_level: str = "INFO"
 
+    # Paramètres par défaut, utilisés tant que `parametres/application`
+    # n'existe pas en base (CONTRAT_FIRESTORE.md §2.14).
+    seuil_bas: float = 0.90
+    seuil_haut: float = 1.10
+    voix_seuil_present: float = 0.75
+    voix_seuil_verifier: float = 0.55
+    poids_visage: float = 0.6
+    poids_voix: float = 0.4
+    seuil_absences: int = 4
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_origins(cls, v: object) -> object:
@@ -57,6 +67,12 @@ class Settings(BaseSettings):
             if self.data_backend is DataBackend.memoire:
                 raise ValueError("DATA_BACKEND=memoire est interdit en production.")
         return self
+
+    @property
+    def parametres_defaut(self) -> dict[str, float | int]:
+        return {k: getattr(self, k) for k in (
+            "seuil_bas", "seuil_haut", "voix_seuil_present", "voix_seuil_verifier",
+            "poids_visage", "poids_voix", "seuil_absences")}
 
     @property
     def utilise_firebase(self) -> bool:

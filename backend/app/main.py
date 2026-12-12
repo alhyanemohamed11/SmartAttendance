@@ -16,6 +16,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from .auth.tokens import DevTokenVerifier, FirebaseTokenVerifier, TokenVerifier
 from .config import AuthMode, DataBackend, Settings, get_settings
 from .errors import install_error_handlers
+from .repositories.comptes import FirebaseComptes, MemoireComptes
+from .repositories.demo import donnees_demo
+from .repositories.depot import FirestoreDepot, MemoireDepot
 from .repositories.profils import (
     FirestoreProfilRepository,
     MemoireProfilRepository,
@@ -23,6 +26,7 @@ from .repositories.profils import (
 )
 from .routers import absences, divers, health, ia, reclamations, referentiel, seances, session, utilisateurs
 from .services import Services
+from .services.metier import Contexte, services_metier
 
 logger = logging.getLogger("smartattendance.http")
 
@@ -35,7 +39,10 @@ def create_app(
     services: Services | None = None,
 ) -> FastAPI:
     """Construit l'application. Les tests injectent `token_verifier`,
-    `profils` et `services` pour fonctionner sans Firebase."""
+    `profils` et `services` pour fonctionner sans Firebase.
+
+    Sans `services`, les services métier sont branchés sur les mêmes données
+    que les profils : Firestore, ou la démonstration en mémoire."""
     settings = settings or get_settings()
     logging.basicConfig(
         level=settings.log_level.upper(),
@@ -53,7 +60,7 @@ def create_app(
 
     firebase_app = None
     besoin_firebase = (token_verifier is None and settings.auth_mode is AuthMode.firebase) or (
-        profils is None and settings.data_backend is DataBackend.firestore
+        (profils is None or services is None) and settings.data_backend is DataBackend.firestore
     )
     if besoin_firebase:
         from .firebase import init_firebase
@@ -66,18 +73,27 @@ def create_app(
             if settings.auth_mode is AuthMode.dev
             else FirebaseTokenVerifier(firebase_app)
         )
-    if profils is None:
-        if settings.data_backend is DataBackend.memoire:
-            profils = MemoireProfilRepository()
-        else:
-            from firebase_admin import firestore
+    if settings.data_backend is DataBackend.memoire:
+        donnees = donnees_demo(fuseau=settings.app_timezone)
+        depot, comptes = MemoireDepot(donnees), MemoireComptes(donnees)
+        if profils is None:
+            profils = MemoireProfilRepository(donnees)
+    else:
+        from firebase_admin import firestore
 
-            profils = FirestoreProfilRepository(firestore.client(firebase_app))
+        client = firestore.client(firebase_app)
+        depot, comptes = FirestoreDepot(client), FirebaseComptes(firebase_app)
+        if profils is None:
+            profils = FirestoreProfilRepository(client)
 
     app.state.token_verifier = token_verifier
     app.state.profils = profils
-    # Services métier (P3) : chaque domaine non encore branché répond 501.
-    app.state.services = services or Services()
+    if services is None:
+        services = services_metier(Contexte(
+            depot=depot, comptes=comptes, fuseau=settings.app_timezone,
+            parametres_defaut=settings.parametres_defaut,
+        ))
+    app.state.services = services
 
     if settings.cors_origins:
         app.add_middleware(
