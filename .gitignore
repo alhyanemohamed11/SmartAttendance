@@ -18,3 +18,9 @@ venv/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Firebase CLI
+.firebaserc
+.firebase/
+firebase-debug.log
+firestore-debug.log

@@ -15,6 +15,15 @@ subprojects {
     val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
+// CameraX 1.5 (plugin camera_android_camerax) : sa compilation a besoin de
+// CallbackToFutureAdapter, que camera-core ne transmet pas.
+subprojects {
+    if (name == "camera_android_camerax") {
+        plugins.withId("com.android.library") {
+            dependencies.add("implementation", "androidx.concurrent:concurrent-futures:1.2.0")
+        }
+    }
+}
 subprojects {
     project.evaluationDependsOn(":app")
 }
