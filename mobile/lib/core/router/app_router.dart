@@ -3,6 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/admin/presentation/admin_dashboard_screen.dart';
+import '../../features/admin/presentation/admin_seances_screen.dart';
+import '../../features/admin/presentation/affectation_form_screen.dart';
+import '../../features/admin/presentation/filiere_form_screen.dart';
+import '../../features/admin/presentation/groupe_form_screen.dart';
+import '../../features/admin/presentation/module_form_screen.dart';
+import '../../features/admin/presentation/seance_form_screen.dart';
 import '../../features/admin/presentation/admin_plus_screen.dart';
 import '../../features/admin/presentation/admin_users_screen.dart';
 import '../../features/admin/presentation/enrolement_list_screen.dart';
@@ -118,6 +124,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => ReclamationDetailScreen(reclamationId: state.pathParameters['id']!),
       ),
       GoRoute(path: '/admin/groupes', builder: (context, state) => const GroupesModulesScreen()),
+      GoRoute(path: '/admin/groupes/nouveau', builder: (context, state) => const GroupeFormScreen()),
+      GoRoute(path: '/admin/filieres/nouvelle', builder: (context, state) => const FiliereFormScreen()),
+      GoRoute(path: '/admin/modules/nouveau', builder: (context, state) => const ModuleFormScreen()),
+      GoRoute(path: '/admin/affectations/nouvelle', builder: (context, state) => const AffectationFormScreen()),
+      GoRoute(path: '/admin/seances', builder: (context, state) => const AdminSeancesScreen()),
+      GoRoute(path: '/admin/seances/nouvelle', builder: (context, state) => const SeanceFormScreen()),
       GoRoute(path: '/admin/parametres', builder: (context, state) => const ParametresScreen()),
       GoRoute(path: '/admin/profil', builder: (context, state) => const ProfileScreen(showBack: true)),
 

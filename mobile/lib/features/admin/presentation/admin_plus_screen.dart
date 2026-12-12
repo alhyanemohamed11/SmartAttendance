@@ -24,6 +24,14 @@ class AdminPlusScreen extends ConsumerWidget {
         onTap: () => context.push('/admin/groupes'),
       ),
       _Tile(
+        icon: Icons.event_note_rounded,
+        title: 'Séances',
+        subtitle: 'Planifier et suivre',
+        color: AppColors.terracotta,
+        bg: AppColors.terracottaSoft,
+        onTap: () => context.push('/admin/seances'),
+      ),
+      _Tile(
         icon: Icons.tune_rounded,
         title: 'Paramètres IA',
         subtitle: 'Seuils ${seuils.bas.toStringAsFixed(2)} / ${seuils.haut.toStringAsFixed(2)}',
