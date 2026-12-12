@@ -7,6 +7,12 @@ from typing import Any, Protocol
 
 from ..schemas.communs import Role
 from ..schemas.utilisateurs import UtilisateurOut
+from .demo import donnees_demo  # noqa: F401  (réexport historique)
+
+
+# Champs lus dans `etudiants` : jamais `embedding_visage` (SERVEUR UNIQUEMENT).
+CHAMPS_ETUDIANT = ("utilisateur_id", "matricule", "groupe_id", "consentement_biometrique",
+                   "consentement_le", "enrole_visage", "enrole_visage_le", "cree_le")
 
 
 @dataclass(frozen=True)
@@ -97,8 +103,8 @@ def construire_profil(
 class MemoireProfilRepository:
     """Données de démonstration en mémoire (`DATA_BACKEND=memoire`).
 
-    Mêmes comptes que le mode fictif du mobile : `a1` (admin), `p1`
-    (professeur), `e1` (étudiante), plus `x1` (compte désactivé).
+    Voir `demo.py` : `a1` (admin), `p1` (professeur), `e1` (étudiante),
+    `x1` (compte désactivé)…
     """
 
     def __init__(self, donnees: dict[str, dict[str, dict[str, Any]]] | None = None):
@@ -130,7 +136,8 @@ class FirestoreProfilRepository:
         etudiant = groupe = None
         voix = False
         if utilisateur.get("role") == Role.etudiant.value:
-            etu_snap = self._db.collection("etudiants").document(uid).get()
+            etu_snap = self._db.collection("etudiants").document(uid).get(
+                field_paths=list(CHAMPS_ETUDIANT))
             etudiant = etu_snap.to_dict() if etu_snap.exists else None
             if etudiant and etudiant.get("groupe_id"):
                 g = self._db.collection("groupes").document(etudiant["groupe_id"]).get()
@@ -140,58 +147,3 @@ class FirestoreProfilRepository:
                 self._db.collection("empreintes_voix").document(uid).get(field_paths=[]).exists
             )
         return construire_profil(uid, utilisateur, etudiant, groupe, voix)
-
-
-def donnees_demo() -> dict[str, dict[str, dict[str, Any]]]:
-    return {
-        "utilisateurs": {
-            "a1": {
-                "email": "scolarite@fstg.ac.ma",
-                "prenom": "Nadia",
-                "nom": "Berrada",
-                "role": "admin",
-                "actif": True,
-                "departement": "Service de scolarité",
-                "avatar_index": 2,
-            },
-            "p1": {
-                "email": "k.benjelloun@fstg.ac.ma",
-                "prenom": "Karim",
-                "nom": "Benjelloun",
-                "role": "professeur",
-                "actif": True,
-                "departement": "Département Informatique",
-                "avatar_index": 1,
-            },
-            "e1": {
-                "email": "y.elidrissi@fstg.ac.ma",
-                "prenom": "Yasmine",
-                "nom": "El Idrissi",
-                "role": "etudiant",
-                "actif": True,
-                "avatar_index": 0,
-            },
-            "x1": {
-                "email": "ancien@fstg.ac.ma",
-                "prenom": "Compte",
-                "nom": "Désactivé",
-                "role": "professeur",
-                "actif": False,
-                "departement": "Département Informatique",
-                "avatar_index": 3,
-            },
-        },
-        "etudiants": {
-            "e1": {
-                "utilisateur_id": "e1",
-                "matricule": "SIT24-001",
-                "groupe_id": "sit2-g1",
-                "enrole_visage": True,
-                "embedding_visage": [0.0] * 512,  # ne doit jamais sortir
-            },
-        },
-        "groupes": {
-            "sit2-g1": {"code": "SIT2-G1", "libelle": "SIT2 – G1", "filiere_id": "sit"},
-        },
-        "empreintes_voix": {},
-    }

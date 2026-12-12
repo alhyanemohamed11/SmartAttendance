@@ -5,3 +5,4 @@ pydantic>=2.7,<3
 pydantic-settings>=2.3,<3
 firebase-admin>=6.5,<8
 python-multipart>=0.0.9
+tzdata>=2024.1  # fuseau Africa/Casablanca sous Windows
