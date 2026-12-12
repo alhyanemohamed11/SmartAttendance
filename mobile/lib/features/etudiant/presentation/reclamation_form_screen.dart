@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/models/models.dart';
+import '../../../core/models/requests.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/fr_format.dart';
@@ -42,26 +43,39 @@ class _ReclamationFormScreenState extends ConsumerState<ReclamationFormScreen> {
   }
 
   Future<void> _envoyer() async {
+    if (_envoi) return;
     setState(() => _tente = true);
     if (_motif == null || _description.text.trim().length < 5) {
       HapticFeedback.heavyImpact();
       return;
     }
     setState(() => _envoi = true);
-    await Future<void>.delayed(const Duration(milliseconds: 1100));
-    if (!mounted) return;
-    ref.read(absencesProvider.notifier).deposerReclamation(widget.absenceId);
-    ref
-        .read(notificationsProvider.notifier)
-        .ajouter(
-          AppNotification(
-            id: 'n${DateTime.now().millisecondsSinceEpoch}',
-            type: NotifType.reclamation,
-            titre: 'Réclamation envoyée',
-            message: 'Motif : $_motif. Réponse sous 48 h ouvrées.',
-            date: DateTime.now(),
-          ),
-        );
+    try {
+      final repo = ref.read(etudiantRepositoryProvider);
+      await repo.deposerReclamation(
+        ReclamationCreate(
+          absenceId: widget.absenceId,
+          motifCode: const {
+            'Maladie': 'maladie',
+            'Erreur de reconnaissance': 'erreur_reconnaissance',
+            'Retard justifié': 'retard_justifie',
+            'Autre': 'autre',
+          }[_motif]!,
+          description: _description.text.trim(),
+        ),
+      );
+      if (!mounted) return;
+      ref.invalidate(mesAbsencesProvider);
+      ref.invalidate(mesReclamationsProvider);
+      ref.invalidate(mesNotificationsProvider);
+      ref.invalidate(accueilEtudiantProvider);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _envoi = false);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Envoi impossible : $e')));
+      return;
+    }
     HapticFeedback.mediumImpact();
     setState(() {
       _envoi = false;
@@ -71,11 +85,26 @@ class _ReclamationFormScreenState extends ConsumerState<ReclamationFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final list = ref.watch(absencesProvider);
-    final a = list.firstWhere(
-      (x) => x.id == widget.absenceId,
-      orElse: () => list.first,
-    );
+    final asyncData = ref.watch(mesAbsencesProvider);
+    if (asyncData.isLoading)
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (asyncData.hasError)
+      return Scaffold(
+        body: Center(
+          child: TextButton(
+            onPressed: () => ref.invalidate(mesAbsencesProvider),
+            child: const Text('Erreur de chargement — Réessayer'),
+          ),
+        ),
+      );
+    final list = asyncData.requireValue;
+    final matches = list.where((x) => x.id == widget.absenceId);
+    if (matches.isEmpty)
+      return Scaffold(
+        appBar: AppBar(),
+        body: const Center(child: Text('Absence introuvable')),
+      );
+    final a = matches.first;
 
     return Scaffold(
       body: SafeArea(
@@ -251,7 +280,13 @@ class _ReclamationFormScreenState extends ConsumerState<ReclamationFormScreen> {
                   : GestureDetector(
                       onTap: () {
                         HapticFeedback.selectionClick();
-                        setState(() => _fichier = true);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Envoi de fichier non disponible actuellement',
+                            ),
+                          ),
+                        );
                       },
                       child: CustomPaint(
                         painter: _DashedBorderPainter(),

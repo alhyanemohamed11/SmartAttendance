@@ -21,7 +21,19 @@ class _AbsencesScreenState extends ConsumerState<AbsencesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final all = ref.watch(absencesProvider);
+    final asyncData = ref.watch(mesAbsencesProvider);
+    if (asyncData.isLoading)
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (asyncData.hasError)
+      return Scaffold(
+        body: Center(
+          child: TextButton(
+            onPressed: () => ref.invalidate(mesAbsencesProvider),
+            child: const Text('Erreur de chargement — Réessayer'),
+          ),
+        ),
+      );
+    final all = asyncData.requireValue;
     final list = _filtre == null
         ? all
         : all.where((a) => a.statut == _filtre).toList();

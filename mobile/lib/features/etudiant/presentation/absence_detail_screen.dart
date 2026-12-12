@@ -17,11 +17,26 @@ class AbsenceDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final list = ref.watch(absencesProvider);
-    final a = list.firstWhere(
-      (x) => x.id == absenceId,
-      orElse: () => list.first,
-    );
+    final asyncData = ref.watch(mesAbsencesProvider);
+    if (asyncData.isLoading)
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (asyncData.hasError)
+      return Scaffold(
+        body: Center(
+          child: TextButton(
+            onPressed: () => ref.invalidate(mesAbsencesProvider),
+            child: const Text('Erreur de chargement — Réessayer'),
+          ),
+        ),
+      );
+    final list = asyncData.requireValue;
+    final matches = list.where((x) => x.id == absenceId);
+    if (matches.isEmpty)
+      return Scaffold(
+        appBar: AppBar(),
+        body: const Center(child: Text('Absence introuvable')),
+      );
+    final a = matches.first;
 
     final etapes = <(String, String, bool)>[
       (

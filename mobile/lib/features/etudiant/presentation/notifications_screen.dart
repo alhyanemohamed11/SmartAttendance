@@ -13,8 +13,38 @@ class NotificationsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final list = ref.watch(notificationsProvider);
-    final nonLues = ref.watch(nonLuesProvider);
+    final asyncData = ref.watch(mesNotificationsProvider);
+    if (asyncData.isLoading)
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (asyncData.hasError)
+      return Scaffold(
+        body: Center(
+          child: TextButton(
+            onPressed: () => ref.invalidate(mesNotificationsProvider),
+            child: const Text('Erreur de chargement — Réessayer'),
+          ),
+        ),
+      );
+    final list = asyncData.requireValue;
+    final nonLues = list.where((n) => !n.lue).length;
+    Future<void> lire(String? id) async {
+      try {
+        final repo = ref.read(etudiantRepositoryProvider);
+        if (id == null) {
+          await repo.toutMarquerLu();
+        } else {
+          await repo.marquerLue(id);
+        }
+        if (!context.mounted) return;
+        ref.invalidate(mesNotificationsProvider);
+        ref.invalidate(accueilEtudiantProvider);
+      } catch (e) {
+        if (context.mounted)
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text('Action impossible : $e')));
+      }
+    }
+
     final now = DateTime.now();
 
     final aujourdhui = list
@@ -37,10 +67,7 @@ class NotificationsScreen extends ConsumerWidget {
         for (final n in items)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: _NotifTile(
-              notif: n,
-              onTap: () => ref.read(notificationsProvider.notifier).lire(n.id),
-            ),
+            child: _NotifTile(notif: n, onTap: () => lire(n.id)),
           ),
       ],
     ];
@@ -59,8 +86,7 @@ class NotificationsScreen extends ConsumerWidget {
               trailing: nonLues == 0
                   ? null
                   : TextButton(
-                      onPressed: () =>
-                          ref.read(notificationsProvider.notifier).toutLire(),
+                      onPressed: () => lire(null),
                       child: const Text('Tout lire'),
                     ),
             ),

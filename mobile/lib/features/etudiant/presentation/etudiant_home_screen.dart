@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/mock/mock_data.dart';
 import '../../../core/models/models.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -19,11 +18,24 @@ class EtudiantHomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider).user;
-    final statsAsync = ref.watch(statsModulesProvider);
-    final repo = ref.watch(etudiantRepositoryProvider);
-    final notifs = ref.watch(notificationsProvider);
-    final nonLues = ref.watch(nonLuesProvider);
-    final prochaine = MockData.seancesDuJour()[1];
+    final asyncData = ref.watch(accueilEtudiantProvider);
+    if (asyncData.isLoading)
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (asyncData.hasError)
+      return Scaffold(
+        body: Center(
+          child: TextButton(
+            onPressed: () => ref.invalidate(accueilEtudiantProvider),
+            child: const Text('Erreur de chargement — Réessayer'),
+          ),
+        ),
+      );
+    final accueil = asyncData.requireValue;
+    final statsAsync = ref.watch(accueilEtudiantProvider);
+    final notifs =
+        ref.watch(mesNotificationsProvider).asData?.value ??
+        <AppNotification>[];
+    final nonLues = accueil.nonLues;
 
     return Scaffold(
       body: SafeArea(
@@ -32,7 +44,7 @@ class EtudiantHomeScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 130),
           children: [
             PageTitle(
-              eyebrow: MockData.g1,
+              eyebrow: accueil.groupe,
               title: 'Salut ${user?.prenom ?? ''} 👋',
               trailing: RoundIconButton(
                 icon: Icons.notifications_none_rounded,
@@ -54,21 +66,25 @@ class EtudiantHomeScreen extends ConsumerWidget {
                 title: 'Erreur',
                 message: '$e',
               ),
-              data: (stats) {
-                final abs = stats.fold<int>(0, (a, s) => a + s.absences);
-                final total = stats.fold<int>(0, (a, s) => a + s.seances);
-                final assiduite = total == 0 ? 1.0 : 1 - abs / total;
+              data: (data) {
+                final stats = data.statsModules;
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _AssiduiteHero(
-                      assiduite: assiduite,
-                      absences: abs,
-                      serie: repo.serie(),
-                      semaine: repo.semaine(),
+                      assiduite: data.assiduite,
+                      absences: data.absences,
+                      serie: data.serie,
+                      semaine: data.semaine.take(6).toList(),
                     ),
                     const SectionTitle('Prochaine séance'),
-                    SessionTicket(seance: prochaine, highlight: true),
+                    if (data.prochaineSeance != null)
+                      SessionTicket(
+                        seance: data.prochaineSeance!,
+                        highlight: true,
+                      )
+                    else
+                      const Text('Aucune séance prévue'),
                     SectionTitle('Par module', action: 'Seuil : 4 absences'),
                     SizedBox(
                       height: 178,

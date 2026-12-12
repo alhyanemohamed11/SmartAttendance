@@ -76,5 +76,12 @@ final notificationsProvider =
     );
 
 final nonLuesProvider = Provider<int>(
-  (ref) => ref.watch(notificationsProvider).where((n) => !n.lue).length,
+  (ref) =>
+      ref
+          .watch(mesNotificationsProvider)
+          .asData
+          ?.value
+          .where((n) => !n.lue)
+          .length ??
+      0,
 );
