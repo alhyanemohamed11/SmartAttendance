@@ -66,7 +66,7 @@ class _EnrolementScreenState extends ConsumerState<EnrolementScreen>
   }
 
   void _terminer(Etudiant e) {
-    ref.read(enrolementProvider.notifier).enroler(e.id);
+    ref.read(enrolesSessionProvider.notifier).enroler(e.id);
     showToast(context, '${e.nomComplet} est enrôlé(e) ✓');
     context.pop();
   }

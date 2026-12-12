@@ -113,16 +113,6 @@ abstract class AdminRepository {
 
   /// Modifie les réglages (`PUT /api/parametres`).
   Future<Parametres> enregistrerParametres(Parametres parametres);
-
-  // ------------------------------------------- Maquette (écrans migrés en F8)
-  //
-  // Méthodes synchrones encore utilisées par les écrans de la maquette.
-  // Elles ne fonctionnent qu'en mode `USE_MOCK=true` et disparaîtront quand
-  // F8 aura branché l'espace administrateur sur les méthodes ci-dessus.
-
-  List<AppUser> utilisateurs();
-  Set<String> etudiantsEnroles();
-  List<Reclamation> reclamations();
 }
 
 /// Implémentation fictive : données de [MockData], état conservé en mémoire.
@@ -284,15 +274,4 @@ class FakeAdminRepository implements AdminRepository {
     _parametres = parametres;
     return _parametres;
   }
-
-  // ------------------------------------------------------------- Maquette
-
-  @override
-  List<AppUser> utilisateurs() => MockData.utilisateurs();
-
-  @override
-  Set<String> etudiantsEnroles() => MockData.etudiantsEnroles();
-
-  @override
-  List<Reclamation> reclamations() => MockData.reclamations();
 }

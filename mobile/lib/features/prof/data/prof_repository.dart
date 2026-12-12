@@ -40,16 +40,9 @@ abstract class ProfRepository {
   /// `absent` sont acceptés : le professeur tranche tous les autres cas.
   Future<ValiderResultat> validerAppel(ValiderRequest requete);
 
-  // ------------------------------------- Maquette (écrans migrés en F6/F9)
-  //
-  // Ces méthodes synchrones alimentent encore les écrans de la maquette.
-  // Elles ne fonctionnent qu'en mode `USE_MOCK=true` ; le repository API les
-  // refuse. Elles disparaîtront quand F6 (séances, appel) et F9 (caméra)
-  // auront branché les écrans sur les méthodes ci-dessus.
-
-  List<Seance> seancesPour(DateTime jour);
-  Seance? seance(String id);
-  List<Etudiant> etudiantsDuGroupe(String groupe);
+  /// Démonstration de l'analyse faciale (mode `USE_MOCK=true`).
+  /// En mode réel, lève `service_ia_indisponible` (503) tant que l'IA n'est
+  /// pas branchée : l'app bascule alors sur l'appel manuel.
   Future<List<FaceMatch>> analyserPhotos(int nbPhotos);
 }
 
@@ -214,21 +207,7 @@ class FakeProfRepository implements ProfRepository {
     statusCode: 422,
   );
 
-  // ------------------------------------------------------------- Maquette
-
-  @override
-  List<Seance> seancesPour(DateTime jour) => [
-    for (final s in MockData.seancesPour(jour)) _appliquer(s),
-  ];
-
-  @override
-  Seance? seance(String id) {
-    final s = MockData.seanceById(id);
-    return s == null ? null : _appliquer(s);
-  }
-
-  @override
-  List<Etudiant> etudiantsDuGroupe(String groupe) => MockData.etudiants;
+  // ---------------------------------------------------- Démonstration IA
 
   @override
   Future<List<FaceMatch>> analyserPhotos(int nbPhotos) async =>

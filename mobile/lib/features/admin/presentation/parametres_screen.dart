@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/models/api_models.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/common.dart';
@@ -18,13 +20,108 @@ class _ParametresScreenState extends ConsumerState<ParametresScreen> {
   bool _voix = false;
   bool _fcm = true;
 
+  /// Réglages en cours de modification (`null` tant que rien n'est chargé).
+  Parametres? _brouillon;
+  bool _enregistrement = false;
+
   static const double _min = 0.6;
   static const double _max = 1.4;
+  static const double _ecart = 0.05;
+
+  static bool _identiques(Parametres a, Parametres b) =>
+      a.toJson().toString() == b.toJson().toString();
+
+  void _setBas(Parametres p, double v) => setState(
+    () => _brouillon = p.copyWith(
+      seuilBas: v,
+      seuilHaut: v + _ecart > p.seuilHaut ? v + _ecart : p.seuilHaut,
+    ),
+  );
+
+  void _setHaut(Parametres p, double v) => setState(
+    () => _brouillon = p.copyWith(
+      seuilHaut: v,
+      seuilBas: v - _ecart < p.seuilBas ? v - _ecart : p.seuilBas,
+    ),
+  );
+
+  /// Remet les seuils visage aux valeurs de départ (0,90 / 1,10) ; les autres
+  /// réglages du serveur sont conservés.
+  void _reinitialiser(Parametres p) {
+    const defaut = Parametres();
+    setState(
+      () => _brouillon = p.copyWith(
+        seuilBas: defaut.seuilBas,
+        seuilHaut: defaut.seuilHaut,
+      ),
+    );
+  }
+
+  Future<void> _enregistrer(Parametres p) async {
+    final erreur = p.erreur;
+    if (erreur != null) {
+      showToast(context, erreur, icon: Icons.error_outline_rounded);
+      return;
+    }
+    setState(() => _enregistrement = true);
+    try {
+      final enregistre = await ref
+          .read(adminRepositoryProvider)
+          .enregistrerParametres(p);
+      ref.invalidate(parametresProvider);
+      if (!mounted) return;
+      setState(() => _brouillon = enregistre);
+      showToast(context, 'Paramètres enregistrés');
+    } on ApiException catch (e) {
+      if (mounted) {
+        showToast(context, e.message, icon: Icons.error_outline_rounded);
+      }
+    } finally {
+      if (mounted) setState(() => _enregistrement = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final s = ref.watch(seuilsProvider);
-    final n = ref.read(seuilsProvider.notifier);
+    final source = ref.watch(parametresProvider);
+    final serveur = source.asData?.value;
+    final s = _brouillon ?? serveur;
+
+    if (s == null) {
+      return Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              const AppTopBar(title: 'Paramètres IA'),
+              Expanded(
+                child: Center(
+                  child: source.hasError
+                      ? Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              source.error is ApiException
+                                  ? (source.error! as ApiException).message
+                                  : 'Chargement impossible.',
+                              textAlign: TextAlign.center,
+                            ),
+                            TextButton(
+                              onPressed: () =>
+                                  ref.invalidate(parametresProvider),
+                              child: const Text('Réessayer'),
+                            ),
+                          ],
+                        )
+                      : const CircularProgressIndicator(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final modifie = serveur == null || !_identiques(s, serveur);
 
     return Scaffold(
       body: SafeArea(
@@ -34,7 +131,7 @@ class _ParametresScreenState extends ConsumerState<ParametresScreen> {
               title: 'Paramètres IA',
               subtitle: 'Seuils de décision FaceNet',
               trailing: TextButton(
-                onPressed: n.reinitialiser,
+                onPressed: _enregistrement ? null : () => _reinitialiser(s),
                 child: const Text('Réinitialiser'),
               ),
             ),
@@ -50,8 +147,8 @@ class _ParametresScreenState extends ConsumerState<ParametresScreen> {
                         Text('DISTANCE EUCLIDIENNE', style: AppText.eyebrow()),
                         const SizedBox(height: 14),
                         _ZoneBar(
-                          bas: s.bas,
-                          haut: s.haut,
+                          bas: s.seuilBas,
+                          haut: s.seuilHaut,
                           min: _min,
                           max: _max,
                         ),
@@ -59,24 +156,39 @@ class _ParametresScreenState extends ConsumerState<ParametresScreen> {
                         _SliderRow(
                           label: 'Seuil bas',
                           hint: 'En dessous : présent proposé',
-                          value: s.bas,
+                          value: s.seuilBas,
                           color: AppColors.palm,
                           min: _min,
-                          max: _max - 0.05,
-                          onChanged: n.setBas,
+                          max: _max - _ecart,
+                          onChanged: (v) => _setBas(s, v),
                         ),
                         const SizedBox(height: 10),
                         _SliderRow(
                           label: 'Seuil haut',
                           hint: 'Au-dessus : non reconnu',
-                          value: s.haut,
+                          value: s.seuilHaut,
                           color: AppColors.slate,
-                          min: _min + 0.05,
+                          min: _min + _ecart,
                           max: _max,
-                          onChanged: n.setHaut,
+                          onChanged: (v) => _setHaut(s, v),
                         ),
                       ],
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    key: const Key('parametres-enregistrer'),
+                    onPressed: modifie && !_enregistrement
+                        ? () => _enregistrer(s)
+                        : null,
+                    icon: _enregistrement
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.save_rounded),
+                    label: Text(modifie ? 'Enregistrer' : 'Enregistré'),
                   ),
                   const SizedBox(height: 12),
                   const InfoBanner(

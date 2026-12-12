@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_attendance/core/mock/mock_data.dart';
 import 'package:smart_attendance/core/models/models.dart';
 import 'package:smart_attendance/features/prof/application/appel_controller.dart';
+import 'package:smart_attendance/features/prof/application/prof_providers.dart';
+import 'package:smart_attendance/features/prof/data/prof_repository.dart';
 
 void main() {
   test(
@@ -15,11 +17,17 @@ void main() {
     },
   );
 
-  test('Finaliser un appel transforme les cas restants en absences', () {
-    final container = ProviderContainer();
+  test('Finaliser un appel transforme les cas restants en absences', () async {
+    final container = ProviderContainer(
+      overrides: [
+        profRepositoryProvider.overrideWithValue(
+          FakeProfRepository(latence: Duration.zero),
+        ),
+      ],
+    );
     addTearDown(container.dispose);
     final n = container.read(appelControllerProvider.notifier);
-    n.demarrer(MockData.seancesDuJour()[1]);
+    await n.charger(MockData.seancesDuJour()[1].id);
     n.appliquerAnalyse(MockData.analyseFaciale());
     n.finaliser();
     final st = container.read(appelControllerProvider);

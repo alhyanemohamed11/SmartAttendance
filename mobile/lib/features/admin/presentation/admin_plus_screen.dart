@@ -13,7 +13,7 @@ class AdminPlusScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final seuils = ref.watch(seuilsProvider);
+    final seuils = ref.watch(parametresProvider).asData?.value;
     final tiles = [
       _Tile(
         icon: Icons.account_tree_outlined,
@@ -34,8 +34,9 @@ class AdminPlusScreen extends ConsumerWidget {
       _Tile(
         icon: Icons.tune_rounded,
         title: 'Paramètres IA',
-        subtitle:
-            'Seuils ${seuils.bas.toStringAsFixed(2)} / ${seuils.haut.toStringAsFixed(2)}',
+        subtitle: seuils == null
+            ? 'Seuils de décision'
+            : 'Seuils ${seuils.seuilBas.toStringAsFixed(2)} / ${seuils.seuilHaut.toStringAsFixed(2)}',
         color: AppColors.saffronDark,
         bg: AppColors.saffronSoft,
         onTap: () => context.push('/admin/parametres'),

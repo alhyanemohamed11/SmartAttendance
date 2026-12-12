@@ -75,22 +75,7 @@ class ApiProfRepository implements ProfRepository {
     );
   }
 
-  // ------------------------------------------- Maquette (non disponible)
-
-  static UnsupportedError _maquette(String ecran) => UnsupportedError(
-    'Cet écran de la maquette n\u2019est pas encore connecté à l\u2019API '
-    '($ecran). Utiliser USE_MOCK=true ou attendre son branchement.',
-  );
-
-  @override
-  List<Seance> seancesPour(DateTime jour) => throw _maquette('F6 : séances');
-
-  @override
-  Seance? seance(String id) => throw _maquette('F6 : séance');
-
-  @override
-  List<Etudiant> etudiantsDuGroupe(String groupe) =>
-      throw _maquette('F6 : liste d\u2019appel');
+  // ---------------------------------------------------------------- IA
 
   /// La reconnaissance faciale relève de l'étape IA : tant qu'elle n'est pas
   /// branchée, l'app se comporte comme si le service IA était indisponible

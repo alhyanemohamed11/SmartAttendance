@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:smart_attendance/core/models/api_models.dart';
 import 'package:smart_attendance/core/models/models.dart';
 import 'package:smart_attendance/core/models/requests.dart';
 import 'package:smart_attendance/core/network/api_exception.dart';
@@ -309,7 +308,7 @@ void main() {
       expect(a.semaine, hasLength(6));
       expect(a.nonLues, 2);
       expect(a.prochaineSeance?.id, 's1');
-      expect((await repo.statsModules()).single.module, 'Conduite de projet');
+      expect(a.statsModules.single.module, 'Conduite de projet');
     });
 
     test('mesAbsences filtre par statut', () async {

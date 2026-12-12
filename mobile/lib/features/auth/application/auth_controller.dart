@@ -6,6 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/models/models.dart';
 import '../../../core/providers.dart';
+import '../../admin/application/admin_providers.dart';
+import '../../admin/application/gestion_providers.dart';
+import '../../etudiant/application/etudiant_providers.dart';
+import '../../prof/application/appel_controller.dart';
+import '../../prof/application/prof_providers.dart';
 import '../data/api_auth_repository.dart';
 import '../data/auth_exception.dart';
 import '../data/auth_repository.dart';
@@ -160,14 +165,52 @@ class AuthController extends ChangeNotifier {
   }
 }
 
+/// Oublie toutes les données propres au compte connecté.
+///
+/// Appelé à chaque déconnexion (volontaire ou session expirée) : sans cela,
+/// un autre compte connecté ensuite sur le même appareil verrait les séances,
+/// absences ou statistiques du précédent. Les providers `autoDispose` sont
+/// aussi invalidés au cas où un écran les garderait ouverts.
+@visibleForTesting
+void viderDonneesUtilisateur(void Function(ProviderOrFamily) invalider) {
+  for (final p in <ProviderOrFamily>[
+    // Professeur
+    seancesDuJourProvider,
+    historiqueProvider,
+    seancesParDateProvider,
+    seanceProvider,
+    appelProvider,
+    validationsProvider,
+    appelControllerProvider,
+    // Étudiant
+    accueilEtudiantProvider,
+    mesAbsencesProvider,
+    mesReclamationsProvider,
+    mesNotificationsProvider,
+    // Administrateur
+    dashboardProvider,
+    comptesProvider,
+    etudiantsProvider,
+    reclamationsListeProvider,
+    journalProvider,
+    parametresProvider,
+    enrolesSessionProvider,
+    filieresProvider,
+    groupesProvider,
+    modulesProvider,
+    affectationsProvider,
+    professeursProvider,
+    seancesAdminProvider,
+  ]) {
+    invalider(p);
+  }
+}
+
 final authControllerProvider = Provider<AuthController>((ref) {
   final controller = AuthController(
     ref.watch(authRepositoryProvider),
     sessionExpired: ref.watch(apiClientProvider).onSessionExpired,
-    onSignedOut: () {
-      // Point d'extension : invalider ici les providers de données liées à
-      // l'utilisateur (séances, absences…) quand ils existeront (F5).
-    },
+    onSignedOut: () => viderDonneesUtilisateur(ref.invalidate),
   );
   ref.onDispose(controller.dispose);
   return controller;

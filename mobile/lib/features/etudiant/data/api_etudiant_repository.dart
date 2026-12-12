@@ -62,29 +62,4 @@ class ApiEtudiantRepository implements EtudiantRepository {
   Future<void> toutMarquerLu() async {
     await _api.post('/api/notifications/lire-tout');
   }
-
-  // ------------------------------------------- Maquette (non disponible)
-
-  static UnsupportedError _maquette(String ecran) => UnsupportedError(
-    'Cet écran de la maquette n\u2019est pas encore connecté à l\u2019API '
-    '($ecran). Utiliser USE_MOCK=true ou attendre son branchement.',
-  );
-
-  /// Les statistiques par module viennent de l'accueil.
-  @override
-  Future<List<ModuleStat>> statsModules() async =>
-      (await accueil()).statsModules;
-
-  @override
-  List<Absence> absences() => throw _maquette('F7 : absences');
-
-  @override
-  List<AppNotification> notifications() =>
-      throw _maquette('F7 : notifications');
-
-  @override
-  List<JourEtat> semaine() => throw _maquette('F7 : accueil');
-
-  @override
-  int serie() => throw _maquette('F7 : accueil');
 }

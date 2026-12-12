@@ -1,5 +1,6 @@
 import 'package:camera/camera.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 
@@ -87,18 +88,11 @@ class F9CameraState extends State<F9Camera> with WidgetsBindingObserver {
     XFile? file;
     try {
       file = await c.takePicture();
-      final decoded = img.decodeImage(await file.readAsBytes());
-      if (decoded == null) throw StateError('Image invalide');
-      final oriented = img.bakeOrientation(decoded);
-      final resized = oriented.width > 1600 || oriented.height > 1600
-          ? img.copyResize(
-              oriented,
-              width: oriented.width >= oriented.height ? 1600 : null,
-              height: oriented.height > oriented.width ? 1600 : null,
-            )
-          : oriented;
-      if (mounted)
-        widget.onPhoto(Uint8List.fromList(img.encodeJpg(resized, quality: 80)));
+      final bytes = await file.readAsBytes();
+      // Décodage, rotation, redimensionnement et JPEG hors du thread de
+      // l'interface : sinon l'écran se fige 1 à 3 s sur une photo de 12 Mpx.
+      final jpeg = await compute(preparerPhoto, bytes);
+      if (mounted) widget.onPhoto(jpeg);
     } catch (_) {
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
@@ -151,6 +145,24 @@ class F9CameraState extends State<F9Camera> with WidgetsBindingObserver {
       ],
     );
   }
+}
+
+/// Prépare une photo pour l'envoi (cahier des charges) : orientation EXIF
+/// appliquée, côté le plus long ≤ 1600 px, JPEG qualité 80.
+///
+/// Fonction de premier niveau pour pouvoir être exécutée par `compute`.
+Uint8List preparerPhoto(Uint8List brute) {
+  final decoded = img.decodeImage(brute);
+  if (decoded == null) throw StateError('Image invalide');
+  final oriented = img.bakeOrientation(decoded);
+  final resized = oriented.width > 1600 || oriented.height > 1600
+      ? img.copyResize(
+          oriented,
+          width: oriented.width >= oriented.height ? 1600 : null,
+          height: oriented.height > oriented.width ? 1600 : null,
+        )
+      : oriented;
+  return Uint8List.fromList(img.encodeJpg(resized, quality: 80));
 }
 
 Future<dynamic> envoyerPhotosF9(

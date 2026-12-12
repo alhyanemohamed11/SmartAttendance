@@ -59,6 +59,8 @@ class MockData {
       matricule: 'SIT24-${(i + 1).toString().padLeft(3, '0')}',
       groupe: g1,
       avatarIndex: i % 8,
+      // Les 3 derniers étudiants n'ont pas encore d'empreinte faciale.
+      enroleVisage: i < 21,
     ),
   );
 

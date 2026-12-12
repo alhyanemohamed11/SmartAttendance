@@ -68,10 +68,15 @@ class RoleShell extends ConsumerWidget {
 
     final badges = <int>{};
     if (role == Role.etudiant && ref.watch(nonLuesProvider) > 0) badges.add(2);
+    // Badge « réclamations en attente » : données de l'API (ou du mode
+    // fictif), jamais bloquant si la liste n'est pas encore chargée.
     if (role == Role.admin &&
-        ref
-            .watch(reclamationsProvider)
-            .any((r) => r.statut == ReclamationStatut.enAttente)) {
+        (ref
+                .watch(reclamationsListeProvider)
+                .asData
+                ?.value
+                .any((r) => r.statut == ReclamationStatut.enAttente) ??
+            false)) {
       badges.add(3);
     }
 

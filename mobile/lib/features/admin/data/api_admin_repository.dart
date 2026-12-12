@@ -108,20 +108,4 @@ class ApiAdminRepository implements AdminRepository {
         await _api.put('/api/parametres', body: parametres.toJson()),
         Parametres.fromJson,
       );
-
-  // ------------------------------------------- Maquette (non disponible)
-
-  static UnsupportedError _maquette(String ecran) => UnsupportedError(
-    'Cet écran de la maquette n\u2019est pas encore connecté à l\u2019API '
-    '($ecran). Utiliser USE_MOCK=true ou attendre son branchement.',
-  );
-
-  @override
-  List<AppUser> utilisateurs() => throw _maquette('F8 : comptes');
-
-  @override
-  Set<String> etudiantsEnroles() => throw _maquette('F8 : enrôlement');
-
-  @override
-  List<Reclamation> reclamations() => throw _maquette('F8 : réclamations');
 }

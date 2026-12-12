@@ -37,18 +37,6 @@ abstract class EtudiantRepository {
 
   /// Marque toutes les notifications lues (`POST /api/notifications/lire-tout`).
   Future<void> toutMarquerLu();
-
-  // ------------------------------------------- Maquette (écrans migrés en F7)
-  //
-  // Méthodes synchrones encore utilisées par les écrans de la maquette.
-  // Elles ne fonctionnent qu'en mode `USE_MOCK=true` et disparaîtront quand
-  // F7 aura branché l'espace étudiant sur les méthodes ci-dessus.
-
-  Future<List<ModuleStat>> statsModules();
-  List<Absence> absences();
-  List<AppNotification> notifications();
-  List<JourEtat> semaine();
-  int serie();
 }
 
 /// Implémentation fictive : données de [MockData], état conservé en mémoire,
@@ -172,28 +160,4 @@ class FakeEtudiantRepository implements EtudiantRepository {
     await _attendre();
     _notifications = [for (final n in _notifications) n.copyWith(lue: true)];
   }
-
-  // ------------------------------------------------------------- Maquette
-
-  @override
-  Future<List<ModuleStat>> statsModules() async {
-    await Future<void>.delayed(
-      latence == Duration.zero
-          ? Duration.zero
-          : const Duration(milliseconds: 600),
-    );
-    return MockData.moduleStats;
-  }
-
-  @override
-  List<Absence> absences() => MockData.absencesEtudiant();
-
-  @override
-  List<AppNotification> notifications() => MockData.notificationsEtudiant();
-
-  @override
-  List<JourEtat> semaine() => MockData.semaineEtudiant();
-
-  @override
-  int serie() => MockData.serieEnCours;
 }

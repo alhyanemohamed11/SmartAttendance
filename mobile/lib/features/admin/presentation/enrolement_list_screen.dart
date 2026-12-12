@@ -43,9 +43,11 @@ class _EnrolementListScreenState extends ConsumerState<EnrolementListScreen> {
         ),
       );
     final tous = source.requireValue;
-    final enroles = AppConfig.useMock
-        ? ref.watch(enrolementProvider)
-        : tous.where((e) => e.enroleVisage).map((e) => e.id).toSet();
+    final enroles = {
+      for (final e in tous)
+        if (e.enroleVisage) e.id,
+      ...ref.watch(enrolesSessionProvider),
+    };
     final nb = tous.where((e) => enroles.contains(e.id)).length;
     final list = tous.where((e) {
       final ok = enroles.contains(e.id);

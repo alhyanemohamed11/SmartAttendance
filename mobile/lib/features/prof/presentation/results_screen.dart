@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/models/api_models.dart';
 import '../../../core/models/models.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -46,8 +47,9 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
   @override
   Widget build(BuildContext context) {
     final st = ref.watch(appelControllerProvider);
-    final enroles = ref.watch(enrolementProvider);
-    final seuils = ref.watch(seuilsProvider);
+    final enrolesSession = ref.watch(enrolesSessionProvider);
+    final seuils =
+        ref.watch(parametresProvider).asData?.value ?? const Parametres();
     final notifier = ref.read(appelControllerProvider.notifier);
 
     // Ordre : à vérifier d'abord, puis non reconnus, présents, absents.
@@ -148,7 +150,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'd ≤ ${seuils.bas.toStringAsFixed(2)} présent · ${seuils.bas.toStringAsFixed(2)}–${seuils.haut.toStringAsFixed(2)} à vérifier · > ${seuils.haut.toStringAsFixed(2)} non reconnu',
+                            'd ≤ ${seuils.seuilBas.toStringAsFixed(2)} présent · ${seuils.seuilBas.toStringAsFixed(2)}–${seuils.seuilHaut.toStringAsFixed(2)} à vérifier · > ${seuils.seuilHaut.toStringAsFixed(2)} non reconnu',
                             style: AppText.mono(11, color: AppColors.paper),
                           ),
                         ),
@@ -169,7 +171,9 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                         child: _MatchCard(
                           match: m,
                           statut: st.statuts[m.etudiant.id] ?? m.statut,
-                          enrole: enroles.contains(m.etudiant.id),
+                          enrole:
+                              m.etudiant.enroleVisage ||
+                              enrolesSession.contains(m.etudiant.id),
                           onSet: (s) {
                             HapticFeedback.selectionClick();
                             notifier.marquer(m.etudiant.id, s);

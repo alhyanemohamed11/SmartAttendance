@@ -58,18 +58,6 @@ class AppelController extends Notifier<AppelState> {
   @override
   AppelState build() => const AppelState();
 
-  void demarrer(Seance s) {
-    final etudiants = ref
-        .read(profRepositoryProvider)
-        .etudiantsDuGroupe(s.groupe);
-    state = AppelState(
-      seance: s,
-      statuts: {for (final e in etudiants) e.id: PresenceStatus.absent},
-      simulerPanne: state.simulerPanne,
-      debut: DateTime.now(),
-    );
-  }
-
   List<Etudiant> etudiants = [];
   ValiderResultat? resultat;
 
