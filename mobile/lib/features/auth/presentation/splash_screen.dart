@@ -1,37 +1,43 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/zellige.dart';
+import '../application/auth_controller.dart';
 
-class SplashScreen extends StatefulWidget {
+/// Écran de démarrage : restaure la session (Firebase + `GET /api/me`).
+///
+/// Il ne navigue pas lui-même : quand la restauration se termine,
+/// `AuthController` notifie go_router, dont la garde envoie vers le
+/// dashboard du rôle (session valide) ou vers `/login`.
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
+class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1700),
   )..forward();
-  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer(const Duration(milliseconds: 2400), () {
-      if (mounted) context.go('/login');
+    // Le splash reste visible au moins 2,4 s (animation), puis la garde du
+    // routeur prend le relais.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(authControllerProvider).restore(
+            minDuration: const Duration(milliseconds: 2400),
+          );
     });
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
     _c.dispose();
     super.dispose();
   }

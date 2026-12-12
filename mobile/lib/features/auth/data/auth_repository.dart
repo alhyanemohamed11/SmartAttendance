@@ -1,24 +1,31 @@
-import '../../../core/mock/mock_data.dart';
 import '../../../core/models/models.dart';
 
-class AuthException implements Exception {
-  const AuthException(this.message);
-  final String message;
-}
+export 'auth_exception.dart';
 
-/// Contrat d'authentification. En semaine 2 : POST /api/login (JWT),
-/// jeton stocké avec flutter_secure_storage.
+/// Contrat d'authentification.
+///
+/// - Mode réel : `ApiAuthRepository` (Firebase Auth + `POST /api/session`).
+/// - Mode `USE_MOCK=true` : `FakeAuthRepository` (données fictives).
 abstract class AuthRepository {
-  Future<AppUser> login({required String email, required String password, required Role role});
-}
+  /// Connecte l'utilisateur et renvoie son profil.
+  ///
+  /// [role] n'est utilisé que par le mode fictif (sélecteur de démo) : en
+  /// mode réel, le rôle vient toujours du profil renvoyé par le serveur.
+  Future<AppUser> login({
+    required String email,
+    required String password,
+    Role? role,
+  });
 
-class FakeAuthRepository implements AuthRepository {
-  @override
-  Future<AppUser> login({required String email, required String password, required Role role}) async {
-    await Future<void>.delayed(const Duration(milliseconds: 900));
-    if (!email.contains('@') || password.length < 4) {
-      throw const AuthException('Email ou mot de passe incorrect');
-    }
-    return MockData.userFor(role);
-  }
+  /// Restaure la session au démarrage.
+  ///
+  /// Renvoie `null` si personne n'est connecté, le profil sinon. Lève
+  /// `AuthException` si la session est refusée ou le serveur injoignable.
+  Future<AppUser?> restoreSession();
+
+  /// Déconnexion complète (Firebase + données locales).
+  Future<void> logout();
+
+  /// ID token courant, `null` si personne n'est connecté.
+  Future<String?> idToken({bool forceRefresh = false});
 }

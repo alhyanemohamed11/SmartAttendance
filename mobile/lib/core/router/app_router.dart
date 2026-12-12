@@ -32,6 +32,7 @@ import '../../features/prof/presentation/prof_home_screen.dart';
 import '../../features/prof/presentation/prof_seances_screen.dart';
 import '../../features/prof/presentation/results_screen.dart';
 import '../models/models.dart';
+import 'auth_guard.dart';
 import 'role_shell.dart';
 
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -46,17 +47,13 @@ final routerProvider = Provider<GoRouter>((ref) {
     navigatorKey: _rootKey,
     initialLocation: '/splash',
     refreshListenable: auth,
-    redirect: (context, state) {
-      final loc = state.matchedLocation;
-      final user = auth.user;
-      if (loc == '/splash') return null;
-      if (user == null) return loc == '/login' ? null : '/login';
-      final home = user.role.home;
-      if (loc == '/login') return home;
-      // Garde de rôle : un utilisateur ne sort jamais de son espace.
-      if (loc != home && !loc.startsWith('$home/')) return home;
-      return null;
-    },
+    // Garde de session et de rôle (voir auth_guard.dart) : un utilisateur
+    // ne sort jamais de son espace, même en modifiant l'URL.
+    redirect: (context, state) => authRedirect(
+      status: auth.status,
+      role: auth.user?.role,
+      location: state.matchedLocation,
+    ),
     routes: [
       GoRoute(path: '/splash', builder: (context, state) => const SplashScreen()),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
