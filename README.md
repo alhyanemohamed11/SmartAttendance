@@ -8,6 +8,22 @@ Application mobile de gestion des absences avec reconnaissance faciale et vocale
 - `backend/` : API FastAPI et services IA (voir `backend/README.md`).
 - `CONTRAT_API.md` et `CONTRAT_FIRESTORE.md` : contrats communs entre le mobile, l'API et Firestore.
 
+## Guides pour l'équipe
+
+| Je veux… | Guide |
+|---|---|
+| Tester l'app sans rien installer côté serveur | « Mode simulation » ci-dessous |
+| Configurer Firebase (projet, clé du backend, règles, données de démo) | [`docs/SETUP_FIREBASE.md`](docs/SETUP_FIREBASE.md) |
+| Lancer l'app en mode réel sur Android (Android Studio, téléphone par câble ou Wi-Fi) | [`docs/LANCER_APP_ANDROID.md`](docs/LANCER_APP_ANDROID.md) |
+| Vérifier que tout fonctionne (plan de test pas à pas) | [`docs/TESTS_MANUELS.md`](docs/TESTS_MANUELS.md) |
+| Travailler sur le backend | [`backend/README.md`](backend/README.md) |
+
+Ordre pour un nouveau membre en mode réel : `SETUP_FIREBASE.md` (partie B,
+étapes 3 et 6), puis `LANCER_APP_ANDROID.md`, puis `TESTS_MANUELS.md`.
+Fichiers personnels, **jamais dans Git** : `backend/.env`, la clé
+`*firebase-adminsdk*.json`, `mobile/android/app/google-services.json`,
+`mobile/dart_defines.json`, `.firebaserc`.
+
 ## État d'avancement
 
 | Partie | État |
@@ -15,7 +31,7 @@ Application mobile de gestion des absences avec reconnaissance faciale et vocale
 | Mobile Flutter | Écrans des 3 rôles, mode simulation et repositories API ; 133 tests |
 | Backend FastAPI (P2) | Les 51 routes du contrat exposées avec schémas et contrôle des rôles ; session fonctionnelle ; tests de conformité au contrat |
 | Services métier (P3) | Référentiel, comptes, séances, appel et validation, absences, accueil étudiant, réclamations, notifications, tableau de bord, paramètres ; Firestore ou démo en mémoire ; 219 tests backend |
-| Firebase (P4) | Règles, index, émulateurs, script de données initiales (`backend/scripts/seed.py`) et guide `docs/SETUP_FIREBASE.md` ; parcours complet vérifié sur les émulateurs. Reste à créer le projet Firebase réel (console) |
+| Firebase (P4) | Projet Firebase créé ; règles, index, émulateurs, script de données initiales (`backend/scripts/seed.py`) ; mode réel testé sur un téléphone Android |
 | IA (visage, voix) | Après stabilisation de l'appel manuel |
 
 ## Lancer l'application Flutter
@@ -65,7 +81,7 @@ Une fois Firebase configuré et le backend FastAPI opérationnel, lancer l'appli
 flutter run --dart-define=USE_MOCK=false
 ```
 
-Le mode réel fonctionne sur **Android** (émulateur ou téléphone) : la configuration Firebase vient de `mobile/android/app/google-services.json`. Sur Chrome et Linux, utilisez le mode simulation. Mise en place de Firebase : `docs/SETUP_FIREBASE.md`.
+Le mode réel fonctionne sur **Android** (émulateur ou téléphone) : la configuration Firebase vient de `mobile/android/app/google-services.json`. Sur Chrome et Linux, utilisez le mode simulation. Étapes complètes : `docs/SETUP_FIREBASE.md` puis `docs/LANCER_APP_ANDROID.md`.
 
 Dans ce mode, l'application communique avec Firebase Authentication et le backend FastAPI pour utiliser les données réelles.
 
@@ -135,7 +151,7 @@ mobile/lib/core/config/app_config.dart
 
 ## Recommandation pour l'équipe
 
-Tant que Firebase et les routes métier du backend ne sont pas opérationnels, utilisez le mode simulation pour le mobile :
+Pour travailler sur les écrans sans dépendre du serveur ni de Firebase, utilisez le mode simulation :
 
 ```bash
 cd mobile

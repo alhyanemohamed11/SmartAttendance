@@ -99,46 +99,70 @@ Pour revenir au mode local sans Firebase : `AUTH_MODE=dev`,
 
 ## B. Projet Firebase réel
 
-Une seule personne crée le projet, puis ajoute les autres membres
-(Paramètres du projet → Utilisateurs et autorisations).
+Une seule personne crée le projet (le **responsable**), puis donne accès aux
+autres. Les libellés ci-dessous sont ceux de la console en anglais.
 
-### 1. Créer le projet
+### 1. Créer le projet (responsable, une fois)
 
-1. https://console.firebase.google.com → **Ajouter un projet** (Google
-   Analytics n'est pas nécessaire). Noter l'**identifiant du projet**
-   (ex. `smartattendance-fstg`).
-2. **Authentication** → Commencer → **Adresse e-mail/Mot de passe** → Activer.
-3. **Firestore Database** → Créer une base → **mode production** →
-   emplacement `eur3 (europe-west)` ou proche. L'emplacement ne peut plus être
-   changé ensuite.
+1. https://console.firebase.google.com → **Create a project** → nom, par
+   exemple `smartattendance-fstg` (Google Analytics : inutile).
+2. **Build → Authentication → Get started → Sign-in method →
+   Email/Password → Enable → Save**.
+3. **Build → Firestore Database → Create database** → emplacement
+   **eur3 (europe-west)** (définitif) → **Start in production mode** →
+   **Create**.
+4. Noter l'**ID du projet** : ⚙ à côté de *Project Overview* → **Project
+   settings → General → Project ID** (en minuscules, avec des tirets ; ce
+   n'est pas le *Project name*).
 
-### 2. Clé du compte de service (backend)
+### 2. Donner accès à l'équipe (responsable)
 
-1. Paramètres du projet → **Comptes de service** → **Générer une nouvelle clé
-   privée**.
-2. Ranger le fichier **hors du dépôt**, par exemple
-   `~/secrets/smartattendance-firebase-adminsdk.json`. Il donne un accès
-   administrateur complet : ne jamais l'envoyer par chat, mail ou Git.
-3. Dans `backend/.env` :
+⚙ → **Project settings → Users and permissions → Add member** : email Google
+de chaque membre, rôle **Editor**. Chacun peut alors télécharger lui-même les
+fichiers des étapes 3 et 6 : **aucun fichier secret ne circule** par chat,
+mail ou Git.
 
+### 3. Clé du compte de service (chaque membre qui lance le backend)
+
+1. ⚙ → **Project settings → Service accounts → Generate new private key →
+   Generate key**.
+2. Ranger le fichier **hors du dépôt** :
+
+   ```bash
+   mkdir -p ~/secrets && mv ~/Downloads/*firebase-adminsdk*.json ~/secrets/smartattendance-firebase-adminsdk.json
    ```
-   AUTH_MODE=firebase
-   DATA_BACKEND=firestore
-   FIREBASE_CREDENTIALS=/home/<vous>/secrets/smartattendance-firebase-adminsdk.json
+
+   (Ubuntu en français : `~/Téléchargements`). Cette clé donne un accès
+   administrateur complet : ne jamais l'envoyer ni la versionner. En cas de
+   fuite, la supprimer dans la console (*Service accounts → Manage service
+   account permissions*).
+3. Dans `backend/.env` (attention à l'orthographe : `firestore`) :
+
+   ```bash
+   cd backend
+   sed -i -e 's/^AUTH_MODE=.*/AUTH_MODE=firebase/' -e 's/^DATA_BACKEND=.*/DATA_BACKEND=firestore/' -e "s|^FIREBASE_CREDENTIALS=.*|FIREBASE_CREDENTIALS=$HOME/secrets/smartattendance-firebase-adminsdk.json|" .env
    ```
 
-   (lignes `*_EMULATOR_HOST` commentées).
+   Vérifier :
 
-### 3. Déployer les règles et les index
+   ```bash
+   grep -E "AUTH_MODE|DATA_BACKEND|FIREBASE_CREDENTIALS|EMULATOR" .env
+   ```
+
+   Attendu : `AUTH_MODE=firebase`, `DATA_BACKEND=firestore`, le chemin de la
+   clé, et aucune ligne `*_EMULATOR_HOST` active (sans `#` devant).
+
+### 4. Déployer les règles et les index (responsable, après chaque modification)
 
 Depuis la racine du dépôt :
 
 ```bash
-cp .firebaserc.example .firebaserc
+sudo npm install -g firebase-tools
 ```
 
-Remplacer `VOTRE-PROJET-FIREBASE` par l'identifiant du projet dans
-`.firebaserc`, puis :
+```bash
+cp .firebaserc.example .firebaserc && sed -i 's/VOTRE-PROJET-FIREBASE/<ID du projet>/' .firebaserc
+```
 
 ```bash
 firebase login
@@ -148,58 +172,56 @@ firebase login
 firebase deploy --only firestore:rules,firestore:indexes
 ```
 
-La construction des index prend quelques minutes (console → Firestore →
-Index).
+Attendu : `✔ Deploy complete!`. La construction des index prend quelques
+minutes (console → Firestore → *Indexes*).
 
-### 4. Données de démonstration
+### 5. Données de démonstration (responsable, une fois)
 
-Dans `backend/` :
+Dans `backend/`, environnement virtuel activé (`source .venv/bin/activate`) :
 
 ```bash
 python -m scripts.seed --mot-de-passe 'UnMotDePasseDeDemo'
 ```
 
+Attendu : `comptes_crees=36`, `documents_ecrits=360`.
+
 - Crée 36 comptes Firebase Auth (UID `a1`, `p1`, `e1`… comme le mode local)
-  avec le *custom claim* `role`, tous avec ce mot de passe.
+  avec le *custom claim* `role`, tous avec ce mot de passe (à communiquer à
+  l'équipe de vive voix, pas sur Git).
 - Écrit le référentiel, les séances autour de la date du jour, les absences,
   réclamations, notifications et le journal.
 - Refuse d'écrire dans une base déjà remplie. `--reinitialiser` efface les
   collections SmartAttendance et recrée la démonstration (confirmation
-  demandée ; les comptes créés depuis l'application, eux, restent dans
-  Firebase Auth). Refusé si `APP_ENV=production`.
+  demandée ; les comptes créés depuis l'application restent dans Firebase
+  Auth). Refusé si `APP_ENV=production`.
 - Aucune donnée biométrique : les étudiants marqués « enrôlés » n'ont pas
   d'embedding et devront être ré-enrôlés quand les modules IA seront prêts.
 
-Comptes : `scolarite@fstg.ac.ma` (admin), `k.benjelloun@fstg.ac.ma`
-(professeur), `y.elidrissi@fstg.ac.ma` (étudiante)…
+> Créer les utilisateurs **par l'application** (écran admin) ou
+> `POST /api/utilisateurs`, pas dans la console : un compte créé dans la
+> console n'a pas de document `utilisateurs/{uid}` et reçoit 403
+> `profil_introuvable`.
 
-> Créer les utilisateurs **par l'API** (écran admin ou `POST /api/utilisateurs`),
-> pas dans la console : un compte créé dans la console n'a pas de document
-> `utilisateurs/{uid}` et reçoit 403 `profil_introuvable`.
+### 6. Application Android (chaque membre qui lance le mobile)
 
-### 5. Application Android
-
-1. Paramètres du projet → **Ajouter une application** → Android, nom du
-   package : `com.smartattendance.smart_attendance`.
-2. Télécharger `google-services.json` et le placer dans
-   `mobile/android/app/` (modèle : `google-services.json.example`). Le plugin
-   Gradle n'est appliqué que si ce fichier existe.
-3. Lancer le backend (`--host 0.0.0.0` pour qu'un émulateur Android ou un
-   téléphone le joigne), puis le mobile en mode réel sur un émulateur
-   Android ou un téléphone :
+1. Une seule fois pour le projet (responsable) : ⚙ → **Project settings →
+   General → Your apps → icône Android** → **Android package name** :
+   `com.smartattendance.smart_attendance` (exactement) → *App nickname*
+   facultatif, *SHA-1* inutile → **Register app**. Ignorer les étapes
+   *Add Firebase SDK* (déjà fait dans le projet) → **Continue to console**.
+2. Chaque membre : ⚙ → **Project settings → General → Your apps** → l'app
+   Android → **google-services.json** (téléchargement), puis :
 
    ```bash
-   cd mobile
-   flutter run --dart-define-from-file=dart_defines.json
+   mv ~/Downloads/google-services.json mobile/android/app/
    ```
 
-   avec `dart_defines.json` copié depuis `dart_defines.example.json`
-   (`API_BASE_URL` : `http://10.0.2.2:8000` pour l'émulateur Android,
-   l'adresse IP du PC pour un téléphone sur le même Wi-Fi).
+3. Lancer l'app : **`docs/LANCER_APP_ANDROID.md`**, puis vérifier avec
+   **`docs/TESTS_MANUELS.md`**.
 
-> Le mode réel du mobile ne fonctionne aujourd'hui que sur **Android** : la
-> configuration Firebase vient de `google-services.json`. Le web (Chrome) et
-> Linux demanderaient un `firebase_options.dart` (FlutterFire CLI) ; Firebase
+> Le mode réel du mobile ne fonctionne que sur **Android** : la configuration
+> Firebase vient de `google-services.json`. Le web (Chrome) et Linux
+> demanderaient un `firebase_options.dart` (FlutterFire CLI) ; Firebase
 > n'existe pas pour Linux desktop. Utiliser `USE_MOCK=true` sur ces cibles.
 
 ## Dépannage
@@ -207,6 +229,9 @@ Comptes : `scolarite@fstg.ac.ma` (admin), `k.benjelloun@fstg.ac.ma`
 | Symptôme | Cause probable |
 |---|---|
 | `Firebase n'est pas configuré` au démarrage du backend | `FIREBASE_CREDENTIALS` vide ou faux chemin, et pas d'émulateur dans `.env` |
+| `Input should be 'firestore' or 'memoire'` | faute de frappe dans `.env` (ex. `firstore`) |
+| `error: externally-managed-environment` (pip) | environnement virtuel non activé : `source .venv/bin/activate` dans `backend/` |
+| `cp: cannot stat '.firebaserc.example'` | la branche ne contient pas encore les fichiers Firebase : `git pull` sur la branche à jour |
 | 401 `token_invalide` alors que la connexion mobile réussit | le mobile (`google-services.json`) et le backend (clé du compte de service) ne sont pas sur le même projet |
 | 403 `profil_introuvable` | compte Auth sans document `utilisateurs/{uid}` (créé dans la console) |
 | 403 `compte_desactive` | compte désactivé par un admin (aussi désactivé dans Firebase Auth) |
