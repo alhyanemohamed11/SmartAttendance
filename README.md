@@ -5,7 +5,18 @@ Application mobile de gestion des absences avec reconnaissance faciale et vocale
 ## Structure du projet
 
 - `mobile/` : application Flutter.
-- `backend/` : API FastAPI et services IA.
+- `backend/` : API FastAPI et services IA (voir `backend/README.md`).
+- `CONTRAT_API.md` et `CONTRAT_FIRESTORE.md` : contrats communs entre le mobile, l'API et Firestore.
+
+## État d'avancement
+
+| Partie | État |
+|---|---|
+| Mobile Flutter | Écrans des 3 rôles, mode simulation et repositories API ; 133 tests |
+| Backend FastAPI | Socle : `/health`, `POST /api/session`, `GET /api/me`, authentification, rôles, erreurs `{code, message}` ; 34 tests |
+| Routes métier (référentiel, séances, appel, absences, réclamations…) | À faire |
+| Firebase (projet, Firestore, règles, données initiales) | À faire |
+| IA (visage, voix) | Après stabilisation de l'appel manuel |
 
 ## Lancer l'application Flutter
 
@@ -62,6 +73,59 @@ flutter run -d chrome --dart-define=USE_MOCK=false
 
 Dans ce mode, l'application communique avec Firebase Authentication et le backend FastAPI pour utiliser les données réelles.
 
+Le mobile envoie alors de vrais jetons Firebase : le backend doit être lancé en mode Firebase (`AUTH_MODE=firebase`, voir ci-dessous). Par défaut, l'application appelle `http://10.0.2.2:8000` (la machine hôte vue depuis l'émulateur Android) ; pour une autre adresse :
+
+```bash
+flutter run --dart-define=USE_MOCK=false --dart-define=API_BASE_URL=http://192.168.1.20:8000
+```
+
+## Lancer le backend FastAPI
+
+Python 3.11 ou plus récent. Détails, mode Firebase et structure du code : `backend/README.md`.
+
+### 1. Installer (une seule fois)
+
+Sur Ubuntu, si la création de l'environnement virtuel échoue : `sudo apt install python3-venv`.
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env
+```
+
+### 2. Lancer les tests
+
+```bash
+pytest
+```
+
+### 3. Démarrer le serveur (mode local, sans Firebase)
+
+Le fichier `.env` d'exemple utilise `AUTH_MODE=dev` et `DATA_BACKEND=memoire` : aucun projet Firebase n'est nécessaire.
+
+```bash
+uvicorn app.main:create_app --factory --reload --port 8000
+```
+
+- `http://localhost:8000/health` → `{"status": "ok"}`
+- `http://localhost:8000/docs` → documentation interactive
+- La racine `/` n'a pas de route : elle répond `{"code": "introuvable", ...}`, c'est normal.
+
+En mode local, le jeton est `dev:<uid>`. Comptes de démonstration : `a1` (admin), `p1` (professeur), `e1` (étudiante), `x1` (compte désactivé).
+
+```bash
+curl -X POST http://localhost:8000/api/session -H "Authorization: Bearer dev:e1"
+```
+
+Pour qu'un émulateur ou un téléphone joigne le serveur, ajouter `--host 0.0.0.0`.
+
+### En cas de problème
+
+- `Address already in use` : un serveur tourne déjà sur le port 8000. L'arrêter avec Ctrl + C dans son terminal, ou trouver son PID avec `lsof -i :8000` puis `kill <PID>` (`kill -9 <PID>` s'il ne s'arrête pas). Ou utiliser un autre port : `--port 8001`.
+- `Firebase n'est pas configuré` au démarrage : `.env` demande le mode Firebase sans compte de service ; revenir à `AUTH_MODE=dev` et `DATA_BACKEND=memoire`, ou renseigner `FIREBASE_CREDENTIALS`.
+
 ### 4. Modifier le mode par défaut
 
 Le mode de fonctionnement peut également être modifié dans le fichier :
@@ -75,7 +139,7 @@ mobile/lib/core/config/app_config.dart
 
 ## Recommandation pour l'équipe
 
-Tant que Firebase et le backend ne sont pas opérationnels, utilisez le mode simulation :
+Tant que Firebase et les routes métier du backend ne sont pas opérationnels, utilisez le mode simulation pour le mobile :
 
 ```bash
 cd mobile
@@ -83,4 +147,10 @@ flutter pub get
 flutter run -d chrome --dart-define=USE_MOCK=true
 ```
 
-Cela permet à chaque membre de l'équipe de tester le frontend indépendamment de l'avancement du backend.
+Cela permet à chaque membre de l'équipe de tester le frontend indépendamment de l'avancement du backend. Le backend se teste de son côté en mode local (`AUTH_MODE=dev`), avec `pytest`, `curl` ou `/docs`.
+
+## Organisation des branches
+
+- Le travail se fait sur les branches de fonctionnalité, fusionnées dans `feature/frontend-mobile` par pull request.
+- `main` n'est mis à jour qu'à la fin, une fois l'ensemble validé.
+- Toute modification de `CONTRAT_API.md` ou `CONTRAT_FIRESTORE.md` est validée par toute l'équipe avant d'être appliquée.
