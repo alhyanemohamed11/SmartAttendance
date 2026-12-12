@@ -13,8 +13,8 @@ Application mobile de gestion des absences avec reconnaissance faciale et vocale
 | Partie | État |
 |---|---|
 | Mobile Flutter | Écrans des 3 rôles, mode simulation et repositories API ; 133 tests |
-| Backend FastAPI | Socle : `/health`, `POST /api/session`, `GET /api/me`, authentification, rôles, erreurs `{code, message}` ; 34 tests |
-| Routes métier (référentiel, séances, appel, absences, réclamations…) | À faire |
+| Backend FastAPI (P2) | Les 51 routes du contrat exposées avec schémas et contrôle des rôles ; session fonctionnelle ; 177 tests dont la conformité au contrat |
+| Services métier (P3 : référentiel, séances, appel, absences, réclamations…) | À brancher : les routes répondent 501 `non_implemente` en attendant |
 | Firebase (projet, Firestore, règles, données initiales) | À faire |
 | IA (visage, voix) | Après stabilisation de l'appel manuel |
 
