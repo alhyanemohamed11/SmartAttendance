@@ -21,7 +21,8 @@ class EnrolementScreen extends ConsumerStatefulWidget {
   ConsumerState<EnrolementScreen> createState() => _EnrolementScreenState();
 }
 
-class _EnrolementScreenState extends ConsumerState<EnrolementScreen> with SingleTickerProviderStateMixin {
+class _EnrolementScreenState extends ConsumerState<EnrolementScreen>
+    with SingleTickerProviderStateMixin {
   int _etape = 0;
   bool _consentement = false;
   bool _simulerDeuxVisages = false;
@@ -76,7 +77,10 @@ class _EnrolementScreenState extends ConsumerState<EnrolementScreen> with Single
                 transitionBuilder: (child, anim) => FadeTransition(
                   opacity: anim,
                   child: SlideTransition(
-                    position: Tween<Offset>(begin: const Offset(0.06, 0), end: Offset.zero).animate(anim),
+                    position: Tween<Offset>(
+                      begin: const Offset(0.06, 0),
+                      end: Offset.zero,
+                    ).animate(anim),
                     child: child,
                   ),
                 ),
@@ -103,7 +107,11 @@ class _EnrolementScreenState extends ConsumerState<EnrolementScreen> with Single
           onPressed: _consentement ? () => setState(() => _etape = 1) : null,
         );
       case 1:
-        return PrimaryButton(label: 'Capturer la photo', icon: Icons.photo_camera_rounded, onPressed: _capturer);
+        return PrimaryButton(
+          label: 'Capturer la photo',
+          icon: Icons.photo_camera_rounded,
+          onPressed: _capturer,
+        );
       default:
         return AnimatedBuilder(
           animation: _verif,
@@ -140,7 +148,11 @@ class _EnrolementScreenState extends ConsumerState<EnrolementScreen> with Single
         Panel(
           child: Row(
             children: [
-              InitialsAvatar(initiales: e.initiales, index: e.avatarIndex, size: 54),
+              InitialsAvatar(
+                initiales: e.initiales,
+                index: e.avatarIndex,
+                size: 54,
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -148,7 +160,10 @@ class _EnrolementScreenState extends ConsumerState<EnrolementScreen> with Single
                   children: [
                     Text(e.nomComplet, style: AppText.display(20)),
                     const SizedBox(height: 3),
-                    Text('${e.matricule} · ${e.groupe}', style: AppText.mono(12)),
+                    Text(
+                      '${e.matricule} · ${e.groupe}',
+                      style: AppText.mono(12),
+                    ),
                   ],
                 ),
               ),
@@ -159,11 +174,26 @@ class _EnrolementScreenState extends ConsumerState<EnrolementScreen> with Single
         Text('Avant de commencer', style: AppText.display(22)),
         const SizedBox(height: 12),
         for (final item in const [
-          (Icons.memory_rounded, 'Une empreinte numérique de 512 valeurs est calculée à partir du visage.'),
-          (Icons.no_photography_outlined, 'La photo n\'est pas conservée après le calcul.'),
-          (Icons.lock_outline_rounded, 'L\'empreinte est chiffrée et n\'est jamais envoyée au téléphone.'),
-          (Icons.delete_sweep_outlined, 'L\'étudiant peut demander la suppression à tout moment (loi 09-08).'),
-          (Icons.checklist_rounded, 'L\'appel manuel reste toujours possible sans biométrie.'),
+          (
+            Icons.memory_rounded,
+            'Une empreinte numérique de 512 valeurs est calculée à partir du visage.',
+          ),
+          (
+            Icons.no_photography_outlined,
+            'La photo n\'est pas conservée après le calcul.',
+          ),
+          (
+            Icons.lock_outline_rounded,
+            'L\'empreinte est chiffrée et n\'est jamais envoyée au téléphone.',
+          ),
+          (
+            Icons.delete_sweep_outlined,
+            'L\'étudiant peut demander la suppression à tout moment (loi 09-08).',
+          ),
+          (
+            Icons.checklist_rounded,
+            'L\'appel manuel reste toujours possible sans biométrie.',
+          ),
         ])
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -173,7 +203,10 @@ class _EnrolementScreenState extends ConsumerState<EnrolementScreen> with Single
                 Container(
                   width: 34,
                   height: 34,
-                  decoration: BoxDecoration(color: AppColors.majorelleSoft, borderRadius: BorderRadius.circular(11)),
+                  decoration: BoxDecoration(
+                    color: AppColors.majorelleSoft,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
                   child: Icon(item.$1, size: 18, color: AppColors.majorelle),
                 ),
                 const SizedBox(width: 12),
@@ -198,7 +231,10 @@ class _EnrolementScreenState extends ConsumerState<EnrolementScreen> with Single
             decoration: BoxDecoration(
               color: _consentement ? AppColors.palmSoft : AppColors.paper,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: _consentement ? AppColors.palm : AppColors.line, width: 1.5),
+              border: Border.all(
+                color: _consentement ? AppColors.palm : AppColors.line,
+                width: 1.5,
+              ),
             ),
             child: Row(
               children: [
@@ -209,9 +245,20 @@ class _EnrolementScreenState extends ConsumerState<EnrolementScreen> with Single
                   decoration: BoxDecoration(
                     color: _consentement ? AppColors.palm : Colors.transparent,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: _consentement ? AppColors.palm : AppColors.inkMuted, width: 2),
+                    border: Border.all(
+                      color: _consentement
+                          ? AppColors.palm
+                          : AppColors.inkMuted,
+                      width: 2,
+                    ),
                   ),
-                  child: _consentement ? const Icon(Icons.check_rounded, size: 18, color: Colors.white) : null,
+                  child: _consentement
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 18,
+                          color: Colors.white,
+                        )
+                      : null,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -244,7 +291,9 @@ class _EnrolementScreenState extends ConsumerState<EnrolementScreen> with Single
                 CustomPaint(
                   painter: PortraitPainter(
                     deuxVisages: _simulerDeuxVisages,
-                    guideColor: _simulerDeuxVisages ? AppColors.saffron : Colors.white,
+                    guideColor: _simulerDeuxVisages
+                        ? AppColors.saffron
+                        : Colors.white,
                   ),
                 ),
                 Positioned(
@@ -253,9 +302,22 @@ class _EnrolementScreenState extends ConsumerState<EnrolementScreen> with Single
                   bottom: 16,
                   child: Center(
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                      decoration: BoxDecoration(color: Colors.black.fade(0.55), borderRadius: BorderRadius.circular(99)),
-                      child: Text('Placez le visage dans l\'ovale', style: AppText.body(12.5, weight: FontWeight.w700, color: Colors.white)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.fade(0.55),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(
+                        'Placez le visage dans l\'ovale',
+                        style: AppText.body(
+                          12.5,
+                          weight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -270,8 +332,14 @@ class _EnrolementScreenState extends ConsumerState<EnrolementScreen> with Single
           children: [
             _Tip(icon: Icons.visibility_outlined, text: 'Regard caméra'),
             _Tip(icon: Icons.wb_sunny_outlined, text: 'Bonne lumière'),
-            _Tip(icon: Icons.sentiment_neutral_rounded, text: 'Expression neutre'),
-            _Tip(icon: Icons.person_outline_rounded, text: 'Seul dans le cadre'),
+            _Tip(
+              icon: Icons.sentiment_neutral_rounded,
+              text: 'Expression neutre',
+            ),
+            _Tip(
+              icon: Icons.person_outline_rounded,
+              text: 'Seul dans le cadre',
+            ),
           ],
         ),
         const SizedBox(height: 14),
@@ -279,9 +347,18 @@ class _EnrolementScreenState extends ConsumerState<EnrolementScreen> with Single
           padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
           child: Row(
             children: [
-              const Icon(Icons.science_outlined, color: AppColors.inkSoft, size: 20),
+              const Icon(
+                Icons.science_outlined,
+                color: AppColors.inkSoft,
+                size: 20,
+              ),
               const SizedBox(width: 10),
-              Expanded(child: Text('Démo : simuler 2 visages', style: AppText.body(14, weight: FontWeight.w600))),
+              Expanded(
+                child: Text(
+                  'Démo : simuler 2 visages',
+                  style: AppText.body(14, weight: FontWeight.w600),
+                ),
+              ),
               Switch(
                 value: _simulerDeuxVisages,
                 activeTrackColor: AppColors.saffron,
@@ -311,19 +388,35 @@ class _EnrolementScreenState extends ConsumerState<EnrolementScreen> with Single
                 width: 110,
                 height: 110,
                 decoration: BoxDecoration(
-                  color: echec ? AppColors.terracottaSoft : (_verif.isCompleted ? AppColors.palmSoft : AppColors.majorelleSoft),
+                  color: echec
+                      ? AppColors.terracottaSoft
+                      : (_verif.isCompleted
+                            ? AppColors.palmSoft
+                            : AppColors.majorelleSoft),
                   borderRadius: BorderRadius.circular(36),
                 ),
                 child: Icon(
-                  echec ? Icons.group_rounded : (_verif.isCompleted ? Icons.verified_rounded : Icons.face_retouching_natural_rounded),
+                  echec
+                      ? Icons.group_rounded
+                      : (_verif.isCompleted
+                            ? Icons.verified_rounded
+                            : Icons.face_retouching_natural_rounded),
                   size: 54,
-                  color: echec ? AppColors.terracotta : (_verif.isCompleted ? AppColors.palm : AppColors.majorelle),
+                  color: echec
+                      ? AppColors.terracotta
+                      : (_verif.isCompleted
+                            ? AppColors.palm
+                            : AppColors.majorelle),
                 ),
               ),
             ),
             const SizedBox(height: 18),
             Text(
-              echec ? 'Plusieurs visages détectés' : (_verif.isCompleted ? 'Empreinte enregistrée' : 'Vérification de la photo'),
+              echec
+                  ? 'Plusieurs visages détectés'
+                  : (_verif.isCompleted
+                        ? 'Empreinte enregistrée'
+                        : 'Vérification de la photo'),
               textAlign: TextAlign.center,
               style: AppText.display(24),
             ),
@@ -339,7 +432,9 @@ class _EnrolementScreenState extends ConsumerState<EnrolementScreen> with Single
             for (var i = 0; i < _checks.length; i++)
               _CheckLine(
                 titre: (echec && i == 1) ? '2 visages détectés' : _checks[i].$1,
-                detail: (echec && i == 1) ? 'MTCNN · rejet de la photo' : _checks[i].$2,
+                detail: (echec && i == 1)
+                    ? 'MTCNN · rejet de la photo'
+                    : _checks[i].$2,
                 etat: echec
                     ? (i == 0 ? 1 : (i == 1 ? -1 : 0))
                     : (v >= (i + 1) / _checks.length ? 1 : 0),
@@ -377,7 +472,11 @@ class _Stepper extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   '${i + 1}. ${labels[i]}',
-                  style: AppText.body(11.5, weight: FontWeight.w700, color: i <= etape ? AppColors.ink : AppColors.inkMuted),
+                  style: AppText.body(
+                    11.5,
+                    weight: FontWeight.w700,
+                    color: i <= etape ? AppColors.ink : AppColors.inkMuted,
+                  ),
                 ),
               ],
             ),
@@ -417,7 +516,11 @@ class _Tip extends StatelessWidget {
 }
 
 class _CheckLine extends StatelessWidget {
-  const _CheckLine({required this.titre, required this.detail, required this.etat});
+  const _CheckLine({
+    required this.titre,
+    required this.detail,
+    required this.etat,
+  });
 
   final String titre;
   final String detail;
@@ -427,7 +530,9 @@ class _CheckLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = etat == 1 ? AppColors.palm : (etat == -1 ? AppColors.terracotta : AppColors.inkMuted);
+    final color = etat == 1
+        ? AppColors.palm
+        : (etat == -1 ? AppColors.terracotta : AppColors.inkMuted);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
@@ -443,15 +548,29 @@ class _CheckLine extends StatelessWidget {
             ),
             child: etat == 0
                 ? null
-                : Icon(etat == 1 ? Icons.check_rounded : Icons.close_rounded, size: 16, color: Colors.white),
+                : Icon(
+                    etat == 1 ? Icons.check_rounded : Icons.close_rounded,
+                    size: 16,
+                    color: Colors.white,
+                  ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(titre, style: AppText.body(14.5, weight: FontWeight.w700, color: etat == 0 ? AppColors.inkMuted : AppColors.ink)),
-                Text(detail, style: AppText.mono(11, color: AppColors.inkMuted)),
+                Text(
+                  titre,
+                  style: AppText.body(
+                    14.5,
+                    weight: FontWeight.w700,
+                    color: etat == 0 ? AppColors.inkMuted : AppColors.ink,
+                  ),
+                ),
+                Text(
+                  detail,
+                  style: AppText.mono(11, color: AppColors.inkMuted),
+                ),
               ],
             ),
           ),

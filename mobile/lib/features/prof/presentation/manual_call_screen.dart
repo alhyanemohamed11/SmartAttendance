@@ -38,7 +38,12 @@ class _ManualCallScreenState extends ConsumerState<ManualCallScreen> {
 
   void _decider(Etudiant e, bool present) {
     HapticFeedback.mediumImpact();
-    ref.read(appelControllerProvider.notifier).marquer(e.id, present ? PresenceStatus.present : PresenceStatus.absent);
+    ref
+        .read(appelControllerProvider.notifier)
+        .marquer(
+          e.id,
+          present ? PresenceStatus.present : PresenceStatus.absent,
+        );
     setState(() {
       _index++;
       _drag = Offset.zero;
@@ -49,13 +54,16 @@ class _ManualCallScreenState extends ConsumerState<ManualCallScreen> {
     final st = ref.read(appelControllerProvider);
     final ok = await showAppSheet<bool>(
       context,
-      (ctx) => ConfirmValidationSheet(presents: st.presents, absents: st.absents),
+      (ctx) =>
+          ConfirmValidationSheet(presents: st.presents, absents: st.absents),
     );
     if (ok != true || !mounted) return;
     final s = st.seance;
     ref.read(appelControllerProvider.notifier).finaliser();
     if (s != null) {
-      ref.read(validationsProvider.notifier).valider(s.id, st.presents, AppelMode.manuel);
+      ref
+          .read(validationsProvider.notifier)
+          .valider(s.id, st.presents, AppelMode.manuel);
     }
     context.go('/prof/appel/${widget.seanceId}/confirmation');
   }
@@ -69,7 +77,9 @@ class _ManualCallScreenState extends ConsumerState<ManualCallScreen> {
       final present = st.statuts[e.id] == PresenceStatus.present;
       if (_filtre == _Filtre.presents && !present) return false;
       if (_filtre == _Filtre.absents && present) return false;
-      return q.isEmpty || e.nomComplet.toLowerCase().contains(q) || e.matricule.toLowerCase().contains(q);
+      return q.isEmpty ||
+          e.nomComplet.toLowerCase().contains(q) ||
+          e.matricule.toLowerCase().contains(q);
     }).toList();
 
     return Scaffold(
@@ -78,7 +88,9 @@ class _ManualCallScreenState extends ConsumerState<ManualCallScreen> {
           children: [
             AppTopBar(
               title: 'Appel manuel',
-              subtitle: st.seance == null ? null : '${st.seance!.module} · ${st.seance!.groupe}',
+              subtitle: st.seance == null
+                  ? null
+                  : '${st.seance!.module} · ${st.seance!.groupe}',
               trailing: _ModeToggle(
                 rafale: _rafale,
                 onChanged: (v) => setState(() {
@@ -102,7 +114,9 @@ class _ManualCallScreenState extends ConsumerState<ManualCallScreen> {
             Expanded(
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 300),
-                child: _rafale ? _buildRafale(tous, st) : _buildListe(visibles, st),
+                child: _rafale
+                    ? _buildRafale(tous, st)
+                    : _buildListe(visibles, st),
               ),
             ),
           ],
@@ -110,7 +124,8 @@ class _ManualCallScreenState extends ConsumerState<ManualCallScreen> {
       ),
       bottomNavigationBar: BottomActionBar(
         child: PrimaryButton(
-          label: 'Valider l\'appel · ${st.presents} présent${st.presents > 1 ? 's' : ''}',
+          label:
+              'Valider l\'appel · ${st.presents} présent${st.presents > 1 ? 's' : ''}',
           icon: Icons.check_rounded,
           onPressed: _valider,
         ),
@@ -131,22 +146,52 @@ class _ManualCallScreenState extends ConsumerState<ManualCallScreen> {
             decoration: InputDecoration(
               hintText: 'Rechercher un nom ou un matricule',
               hintStyle: AppText.body(14, color: AppColors.inkMuted),
-              prefixIcon: const Icon(Icons.search_rounded, color: AppColors.inkMuted),
+              prefixIcon: const Icon(
+                Icons.search_rounded,
+                color: AppColors.inkMuted,
+              ),
               filled: true,
               fillColor: AppColors.paper,
               contentPadding: const EdgeInsets.symmetric(vertical: 12),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppColors.line)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppColors.line)),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppColors.majorelle, width: 1.5)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(color: AppColors.line),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(color: AppColors.line),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(
+                  color: AppColors.majorelle,
+                  width: 1.5,
+                ),
+              ),
             ),
           ),
         ),
         const SizedBox(height: 10),
         FilterBar(
           children: [
-            FilterPill(label: 'Tous', selected: _filtre == _Filtre.tous, count: st.total, onTap: () => setState(() => _filtre = _Filtre.tous)),
-            FilterPill(label: 'Présents', selected: _filtre == _Filtre.presents, count: st.presents, onTap: () => setState(() => _filtre = _Filtre.presents)),
-            FilterPill(label: 'Absents', selected: _filtre == _Filtre.absents, count: st.absents, onTap: () => setState(() => _filtre = _Filtre.absents)),
+            FilterPill(
+              label: 'Tous',
+              selected: _filtre == _Filtre.tous,
+              count: st.total,
+              onTap: () => setState(() => _filtre = _Filtre.tous),
+            ),
+            FilterPill(
+              label: 'Présents',
+              selected: _filtre == _Filtre.presents,
+              count: st.presents,
+              onTap: () => setState(() => _filtre = _Filtre.presents),
+            ),
+            FilterPill(
+              label: 'Absents',
+              selected: _filtre == _Filtre.absents,
+              count: st.absents,
+              onTap: () => setState(() => _filtre = _Filtre.absents),
+            ),
           ],
         ),
         const SizedBox(height: 6),
@@ -154,15 +199,26 @@ class _ManualCallScreenState extends ConsumerState<ManualCallScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
           child: Row(
             children: [
-              const Icon(Icons.swipe_rounded, size: 16, color: AppColors.inkMuted),
+              const Icon(
+                Icons.swipe_rounded,
+                size: 16,
+                color: AppColors.inkMuted,
+              ),
               const SizedBox(width: 6),
-              Text('Glissez → présent · ← absent', style: AppText.mono(11, color: AppColors.inkMuted)),
+              Text(
+                'Glissez → présent · ← absent',
+                style: AppText.mono(11, color: AppColors.inkMuted),
+              ),
             ],
           ),
         ),
         Expanded(
           child: visibles.isEmpty
-              ? const EmptyState(icon: Icons.person_search_rounded, title: 'Aucun résultat', message: 'Essayez un autre filtre ou une autre recherche.')
+              ? const EmptyState(
+                  icon: Icons.person_search_rounded,
+                  title: 'Aucun résultat',
+                  message: 'Essayez un autre filtre ou une autre recherche.',
+                )
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
                   itemCount: visibles.length,
@@ -175,9 +231,13 @@ class _ManualCallScreenState extends ConsumerState<ManualCallScreen> {
                         key: ValueKey('m_${e.id}'),
                         confirmDismiss: (dir) async {
                           HapticFeedback.selectionClick();
-                          ref.read(appelControllerProvider.notifier).marquer(
+                          ref
+                              .read(appelControllerProvider.notifier)
+                              .marquer(
                                 e.id,
-                                dir == DismissDirection.startToEnd ? PresenceStatus.present : PresenceStatus.absent,
+                                dir == DismissDirection.startToEnd
+                                    ? PresenceStatus.present
+                                    : PresenceStatus.absent,
                               );
                           return false;
                         },
@@ -188,7 +248,9 @@ class _ManualCallScreenState extends ConsumerState<ManualCallScreen> {
                           present: present,
                           onToggle: () {
                             HapticFeedback.selectionClick();
-                            ref.read(appelControllerProvider.notifier).basculer(e.id);
+                            ref
+                                .read(appelControllerProvider.notifier)
+                                .basculer(e.id);
                           },
                         ),
                       ),
@@ -210,11 +272,22 @@ class _ManualCallScreenState extends ConsumerState<ManualCallScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.celebration_rounded, size: 56, color: AppColors.saffron),
+              const Icon(
+                Icons.celebration_rounded,
+                size: 56,
+                color: AppColors.saffron,
+              ),
               const SizedBox(height: 14),
-              Text('Tout le monde est passé !', style: AppText.display(24), textAlign: TextAlign.center),
+              Text(
+                'Tout le monde est passé !',
+                style: AppText.display(24),
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 8),
-              Text('${st.presents} présents · ${st.absents} absents', style: AppText.body(15, color: AppColors.inkSoft)),
+              Text(
+                '${st.presents} présents · ${st.absents} absents',
+                style: AppText.body(15, color: AppColors.inkSoft),
+              ),
               const SizedBox(height: 18),
               TextButton.icon(
                 onPressed: () => setState(() => _rafale = false),
@@ -235,7 +308,14 @@ class _ManualCallScreenState extends ConsumerState<ManualCallScreen> {
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
       child: Column(
         children: [
-          Text('${_index + 1} / ${tous.length}', style: AppText.mono(13, color: AppColors.inkSoft, weight: FontWeight.w700)),
+          Text(
+            '${_index + 1} / ${tous.length}',
+            style: AppText.mono(
+              13,
+              color: AppColors.inkSoft,
+              weight: FontWeight.w700,
+            ),
+          ),
           const SizedBox(height: 12),
           Expanded(
             child: Stack(
@@ -244,7 +324,10 @@ class _ManualCallScreenState extends ConsumerState<ManualCallScreen> {
                 if (next != null)
                   Transform.scale(
                     scale: 0.92,
-                    child: Opacity(opacity: 0.6, child: _BigCard(etudiant: next)),
+                    child: Opacity(
+                      opacity: 0.6,
+                      child: _BigCard(etudiant: next),
+                    ),
                   ),
                 GestureDetector(
                   onPanUpdate: (d) => setState(() => _drag += d.delta),
@@ -305,17 +388,21 @@ class _ModeToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget btn(IconData icon, bool value) => GestureDetector(
-          onTap: () => onChanged(value),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: rafale == value ? AppColors.ink : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, size: 20, color: rafale == value ? AppColors.saffron : AppColors.inkSoft),
-          ),
-        );
+      onTap: () => onChanged(value),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: rafale == value ? AppColors.ink : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(
+          icon,
+          size: 20,
+          color: rafale == value ? AppColors.saffron : AppColors.inkSoft,
+        ),
+      ),
+    );
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -325,14 +412,21 @@ class _ModeToggle extends StatelessWidget {
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        children: [btn(Icons.view_list_rounded, false), btn(Icons.style_rounded, true)],
+        children: [
+          btn(Icons.view_list_rounded, false),
+          btn(Icons.style_rounded, true),
+        ],
       ),
     );
   }
 }
 
 class _CounterCard extends StatelessWidget {
-  const _CounterCard({required this.presents, required this.total, required this.onToutPresent});
+  const _CounterCard({
+    required this.presents,
+    required this.total,
+    required this.onToutPresent,
+  });
 
   final int presents;
   final int total;
@@ -354,21 +448,38 @@ class _CounterCard extends StatelessWidget {
                     TweenAnimationBuilder<int>(
                       tween: IntTween(begin: 0, end: presents),
                       duration: const Duration(milliseconds: 400),
-                      builder: (context, v, _) => Text('$v', style: AppText.display(34, color: AppColors.palm)),
+                      builder: (context, v, _) => Text(
+                        '$v',
+                        style: AppText.display(34, color: AppColors.palm),
+                      ),
                     ),
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4, left: 4),
-                      child: Text('/ $total présents', style: AppText.body(14, color: AppColors.inkSoft, weight: FontWeight.w600)),
+                      child: Text(
+                        '/ $total présents',
+                        style: AppText.body(
+                          14,
+                          color: AppColors.inkSoft,
+                          weight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
-                SlimProgress(value: total == 0 ? 0.0 : presents / total, color: AppColors.palm, height: 6),
+                SlimProgress(
+                  value: total == 0 ? 0.0 : presents / total,
+                  color: AppColors.palm,
+                  height: 6,
+                ),
               ],
             ),
           ),
           const SizedBox(width: 10),
-          TextButton(onPressed: onToutPresent, child: const Text('Tous\nprésents', textAlign: TextAlign.center)),
+          TextButton(
+            onPressed: onToutPresent,
+            child: const Text('Tous\nprésents', textAlign: TextAlign.center),
+          ),
         ],
       ),
     );
@@ -376,7 +487,11 @@ class _CounterCard extends StatelessWidget {
 }
 
 class _StudentRow extends StatelessWidget {
-  const _StudentRow({required this.etudiant, required this.present, required this.onToggle});
+  const _StudentRow({
+    required this.etudiant,
+    required this.present,
+    required this.onToggle,
+  });
 
   final Etudiant etudiant;
   final bool present;
@@ -390,13 +505,22 @@ class _StudentRow extends StatelessWidget {
       onTap: onToggle,
       child: Row(
         children: [
-          InitialsAvatar(initiales: etudiant.initiales, index: etudiant.avatarIndex, size: 42),
+          InitialsAvatar(
+            initiales: etudiant.initiales,
+            index: etudiant.avatarIndex,
+            size: 42,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(etudiant.nomComplet, style: AppText.body(15, weight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(
+                  etudiant.nomComplet,
+                  style: AppText.body(15, weight: FontWeight.w700),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 const SizedBox(height: 2),
                 Text(etudiant.matricule, style: AppText.mono(11.5)),
               ],
@@ -415,11 +539,19 @@ class _StudentRow extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(present ? Icons.check_rounded : Icons.close_rounded, size: 16, color: present ? Colors.white : AppColors.terracotta),
+                Icon(
+                  present ? Icons.check_rounded : Icons.close_rounded,
+                  size: 16,
+                  color: present ? Colors.white : AppColors.terracotta,
+                ),
                 const SizedBox(width: 4),
                 Text(
                   present ? 'Présent' : 'Absent',
-                  style: AppText.body(13, weight: FontWeight.w800, color: present ? Colors.white : AppColors.terracotta),
+                  style: AppText.body(
+                    13,
+                    weight: FontWeight.w800,
+                    color: present ? Colors.white : AppColors.terracotta,
+                  ),
                 ),
               ],
             ),
@@ -447,9 +579,19 @@ class _SwipeBg extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(left ? Icons.check_rounded : Icons.close_rounded, color: Colors.white),
+          Icon(
+            left ? Icons.check_rounded : Icons.close_rounded,
+            color: Colors.white,
+          ),
           const SizedBox(width: 6),
-          Text(left ? 'Présent' : 'Absent', style: AppText.body(14, weight: FontWeight.w800, color: Colors.white)),
+          Text(
+            left ? 'Présent' : 'Absent',
+            style: AppText.body(
+              14,
+              weight: FontWeight.w800,
+              color: Colors.white,
+            ),
+          ),
         ],
       ),
     );
@@ -475,10 +617,22 @@ class _BigCard extends StatelessWidget {
         color: AppColors.paper,
         borderRadius: BorderRadius.circular(32),
         border: Border.all(
-          color: Color.lerp(AppColors.line, verdict >= 0 ? AppColors.palm : AppColors.terracotta, verdict.abs()) ?? AppColors.line,
+          color:
+              Color.lerp(
+                AppColors.line,
+                verdict >= 0 ? AppColors.palm : AppColors.terracotta,
+                verdict.abs(),
+              ) ??
+              AppColors.line,
           width: 2,
         ),
-        boxShadow: [BoxShadow(color: AppColors.ink.fade(0.08), blurRadius: 30, offset: const Offset(0, 14))],
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.ink.fade(0.08),
+            blurRadius: 30,
+            offset: const Offset(0, 14),
+          ),
+        ],
       ),
       child: Stack(
         children: [
@@ -486,10 +640,17 @@ class _BigCard extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                InitialsAvatar(initiales: etudiant.initiales, index: etudiant.avatarIndex, size: 120),
+                InitialsAvatar(
+                  initiales: etudiant.initiales,
+                  index: etudiant.avatarIndex,
+                  size: 120,
+                ),
                 const SizedBox(height: 22),
                 Text(etudiant.prenom, style: AppText.display(34)),
-                Text(etudiant.nom, style: AppText.display(34, weight: FontWeight.w400)),
+                Text(
+                  etudiant.nom,
+                  style: AppText.display(34, weight: FontWeight.w400),
+                ),
                 const SizedBox(height: 10),
                 Text(etudiant.matricule, style: AppText.mono(13)),
               ],
@@ -498,12 +659,26 @@ class _BigCard extends StatelessWidget {
           Positioned(
             top: 24,
             left: 22,
-            child: Opacity(opacity: presentO, child: const _Stamp(label: 'PRÉSENT', color: AppColors.palm, angle: -0.2)),
+            child: Opacity(
+              opacity: presentO,
+              child: const _Stamp(
+                label: 'PRÉSENT',
+                color: AppColors.palm,
+                angle: -0.2,
+              ),
+            ),
           ),
           Positioned(
             top: 24,
             right: 22,
-            child: Opacity(opacity: absentO, child: const _Stamp(label: 'ABSENT', color: AppColors.terracotta, angle: 0.2)),
+            child: Opacity(
+              opacity: absentO,
+              child: const _Stamp(
+                label: 'ABSENT',
+                color: AppColors.terracotta,
+                angle: 0.2,
+              ),
+            ),
           ),
         ],
       ),
@@ -528,14 +703,22 @@ class _Stamp extends StatelessWidget {
           border: Border.all(color: color, width: 3),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Text(label, style: AppText.mono(18, color: color, weight: FontWeight.w800)),
+        child: Text(
+          label,
+          style: AppText.mono(18, color: color, weight: FontWeight.w800),
+        ),
       ),
     );
   }
 }
 
 class _RoundAction extends StatelessWidget {
-  const _RoundAction({required this.icon, required this.label, required this.color, required this.onTap});
+  const _RoundAction({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
 
   final IconData icon;
   final String label;
@@ -561,7 +744,11 @@ class _RoundAction extends StatelessWidget {
 }
 
 class ConfirmValidationSheet extends StatelessWidget {
-  const ConfirmValidationSheet({super.key, required this.presents, required this.absents});
+  const ConfirmValidationSheet({
+    super.key,
+    required this.presents,
+    required this.absents,
+  });
 
   final int presents;
   final int absents;
@@ -580,15 +767,38 @@ class ConfirmValidationSheet extends StatelessWidget {
         const SizedBox(height: 18),
         Row(
           children: [
-            Expanded(child: StatTile(value: '$presents', label: 'Présents', icon: Icons.check_rounded, accent: AppColors.palm, accentSoft: AppColors.palmSoft)),
+            Expanded(
+              child: StatTile(
+                value: '$presents',
+                label: 'Présents',
+                icon: Icons.check_rounded,
+                accent: AppColors.palm,
+                accentSoft: AppColors.palmSoft,
+              ),
+            ),
             const SizedBox(width: 10),
-            Expanded(child: StatTile(value: '$absents', label: 'Absents', icon: Icons.close_rounded, accent: AppColors.terracotta, accentSoft: AppColors.terracottaSoft)),
+            Expanded(
+              child: StatTile(
+                value: '$absents',
+                label: 'Absents',
+                icon: Icons.close_rounded,
+                accent: AppColors.terracotta,
+                accentSoft: AppColors.terracottaSoft,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 20),
-        PrimaryButton(label: 'Confirmer et enregistrer', icon: Icons.lock_rounded, onPressed: () => Navigator.of(context).pop(true)),
+        PrimaryButton(
+          label: 'Confirmer et enregistrer',
+          icon: Icons.lock_rounded,
+          onPressed: () => Navigator.of(context).pop(true),
+        ),
         const SizedBox(height: 8),
-        TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Revenir à l\'appel')),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Revenir à l\'appel'),
+        ),
       ],
     );
   }

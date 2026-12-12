@@ -8,18 +8,19 @@ class AppTheme {
 
   static ThemeData light() {
     final base = ThemeData(useMaterial3: true, brightness: Brightness.light);
-    final scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.majorelle,
-      brightness: Brightness.light,
-    ).copyWith(
-      primary: AppColors.majorelle,
-      onPrimary: Colors.white,
-      secondary: AppColors.saffron,
-      onSecondary: AppColors.ink,
-      error: AppColors.terracotta,
-      surface: AppColors.paper,
-      onSurface: AppColors.ink,
-    );
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.majorelle,
+          brightness: Brightness.light,
+        ).copyWith(
+          primary: AppColors.majorelle,
+          onPrimary: Colors.white,
+          secondary: AppColors.saffron,
+          onSecondary: AppColors.ink,
+          error: AppColors.terracotta,
+          surface: AppColors.paper,
+          onSurface: AppColors.ink,
+        );
 
     final buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(18),
@@ -66,7 +67,10 @@ class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.majorelle,
-          textStyle: const TextStyle(fontFamily: AppText.sans, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+            fontFamily: AppText.sans,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       snackBarTheme: SnackBarThemeData(

@@ -22,26 +22,38 @@ class RoleShell extends ConsumerWidget {
   final Widget child;
 
   static List<NavItem> itemsFor(Role role) => switch (role) {
-        Role.professeur => const [
-            NavItem('Accueil', Icons.home_rounded, '/prof'),
-            NavItem('Séances', Icons.event_note_rounded, '/prof/seances'),
-            NavItem('Historique', Icons.history_rounded, '/prof/historique'),
-            NavItem('Profil', Icons.person_rounded, '/prof/profil'),
-          ],
-        Role.admin => const [
-            NavItem('Accueil', Icons.space_dashboard_rounded, '/admin'),
-            NavItem('Comptes', Icons.group_rounded, '/admin/utilisateurs'),
-            NavItem('Enrôler', Icons.face_retouching_natural_rounded, '/admin/enrolement'),
-            NavItem('Réclam.', Icons.mark_email_unread_rounded, '/admin/reclamations'),
-            NavItem('Plus', Icons.grid_view_rounded, '/admin/plus'),
-          ],
-        Role.etudiant => const [
-            NavItem('Accueil', Icons.home_rounded, '/etudiant'),
-            NavItem('Absences', Icons.event_busy_rounded, '/etudiant/absences'),
-            NavItem('Alertes', Icons.notifications_rounded, '/etudiant/notifications'),
-            NavItem('Profil', Icons.person_rounded, '/etudiant/profil'),
-          ],
-      };
+    Role.professeur => const [
+      NavItem('Accueil', Icons.home_rounded, '/prof'),
+      NavItem('Séances', Icons.event_note_rounded, '/prof/seances'),
+      NavItem('Historique', Icons.history_rounded, '/prof/historique'),
+      NavItem('Profil', Icons.person_rounded, '/prof/profil'),
+    ],
+    Role.admin => const [
+      NavItem('Accueil', Icons.space_dashboard_rounded, '/admin'),
+      NavItem('Comptes', Icons.group_rounded, '/admin/utilisateurs'),
+      NavItem(
+        'Enrôler',
+        Icons.face_retouching_natural_rounded,
+        '/admin/enrolement',
+      ),
+      NavItem(
+        'Réclam.',
+        Icons.mark_email_unread_rounded,
+        '/admin/reclamations',
+      ),
+      NavItem('Plus', Icons.grid_view_rounded, '/admin/plus'),
+    ],
+    Role.etudiant => const [
+      NavItem('Accueil', Icons.home_rounded, '/etudiant'),
+      NavItem('Absences', Icons.event_busy_rounded, '/etudiant/absences'),
+      NavItem(
+        'Alertes',
+        Icons.notifications_rounded,
+        '/etudiant/notifications',
+      ),
+      NavItem('Profil', Icons.person_rounded, '/etudiant/profil'),
+    ],
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -57,7 +69,9 @@ class RoleShell extends ConsumerWidget {
     final badges = <int>{};
     if (role == Role.etudiant && ref.watch(nonLuesProvider) > 0) badges.add(2);
     if (role == Role.admin &&
-        ref.watch(reclamationsProvider).any((r) => r.statut == ReclamationStatut.enAttente)) {
+        ref
+            .watch(reclamationsProvider)
+            .any((r) => r.statut == ReclamationStatut.enAttente)) {
       badges.add(3);
     }
 

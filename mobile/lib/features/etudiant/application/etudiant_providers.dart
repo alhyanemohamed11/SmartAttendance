@@ -29,9 +29,10 @@ final mesReclamationsProvider = FutureProvider.autoDispose<List<Reclamation>>(
 );
 
 /// Notifications de l'étudiant connecté.
-final mesNotificationsProvider = FutureProvider.autoDispose<List<AppNotification>>(
-  (ref) => ref.watch(etudiantRepositoryProvider).mesNotifications(),
-);
+final mesNotificationsProvider =
+    FutureProvider.autoDispose<List<AppNotification>>(
+      (ref) => ref.watch(etudiantRepositoryProvider).mesNotifications(),
+    );
 
 final statsModulesProvider = FutureProvider<List<ModuleStat>>(
   (ref) => ref.watch(etudiantRepositoryProvider).statsModules(),
@@ -44,18 +45,25 @@ class AbsencesController extends Notifier<List<Absence>> {
   void deposerReclamation(String absenceId) {
     state = [
       for (final a in state)
-        if (a.id == absenceId) a.copyWith(statut: AbsenceStatut.enReclamation) else a,
+        if (a.id == absenceId)
+          a.copyWith(statut: AbsenceStatut.enReclamation)
+        else
+          a,
     ];
   }
 }
 
-final absencesProvider = NotifierProvider<AbsencesController, List<Absence>>(AbsencesController.new);
+final absencesProvider = NotifierProvider<AbsencesController, List<Absence>>(
+  AbsencesController.new,
+);
 
 class NotificationsController extends Notifier<List<AppNotification>> {
   @override
-  List<AppNotification> build() => ref.read(etudiantRepositoryProvider).notifications();
+  List<AppNotification> build() =>
+      ref.read(etudiantRepositoryProvider).notifications();
 
-  void lire(String id) => state = [for (final n in state) n.id == id ? n.copyWith(lue: true) : n];
+  void lire(String id) =>
+      state = [for (final n in state) n.id == id ? n.copyWith(lue: true) : n];
 
   void toutLire() => state = [for (final n in state) n.copyWith(lue: true)];
 
@@ -63,7 +71,9 @@ class NotificationsController extends Notifier<List<AppNotification>> {
 }
 
 final notificationsProvider =
-    NotifierProvider<NotificationsController, List<AppNotification>>(NotificationsController.new);
+    NotifierProvider<NotificationsController, List<AppNotification>>(
+      NotificationsController.new,
+    );
 
 final nonLuesProvider = Provider<int>(
   (ref) => ref.watch(notificationsProvider).where((n) => !n.lue).length,

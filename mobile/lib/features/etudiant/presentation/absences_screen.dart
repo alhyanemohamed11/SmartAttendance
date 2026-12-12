@@ -22,7 +22,9 @@ class _AbsencesScreenState extends ConsumerState<AbsencesScreen> {
   @override
   Widget build(BuildContext context) {
     final all = ref.watch(absencesProvider);
-    final list = _filtre == null ? all : all.where((a) => a.statut == _filtre).toList();
+    final list = _filtre == null
+        ? all
+        : all.where((a) => a.statut == _filtre).toList();
     int n(AbsenceStatut s) => all.where((a) => a.statut == s).length;
 
     final groupes = <String, List<Absence>>{};
@@ -38,15 +40,41 @@ class _AbsencesScreenState extends ConsumerState<AbsencesScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: PageTitle(eyebrow: '${all.length} au total', title: 'Mes absences'),
+              child: PageTitle(
+                eyebrow: '${all.length} au total',
+                title: 'Mes absences',
+              ),
             ),
             const SizedBox(height: 18),
             FilterBar(
               children: [
-                FilterPill(label: 'Toutes', count: all.length, selected: _filtre == null, onTap: () => setState(() => _filtre = null)),
-                FilterPill(label: 'Non justifiées', count: n(AbsenceStatut.nonJustifiee), selected: _filtre == AbsenceStatut.nonJustifiee, onTap: () => setState(() => _filtre = AbsenceStatut.nonJustifiee)),
-                FilterPill(label: 'En réclamation', count: n(AbsenceStatut.enReclamation), selected: _filtre == AbsenceStatut.enReclamation, onTap: () => setState(() => _filtre = AbsenceStatut.enReclamation)),
-                FilterPill(label: 'Justifiées', count: n(AbsenceStatut.justifiee), selected: _filtre == AbsenceStatut.justifiee, onTap: () => setState(() => _filtre = AbsenceStatut.justifiee)),
+                FilterPill(
+                  label: 'Toutes',
+                  count: all.length,
+                  selected: _filtre == null,
+                  onTap: () => setState(() => _filtre = null),
+                ),
+                FilterPill(
+                  label: 'Non justifiées',
+                  count: n(AbsenceStatut.nonJustifiee),
+                  selected: _filtre == AbsenceStatut.nonJustifiee,
+                  onTap: () =>
+                      setState(() => _filtre = AbsenceStatut.nonJustifiee),
+                ),
+                FilterPill(
+                  label: 'En réclamation',
+                  count: n(AbsenceStatut.enReclamation),
+                  selected: _filtre == AbsenceStatut.enReclamation,
+                  onTap: () =>
+                      setState(() => _filtre = AbsenceStatut.enReclamation),
+                ),
+                FilterPill(
+                  label: 'Justifiées',
+                  count: n(AbsenceStatut.justifiee),
+                  selected: _filtre == AbsenceStatut.justifiee,
+                  onTap: () =>
+                      setState(() => _filtre = AbsenceStatut.justifiee),
+                ),
               ],
             ),
             Padding(
@@ -55,7 +83,11 @@ class _AbsencesScreenState extends ConsumerState<AbsencesScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (list.isEmpty)
-                    const EmptyState(icon: Icons.celebration_outlined, title: 'Rien à signaler', message: 'Aucune absence dans cette catégorie 🎉')
+                    const EmptyState(
+                      icon: Icons.celebration_outlined,
+                      title: 'Rien à signaler',
+                      message: 'Aucune absence dans cette catégorie 🎉',
+                    )
                   else
                     for (final entry in groupes.entries) ...[
                       Padding(
@@ -65,7 +97,11 @@ class _AbsencesScreenState extends ConsumerState<AbsencesScreen> {
                       for (final a in entry.value)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 10),
-                          child: AbsenceTile(absence: a, onTap: () => context.push('/etudiant/absences/${a.id}')),
+                          child: AbsenceTile(
+                            absence: a,
+                            onTap: () =>
+                                context.push('/etudiant/absences/${a.id}'),
+                          ),
                         ),
                     ],
                 ],
@@ -95,12 +131,18 @@ class AbsenceTile extends StatelessWidget {
           Container(
             width: 56,
             height: 60,
-            decoration: BoxDecoration(color: AppColors.sand, borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(
+              color: AppColors.sand,
+              borderRadius: BorderRadius.circular(16),
+            ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text('${a.debut.day}', style: AppText.display(22)),
-                Text(moisCourt(a.debut), style: AppText.mono(10.5, color: AppColors.inkSoft)),
+                Text(
+                  moisCourt(a.debut),
+                  style: AppText.mono(10.5, color: AppColors.inkSoft),
+                ),
               ],
             ),
           ),
@@ -109,7 +151,12 @@ class AbsenceTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(a.module, style: AppText.body(15, weight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(
+                  a.module,
+                  style: AppText.body(15, weight: FontWeight.w700),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 const SizedBox(height: 3),
                 Row(
                   children: [

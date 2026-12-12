@@ -47,7 +47,8 @@ class _SeanceFormScreenState extends ConsumerState<SeanceFormScreen> {
     super.dispose();
   }
 
-  DateTime _combiner(TimeOfDay t) => DateTime(_date.year, _date.month, _date.day, t.hour, t.minute);
+  DateTime _combiner(TimeOfDay t) =>
+      DateTime(_date.year, _date.month, _date.day, t.hour, t.minute);
 
   String _hhmm(TimeOfDay t) => '${deux(t.hour)}:${deux(t.minute)}';
 
@@ -105,7 +106,9 @@ class _SeanceFormScreenState extends ConsumerState<SeanceFormScreen> {
 
     setState(() => _loading = true);
     try {
-      await ref.read(gestionRepositoryProvider).creerSeance(
+      await ref
+          .read(gestionRepositoryProvider)
+          .creerSeance(
             SeanceCreate(
               moduleId: _moduleId!,
               groupeId: _groupeId!,
@@ -122,7 +125,8 @@ class _SeanceFormScreenState extends ConsumerState<SeanceFormScreen> {
     } on GestionException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Une erreur est survenue. Réessayez.');
+      if (mounted)
+        setState(() => _error = 'Une erreur est survenue. Réessayez.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -156,9 +160,15 @@ class _SeanceFormScreenState extends ConsumerState<SeanceFormScreen> {
           EmptyState(
             icon: Icons.cloud_off_rounded,
             title: 'Chargement impossible',
-            message: messageErreur(modulesV.error ?? groupesV.error ?? affV.error ?? ''),
+            message: messageErreur(
+              modulesV.error ?? groupesV.error ?? affV.error ?? '',
+            ),
           ),
-          SecondaryButton(label: 'Réessayer', icon: Icons.refresh_rounded, onPressed: recharger),
+          SecondaryButton(
+            label: 'Réessayer',
+            icon: Icons.refresh_rounded,
+            onPressed: recharger,
+          ),
         ],
       );
     }
@@ -173,7 +183,9 @@ class _SeanceFormScreenState extends ConsumerState<SeanceFormScreen> {
     }
 
     final profsPossibles = (_moduleId != null && _groupeId != null)
-        ? affectations.where((a) => a.moduleId == _moduleId && a.groupeId == _groupeId).toList()
+        ? affectations
+              .where((a) => a.moduleId == _moduleId && a.groupeId == _groupeId)
+              .toList()
         : <Affectation>[];
     final creneauErreur = validerCreneau(_combiner(_debut), _combiner(_fin));
 
@@ -196,7 +208,9 @@ class _SeanceFormScreenState extends ConsumerState<SeanceFormScreen> {
             _moduleId = m.id;
             _profId = null;
           }),
-          errorText: _submitted && _moduleId == null ? 'Choisissez un module.' : null,
+          errorText: _submitted && _moduleId == null
+              ? 'Choisissez un module.'
+              : null,
         ),
         const FormLabel('Groupe'),
         ChoiceWrap<Groupe>(
@@ -209,7 +223,9 @@ class _SeanceFormScreenState extends ConsumerState<SeanceFormScreen> {
             _groupeId = g.id;
             _profId = null;
           }),
-          errorText: _submitted && _groupeId == null ? 'Choisissez un groupe.' : null,
+          errorText: _submitted && _groupeId == null
+              ? 'Choisissez un groupe.'
+              : null,
         ),
         const FormLabel('Professeur'),
         if (_moduleId == null || _groupeId == null)
@@ -242,7 +258,9 @@ class _SeanceFormScreenState extends ConsumerState<SeanceFormScreen> {
             labelOf: (a) => a.prof,
             selectedId: _profId,
             onSelected: (a) => setState(() => _profId = a.professeurId),
-            errorText: _submitted && _profId == null ? 'Choisissez un professeur.' : null,
+            errorText: _submitted && _profId == null
+                ? 'Choisissez un professeur.'
+                : null,
           ),
         const FormLabel('Date et horaires'),
         PickerTile(
@@ -279,7 +297,11 @@ class _SeanceFormScreenState extends ConsumerState<SeanceFormScreen> {
             padding: const EdgeInsets.only(top: 8),
             child: Text(
               creneauErreur,
-              style: AppText.body(12, color: AppColors.terracotta, weight: FontWeight.w600),
+              style: AppText.body(
+                12,
+                color: AppColors.terracotta,
+                weight: FontWeight.w600,
+              ),
             ),
           ),
         const SizedBox(height: 16),

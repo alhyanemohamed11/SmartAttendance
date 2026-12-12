@@ -33,17 +33,32 @@ class ClassroomPainter extends CustomPainter {
   final int variant;
 
   static const List<Color> _skins = [
-    Color(0xFFE2B48E), Color(0xFFC98F66), Color(0xFF8E5B3D), Color(0xFFF0C9A4), Color(0xFFA8714E),
+    Color(0xFFE2B48E),
+    Color(0xFFC98F66),
+    Color(0xFF8E5B3D),
+    Color(0xFFF0C9A4),
+    Color(0xFFA8714E),
   ];
   static const List<Color> _hairs = [
-    Color(0xFF1E1A18), Color(0xFF3A2A20), Color(0xFF2B2B2B), Color(0xFF5A3B28),
+    Color(0xFF1E1A18),
+    Color(0xFF3A2A20),
+    Color(0xFF2B2B2B),
+    Color(0xFF5A3B28),
   ];
   static const List<Color> _shirts = [
-    Color(0xFF3E5C76), Color(0xFF8C4A3B), Color(0xFF5B6B3A), Color(0xFFD1B07A),
-    Color(0xFF4A4458), Color(0xFF2F6E73), Color(0xFFB9785A),
+    Color(0xFF3E5C76),
+    Color(0xFF8C4A3B),
+    Color(0xFF5B6B3A),
+    Color(0xFFD1B07A),
+    Color(0xFF4A4458),
+    Color(0xFF2F6E73),
+    Color(0xFFB9785A),
   ];
   static const List<Color> _scarves = [
-    Color(0xFF6C4A7E), Color(0xFF2E5E8C), Color(0xFFB4536A), Color(0xFF4F7360),
+    Color(0xFF6C4A7E),
+    Color(0xFF2E5E8C),
+    Color(0xFFB4536A),
+    Color(0xFF4F7360),
   ];
 
   /// (position verticale relative, nombre de places, rayon relatif)
@@ -67,15 +82,17 @@ class ClassroomPainter extends CustomPainter {
       for (var i = 0; i < n; i++) {
         final jitter = (((k * 37 + variant * 11) % 9) - 4) * size.width * 0.003;
         final x = margin + step * i + jitter;
-        out.add(_Seat(
-          head: Offset(x, y - r * 0.6),
-          r: r,
-          hijab: k % 4 == 1,
-          skin: _skins[(k + variant) % _skins.length],
-          hair: _hairs[k % _hairs.length],
-          shirt: _shirts[(k * 3 + variant) % _shirts.length],
-          scarf: _scarves[k % _scarves.length],
-        ));
+        out.add(
+          _Seat(
+            head: Offset(x, y - r * 0.6),
+            r: r,
+            hijab: k % 4 == 1,
+            skin: _skins[(k + variant) % _skins.length],
+            hair: _hairs[k % _hairs.length],
+            shirt: _shirts[(k * 3 + variant) % _shirts.length],
+            scarf: _scarves[k % _scarves.length],
+          ),
+        );
         k++;
       }
     }
@@ -84,9 +101,9 @@ class ClassroomPainter extends CustomPainter {
 
   /// Rectangles des visages (utilisés par l'animation de détection).
   static List<Rect> faceRects(Size size) => [
-        for (final s in _seats(size, 0))
-          Rect.fromCenter(center: s.head, width: s.r * 2.5, height: s.r * 2.9),
-      ];
+    for (final s in _seats(size, 0))
+      Rect.fromCenter(center: s.head, width: s.r * 2.5, height: s.r * 2.9),
+  ];
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -102,16 +119,29 @@ class ClassroomPainter extends CustomPainter {
         ).createShader(full),
     );
     // Fenêtre (lumière du jour)
-    final win = Rect.fromLTWH(size.width * 0.86, size.height * 0.06, size.width * 0.18, size.height * 0.3);
+    final win = Rect.fromLTWH(
+      size.width * 0.86,
+      size.height * 0.06,
+      size.width * 0.18,
+      size.height * 0.3,
+    );
     canvas.drawRect(
       win,
       Paint()
         ..shader = LinearGradient(
-          colors: [const Color(0xFFFFE7B0).fade(0.55), const Color(0xFFFFE7B0).fade(0.05)],
+          colors: [
+            const Color(0xFFFFE7B0).fade(0.55),
+            const Color(0xFFFFE7B0).fade(0.05),
+          ],
         ).createShader(win),
     );
     // Tableau
-    final board = Rect.fromLTWH(size.width * 0.16, size.height * 0.07, size.width * 0.62, size.height * 0.2);
+    final board = Rect.fromLTWH(
+      size.width * 0.16,
+      size.height * 0.07,
+      size.width * 0.62,
+      size.height * 0.2,
+    );
     canvas.drawRRect(
       RRect.fromRectAndRadius(board.inflate(5), const Radius.circular(6)),
       Paint()..color = const Color(0xFF7A6A58),
@@ -154,7 +184,12 @@ class ClassroomPainter extends CustomPainter {
       }
       final y = size.height * row.$1;
       final r = size.width * row.$3;
-      final desk = Rect.fromLTRB(size.width * 0.03, y + r * 0.9, size.width * 0.97, y + r * 2.3);
+      final desk = Rect.fromLTRB(
+        size.width * 0.03,
+        y + r * 0.9,
+        size.width * 0.97,
+        y + r * 2.3,
+      );
       canvas.drawRRect(
         RRect.fromRectAndRadius(desk, Radius.circular(r * 0.3)),
         Paint()..color = const Color(0xFF6E5240),
@@ -179,18 +214,30 @@ class ClassroomPainter extends CustomPainter {
   void _drawStudent(Canvas canvas, _Seat s) {
     final r = s.r;
     final body = RRect.fromRectAndCorners(
-      Rect.fromCenter(center: s.head + Offset(0, r * 2.0), width: r * 3.0, height: r * 2.4),
+      Rect.fromCenter(
+        center: s.head + Offset(0, r * 2.0),
+        width: r * 3.0,
+        height: r * 2.4,
+      ),
       topLeft: Radius.circular(r * 1.2),
       topRight: Radius.circular(r * 1.2),
     );
     canvas.drawRRect(body, Paint()..color = s.hijab ? s.scarf : s.shirt);
     if (s.hijab) {
       canvas.drawOval(
-        Rect.fromCenter(center: s.head + Offset(0, r * 0.1), width: r * 2.5, height: r * 2.8),
+        Rect.fromCenter(
+          center: s.head + Offset(0, r * 0.1),
+          width: r * 2.5,
+          height: r * 2.8,
+        ),
         Paint()..color = s.scarf,
       );
       canvas.drawOval(
-        Rect.fromCenter(center: s.head + Offset(0, r * 0.15), width: r * 1.55, height: r * 1.85),
+        Rect.fromCenter(
+          center: s.head + Offset(0, r * 0.15),
+          width: r * 1.55,
+          height: r * 1.85,
+        ),
         Paint()..color = s.skin,
       );
     } else {
@@ -200,7 +247,11 @@ class ClassroomPainter extends CustomPainter {
       );
       final hair = Path()
         ..addArc(
-          Rect.fromCenter(center: s.head - Offset(0, r * 0.18), width: r * 1.95, height: r * 1.9),
+          Rect.fromCenter(
+            center: s.head - Offset(0, r * 0.18),
+            width: r * 1.95,
+            height: r * 1.9,
+          ),
           math.pi,
           math.pi,
         )
@@ -234,9 +285,21 @@ class PortraitPainter extends CustomPainter {
         ).createShader(full),
     );
     if (deuxVisages) {
-      _person(canvas, Offset(size.width * 0.8, size.height * 0.5), size.width * 0.13, const Color(0xFFC98F66), const Color(0xFF8C4A3B));
+      _person(
+        canvas,
+        Offset(size.width * 0.8, size.height * 0.5),
+        size.width * 0.13,
+        const Color(0xFFC98F66),
+        const Color(0xFF8C4A3B),
+      );
     }
-    _person(canvas, Offset(size.width * 0.5, size.height * 0.46), size.width * 0.2, const Color(0xFFE2B48E), const Color(0xFF2F6E73));
+    _person(
+      canvas,
+      Offset(size.width * 0.5, size.height * 0.46),
+      size.width * 0.2,
+      const Color(0xFFE2B48E),
+      const Color(0xFF2F6E73),
+    );
 
     // Guide ovale en pointillés
     final oval = Rect.fromCenter(
@@ -262,14 +325,22 @@ class PortraitPainter extends CustomPainter {
   void _person(Canvas canvas, Offset head, double r, Color skin, Color shirt) {
     canvas.drawRRect(
       RRect.fromRectAndCorners(
-        Rect.fromCenter(center: head + Offset(0, r * 2.4), width: r * 3.6, height: r * 2.6),
+        Rect.fromCenter(
+          center: head + Offset(0, r * 2.4),
+          width: r * 3.6,
+          height: r * 2.6,
+        ),
         topLeft: Radius.circular(r * 1.4),
         topRight: Radius.circular(r * 1.4),
       ),
       Paint()..color = shirt,
     );
     canvas.drawRect(
-      Rect.fromCenter(center: head + Offset(0, r * 1.1), width: r * 0.8, height: r * 0.8),
+      Rect.fromCenter(
+        center: head + Offset(0, r * 1.1),
+        width: r * 0.8,
+        height: r * 0.8,
+      ),
       Paint()..color = skin,
     );
     canvas.drawOval(
@@ -279,7 +350,11 @@ class PortraitPainter extends CustomPainter {
     canvas.drawPath(
       Path()
         ..addArc(
-          Rect.fromCenter(center: head - Offset(0, r * 0.2), width: r * 1.85, height: r * 1.8),
+          Rect.fromCenter(
+            center: head - Offset(0, r * 0.2),
+            width: r * 1.85,
+            height: r * 1.8,
+          ),
           math.pi,
           math.pi,
         )
@@ -290,7 +365,8 @@ class PortraitPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant PortraitPainter oldDelegate) =>
-      oldDelegate.deuxVisages != deuxVisages || oldDelegate.guideColor != guideColor;
+      oldDelegate.deuxVisages != deuxVisages ||
+      oldDelegate.guideColor != guideColor;
 }
 
 /// Ligne de balayage + cadres de détection (écran « Analyse »).
@@ -314,7 +390,9 @@ class DetectionOverlayPainter extends CustomPainter {
       final r = rects[i];
       if (scanY < r.center.dy) continue;
       final t = ((scanY - r.center.dy) / 40).clamp(0.0, 1.0).toDouble();
-      final base = verifyIndices.contains(i) ? AppColors.saffron : AppColors.palmBright;
+      final base = verifyIndices.contains(i)
+          ? AppColors.saffron
+          : AppColors.palmBright;
       final p = Paint()
         ..color = base.fade(t)
         ..strokeWidth = 2
@@ -332,7 +410,10 @@ class DetectionOverlayPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [const Color(0xFF7D93FF).fade(0), const Color(0xFF7D93FF).fade(0.35)],
+          colors: [
+            const Color(0xFF7D93FF).fade(0),
+            const Color(0xFF7D93FF).fade(0.35),
+          ],
         ).createShader(band),
     );
     canvas.drawLine(

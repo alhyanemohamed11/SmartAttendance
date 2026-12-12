@@ -2,16 +2,50 @@
 library;
 
 const List<String> _jours = [
-  'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche',
+  'Lundi',
+  'Mardi',
+  'Mercredi',
+  'Jeudi',
+  'Vendredi',
+  'Samedi',
+  'Dimanche',
 ];
-const List<String> _joursCourts = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+const List<String> _joursCourts = [
+  'Lun',
+  'Mar',
+  'Mer',
+  'Jeu',
+  'Ven',
+  'Sam',
+  'Dim',
+];
 const List<String> _mois = [
-  'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
-  'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
+  'janvier',
+  'février',
+  'mars',
+  'avril',
+  'mai',
+  'juin',
+  'juillet',
+  'août',
+  'septembre',
+  'octobre',
+  'novembre',
+  'décembre',
 ];
 const List<String> _moisCourts = [
-  'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin',
-  'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.',
+  'janv.',
+  'févr.',
+  'mars',
+  'avr.',
+  'mai',
+  'juin',
+  'juil.',
+  'août',
+  'sept.',
+  'oct.',
+  'nov.',
+  'déc.',
 ];
 
 String deux(int n) => n.toString().padLeft(2, '0');
@@ -20,7 +54,8 @@ String deux(int n) => n.toString().padLeft(2, '0');
 String heure(DateTime d) => '${deux(d.hour)}:${deux(d.minute)}';
 
 /// Mardi 8 décembre
-String jourLong(DateTime d) => '${_jours[d.weekday - 1]} ${d.day} ${_mois[d.month - 1]}';
+String jourLong(DateTime d) =>
+    '${_jours[d.weekday - 1]} ${d.day} ${_mois[d.month - 1]}';
 
 /// 8 déc.
 String dateCourte(DateTime d) => '${d.day} ${_moisCourts[d.month - 1]}';

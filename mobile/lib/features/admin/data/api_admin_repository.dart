@@ -26,51 +26,48 @@ class ApiAdminRepository implements AdminRepository {
     String? recherche,
     String? groupeId,
     bool? actif,
-  }) async =>
-      apiList(
-        await _api.get(
-          '/api/utilisateurs',
-          query: {
-            'role': role?.api,
-            'q': recherche?.trim(),
-            'groupe_id': groupeId,
-            'actif': actif,
-            'limit': _limite,
-          },
-        ),
-        AppUser.fromJson,
-      );
+  }) async => apiList(
+    await _api.get(
+      '/api/utilisateurs',
+      query: {
+        'role': role?.api,
+        'q': recherche?.trim(),
+        'groupe_id': groupeId,
+        'actif': actif,
+        'limit': _limite,
+      },
+    ),
+    AppUser.fromJson,
+  );
 
   @override
   Future<List<Etudiant>> etudiants({
     String? groupeId,
     String? recherche,
     bool? enrole,
-  }) async =>
-      apiList(
-        await _api.get(
-          '/api/etudiants',
-          query: {
-            'groupe_id': groupeId,
-            'q': recherche?.trim(),
-            'enrole': enrole,
-            'limit': _limite,
-          },
-        ),
-        Etudiant.fromJson,
-      );
+  }) async => apiList(
+    await _api.get(
+      '/api/etudiants',
+      query: {
+        'groupe_id': groupeId,
+        'q': recherche?.trim(),
+        'enrole': enrole,
+        'limit': _limite,
+      },
+    ),
+    Etudiant.fromJson,
+  );
 
   @override
   Future<List<Reclamation>> listeReclamations({
     ReclamationStatut? statut,
-  }) async =>
-      apiList(
-        await _api.get(
-          '/api/reclamations',
-          query: {'statut': statut?.api, 'limit': _limite},
-        ),
-        Reclamation.fromJson,
-      );
+  }) async => apiList(
+    await _api.get(
+      '/api/reclamations',
+      query: {'statut': statut?.api, 'limit': _limite},
+    ),
+    Reclamation.fromJson,
+  );
 
   @override
   Future<Reclamation> traiterReclamation(
@@ -86,17 +83,20 @@ class ApiAdminRepository implements AdminRepository {
     if (reponse is Map && reponse['etudiant'] is Map) {
       return apiParse(reponse, Reclamation.fromJson);
     }
-    return apiParse(await _api.get('/api/reclamations/$id'), Reclamation.fromJson);
+    return apiParse(
+      await _api.get('/api/reclamations/$id'),
+      Reclamation.fromJson,
+    );
   }
 
   @override
   Future<List<JournalEntry>> journal({JournalType? type}) async => apiList(
-        await _api.get(
-          '/api/admin/journaux',
-          query: {'type': type?.api, 'limit': _limite},
-        ),
-        JournalEntry.fromJson,
-      );
+    await _api.get(
+      '/api/admin/journaux',
+      query: {'type': type?.api, 'limit': _limite},
+    ),
+    JournalEntry.fromJson,
+  );
 
   @override
   Future<Parametres> parametres() async =>
@@ -112,9 +112,9 @@ class ApiAdminRepository implements AdminRepository {
   // ------------------------------------------- Maquette (non disponible)
 
   static UnsupportedError _maquette(String ecran) => UnsupportedError(
-        'Cet écran de la maquette n\u2019est pas encore connecté à l\u2019API '
-        '($ecran). Utiliser USE_MOCK=true ou attendre son branchement.',
-      );
+    'Cet écran de la maquette n\u2019est pas encore connecté à l\u2019API '
+    '($ecran). Utiliser USE_MOCK=true ou attendre son branchement.',
+  );
 
   @override
   List<AppUser> utilisateurs() => throw _maquette('F8 : comptes');

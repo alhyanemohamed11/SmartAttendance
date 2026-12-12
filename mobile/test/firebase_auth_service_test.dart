@@ -8,16 +8,19 @@ AuthException _map(String code) =>
 
 void main() {
   group('FirebaseAuthService.mapError', () {
-    test('identifiants incorrects : un seul message, sans révéler le compte', () {
-      for (final code in [
-        'user-not-found',
-        'wrong-password',
-        'invalid-credential',
-        'invalid-login-credentials',
-      ]) {
-        expect(_map(code).code, 'identifiants_invalides', reason: code);
-      }
-    });
+    test(
+      'identifiants incorrects : un seul message, sans révéler le compte',
+      () {
+        for (final code in [
+          'user-not-found',
+          'wrong-password',
+          'invalid-credential',
+          'invalid-login-credentials',
+        ]) {
+          expect(_map(code).code, 'identifiants_invalides', reason: code);
+        }
+      },
+    );
 
     test('compte désactivé', () {
       expect(_map('user-disabled').code, 'compte_desactive');

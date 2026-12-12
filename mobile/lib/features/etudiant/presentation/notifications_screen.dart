@@ -17,29 +17,33 @@ class NotificationsScreen extends ConsumerWidget {
     final nonLues = ref.watch(nonLuesProvider);
     final now = DateTime.now();
 
-    final aujourdhui = list.where((n) => now.difference(n.date).inHours < 24).toList();
+    final aujourdhui = list
+        .where((n) => now.difference(n.date).inHours < 24)
+        .toList();
     final semaine = list.where((n) {
       final h = now.difference(n.date).inHours;
       return h >= 24 && h < 24 * 7;
     }).toList();
-    final ancien = list.where((n) => now.difference(n.date).inHours >= 24 * 7).toList();
+    final ancien = list
+        .where((n) => now.difference(n.date).inHours >= 24 * 7)
+        .toList();
 
     List<Widget> section(String titre, List<AppNotification> items) => [
-          if (items.isNotEmpty) ...[
-            Padding(
-              padding: const EdgeInsets.only(top: 22, bottom: 10),
-              child: Text(titre, style: AppText.eyebrow()),
+      if (items.isNotEmpty) ...[
+        Padding(
+          padding: const EdgeInsets.only(top: 22, bottom: 10),
+          child: Text(titre, style: AppText.eyebrow()),
+        ),
+        for (final n in items)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _NotifTile(
+              notif: n,
+              onTap: () => ref.read(notificationsProvider.notifier).lire(n.id),
             ),
-            for (final n in items)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: _NotifTile(
-                  notif: n,
-                  onTap: () => ref.read(notificationsProvider.notifier).lire(n.id),
-                ),
-              ),
-          ],
-        ];
+          ),
+      ],
+    ];
 
     return Scaffold(
       body: SafeArea(
@@ -48,12 +52,15 @@ class NotificationsScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 130),
           children: [
             PageTitle(
-              eyebrow: nonLues == 0 ? 'Tout est lu' : '$nonLues non lue${nonLues > 1 ? 's' : ''}',
+              eyebrow: nonLues == 0
+                  ? 'Tout est lu'
+                  : '$nonLues non lue${nonLues > 1 ? 's' : ''}',
               title: 'Notifications',
               trailing: nonLues == 0
                   ? null
                   : TextButton(
-                      onPressed: () => ref.read(notificationsProvider.notifier).toutLire(),
+                      onPressed: () =>
+                          ref.read(notificationsProvider.notifier).toutLire(),
                       child: const Text('Tout lire'),
                     ),
             ),
@@ -82,10 +89,26 @@ class _NotifTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, color, bg) = switch (notif.type) {
-      NotifType.absence => (Icons.event_busy_rounded, AppColors.terracotta, AppColors.terracottaSoft),
-      NotifType.reclamation => (Icons.mark_email_read_outlined, AppColors.palm, AppColors.palmSoft),
-      NotifType.rappel => (Icons.alarm_rounded, AppColors.saffronDark, AppColors.saffronSoft),
-      NotifType.systeme => (Icons.verified_user_outlined, AppColors.majorelle, AppColors.majorelleSoft),
+      NotifType.absence => (
+        Icons.event_busy_rounded,
+        AppColors.terracotta,
+        AppColors.terracottaSoft,
+      ),
+      NotifType.reclamation => (
+        Icons.mark_email_read_outlined,
+        AppColors.palm,
+        AppColors.palmSoft,
+      ),
+      NotifType.rappel => (
+        Icons.alarm_rounded,
+        AppColors.saffronDark,
+        AppColors.saffronSoft,
+      ),
+      NotifType.systeme => (
+        Icons.verified_user_outlined,
+        AppColors.majorelle,
+        AppColors.majorelleSoft,
+      ),
     };
     return Panel(
       onTap: onTap,
@@ -98,7 +121,10 @@ class _NotifTile extends StatelessWidget {
           Container(
             width: 42,
             height: 42,
-            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(14),
+            ),
             child: Icon(icon, color: color, size: 21),
           ),
           const SizedBox(width: 12),
@@ -111,16 +137,29 @@ class _NotifTile extends StatelessWidget {
                     Expanded(
                       child: Text(
                         notif.titre,
-                        style: AppText.body(14.5, weight: notif.lue ? FontWeight.w600 : FontWeight.w800),
+                        style: AppText.body(
+                          14.5,
+                          weight: notif.lue ? FontWeight.w600 : FontWeight.w800,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    Text(ilYa(notif.date), style: AppText.mono(10.5, color: AppColors.inkMuted)),
+                    Text(
+                      ilYa(notif.date),
+                      style: AppText.mono(10.5, color: AppColors.inkMuted),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 3),
-                Text(notif.message, style: AppText.body(13, color: AppColors.inkSoft, height: 1.35)),
+                Text(
+                  notif.message,
+                  style: AppText.body(
+                    13,
+                    color: AppColors.inkSoft,
+                    height: 1.35,
+                  ),
+                ),
               ],
             ),
           ),
@@ -130,7 +169,10 @@ class _NotifTile extends StatelessWidget {
               width: 9,
               height: 9,
               margin: const EdgeInsets.only(top: 6),
-              decoration: const BoxDecoration(color: AppColors.majorelle, shape: BoxShape.circle),
+              decoration: const BoxDecoration(
+                color: AppColors.majorelle,
+                shape: BoxShape.circle,
+              ),
             ),
           ],
         ],

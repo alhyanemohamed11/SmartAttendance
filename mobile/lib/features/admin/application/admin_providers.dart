@@ -53,7 +53,9 @@ class UtilisateursController extends Notifier<List<AppUser>> {
 }
 
 final utilisateursProvider =
-    NotifierProvider<UtilisateursController, List<AppUser>>(UtilisateursController.new);
+    NotifierProvider<UtilisateursController, List<AppUser>>(
+      UtilisateursController.new,
+    );
 
 // ------------------------------------------------------------- Enrôlement
 class EnrolementController extends Notifier<Set<String>> {
@@ -63,7 +65,9 @@ class EnrolementController extends Notifier<Set<String>> {
   void enroler(String etudiantId) => state = {...state, etudiantId};
 }
 
-final enrolementProvider = NotifierProvider<EnrolementController, Set<String>>(EnrolementController.new);
+final enrolementProvider = NotifierProvider<EnrolementController, Set<String>>(
+  EnrolementController.new,
+);
 
 // ------------------------------------------------------------ Réclamations
 class ReclamationsController extends Notifier<List<Reclamation>> {
@@ -79,7 +83,9 @@ class ReclamationsController extends Notifier<List<Reclamation>> {
 }
 
 final reclamationsProvider =
-    NotifierProvider<ReclamationsController, List<Reclamation>>(ReclamationsController.new);
+    NotifierProvider<ReclamationsController, List<Reclamation>>(
+      ReclamationsController.new,
+    );
 
 // --------------------------------------------------------- Paramètres IA
 class Seuils {
@@ -91,18 +97,27 @@ class Seuils {
   /// bas < distance ≤ haut → à vérifier ; au-delà → non reconnu.
   final double haut;
 
-  Seuils copyWith({double? bas, double? haut}) => Seuils(bas: bas ?? this.bas, haut: haut ?? this.haut);
+  Seuils copyWith({double? bas, double? haut}) =>
+      Seuils(bas: bas ?? this.bas, haut: haut ?? this.haut);
 }
 
 class SeuilsController extends Notifier<Seuils> {
   @override
   Seuils build() => const Seuils();
 
-  void setBas(double v) => state = state.copyWith(bas: v, haut: v + 0.05 > state.haut ? v + 0.05 : state.haut);
+  void setBas(double v) => state = state.copyWith(
+    bas: v,
+    haut: v + 0.05 > state.haut ? v + 0.05 : state.haut,
+  );
 
-  void setHaut(double v) => state = state.copyWith(haut: v, bas: v - 0.05 < state.bas ? v - 0.05 : state.bas);
+  void setHaut(double v) => state = state.copyWith(
+    haut: v,
+    bas: v - 0.05 < state.bas ? v - 0.05 : state.bas,
+  );
 
   void reinitialiser() => state = const Seuils();
 }
 
-final seuilsProvider = NotifierProvider<SeuilsController, Seuils>(SeuilsController.new);
+final seuilsProvider = NotifierProvider<SeuilsController, Seuils>(
+  SeuilsController.new,
+);

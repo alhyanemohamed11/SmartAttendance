@@ -14,9 +14,9 @@ class FormLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 20, bottom: 10),
-        child: Text(text.toUpperCase(), style: AppText.eyebrow()),
-      );
+    padding: const EdgeInsets.only(top: 20, bottom: 10),
+    child: Text(text.toUpperCase(), style: AppText.eyebrow()),
+  );
 }
 
 /// Choix unique parmi une liste, sous forme de pastilles.
@@ -44,7 +44,10 @@ class ChoiceWrap<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) {
-      return Text(emptyText, style: AppText.body(13.5, color: AppColors.inkSoft));
+      return Text(
+        emptyText,
+        style: AppText.body(13.5, color: AppColors.inkSoft),
+      );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,7 +69,11 @@ class ChoiceWrap<T> extends StatelessWidget {
             padding: const EdgeInsets.only(top: 6),
             child: Text(
               errorText!,
-              style: AppText.body(12, color: AppColors.terracotta, weight: FontWeight.w600),
+              style: AppText.body(
+                12,
+                color: AppColors.terracotta,
+                weight: FontWeight.w600,
+              ),
             ),
           ),
       ],
@@ -96,13 +103,22 @@ class PickerTile extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: AppText.body(13, weight: FontWeight.w700, color: AppColors.inkSoft)),
+        Text(
+          label,
+          style: AppText.body(
+            13,
+            weight: FontWeight.w700,
+            color: AppColors.inkSoft,
+          ),
+        ),
         const SizedBox(height: 8),
         Panel(
           onTap: onTap,
           radius: 16,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          borderColor: errorText != null ? AppColors.terracotta : AppColors.line,
+          borderColor: errorText != null
+              ? AppColors.terracotta
+              : AppColors.line,
           child: Row(
             children: [
               Icon(icon, color: AppColors.inkMuted, size: 20),
@@ -117,7 +133,11 @@ class PickerTile extends StatelessWidget {
             padding: const EdgeInsets.only(top: 6),
             child: Text(
               errorText!,
-              style: AppText.body(12, color: AppColors.terracotta, weight: FontWeight.w600),
+              style: AppText.body(
+                12,
+                color: AppColors.terracotta,
+                weight: FontWeight.w600,
+              ),
             ),
           ),
       ],
@@ -141,12 +161,20 @@ class FormErrorBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline_rounded, color: AppColors.terracotta, size: 20),
+          const Icon(
+            Icons.error_outline_rounded,
+            color: AppColors.terracotta,
+            size: 20,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               text,
-              style: AppText.body(13.5, weight: FontWeight.w600, color: AppColors.terracotta),
+              style: AppText.body(
+                13.5,
+                weight: FontWeight.w600,
+                color: AppColors.terracotta,
+              ),
             ),
           ),
         ],
@@ -187,7 +215,8 @@ class GestionFormScaffold extends StatelessWidget {
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 children: children,
               ),
             ),
@@ -243,7 +272,11 @@ class AsyncValueView<T> extends StatelessWidget {
             message: messageErreur(e),
           ),
           if (onRetry != null)
-            SecondaryButton(label: 'Réessayer', icon: Icons.refresh_rounded, onPressed: onRetry),
+            SecondaryButton(
+              label: 'Réessayer',
+              icon: Icons.refresh_rounded,
+              onPressed: onRetry,
+            ),
         ],
       ),
     );
@@ -255,11 +288,8 @@ String messageErreur(Object e) =>
     e is GestionException ? e.message : 'Une erreur est survenue. Réessayez.';
 
 /// Valeur d'un `AsyncValue` si disponible, sinon `null`.
-T? donnees<T>(AsyncValue<T> v) => v.when(
-      data: (d) => d,
-      loading: () => null,
-      error: (_, __) => null,
-    );
+T? donnees<T>(AsyncValue<T> v) =>
+    v.when(data: (d) => d, loading: () => null, error: (_, __) => null);
 
 /// Boîte de dialogue de confirmation.
 Future<bool> confirmerAction(
@@ -274,8 +304,14 @@ Future<bool> confirmerAction(
       title: Text(titre),
       content: Text(message),
       actions: [
-        TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Annuler')),
-        TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(confirmer)),
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: const Text('Annuler'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: Text(confirmer),
+        ),
       ],
     ),
   );

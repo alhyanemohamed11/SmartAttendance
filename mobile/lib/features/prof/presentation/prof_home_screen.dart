@@ -37,7 +37,11 @@ class ProfHomeScreen extends ConsumerWidget {
                 trailing: RoundIconButton(
                   icon: Icons.notifications_none_rounded,
                   badge: true,
-                  onTap: () => showToast(context, '2 réclamations en attente sur vos séances.', icon: Icons.mark_email_unread_rounded),
+                  onTap: () => showToast(
+                    context,
+                    '2 réclamations en attente sur vos séances.',
+                    icon: Icons.mark_email_unread_rounded,
+                  ),
                 ),
               ),
               const SizedBox(height: 22),
@@ -55,20 +59,28 @@ class ProfHomeScreen extends ConsumerWidget {
                   message: 'Tirez vers le bas pour réessayer.\n$e',
                 ),
                 data: (raw) {
-                  final seances = [for (final s in raw) avecValidation(s, validations)];
-                  final prochaine = seances.where((s) => !s.validee).cast<Seance?>().firstWhere(
-                        (_) => true,
-                        orElse: () => null,
-                      );
+                  final seances = [
+                    for (final s in raw) avecValidation(s, validations),
+                  ];
+                  final prochaine = seances
+                      .where((s) => !s.validee)
+                      .cast<Seance?>()
+                      .firstWhere((_) => true, orElse: () => null);
                   final faites = seances.where((s) => s.validee).toList();
                   final taux = faites.isEmpty
                       ? 0.0
-                      : faites.map((s) => s.taux ?? 0.0).reduce((a, b) => a + b) / faites.length;
+                      : faites
+                                .map((s) => s.taux ?? 0.0)
+                                .reduce((a, b) => a + b) /
+                            faites.length;
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (prochaine != null)
-                        _NextSessionHero(seance: prochaine, onStart: () => ouvrirSeance(context, ref, prochaine))
+                        _NextSessionHero(
+                          seance: prochaine,
+                          onStart: () => ouvrirSeance(context, ref, prochaine),
+                        )
                       else
                         const _AllDoneHero(),
                       const SizedBox(height: 14),
@@ -140,10 +152,16 @@ class _NextSessionHero extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('PROCHAINE SÉANCE', style: AppText.eyebrow(color: AppColors.saffron)),
+              Text(
+                'PROCHAINE SÉANCE',
+                style: AppText.eyebrow(color: AppColors.saffron),
+              ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white.fade(0.14),
                   borderRadius: BorderRadius.circular(99),
@@ -151,9 +169,20 @@ class _NextSessionHero extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.schedule_rounded, size: 14, color: Colors.white),
+                    const Icon(
+                      Icons.schedule_rounded,
+                      size: 14,
+                      color: Colors.white,
+                    ),
                     const SizedBox(width: 5),
-                    Text(compteARebours(s.debut, s.fin), style: AppText.body(12, weight: FontWeight.w700, color: Colors.white)),
+                    Text(
+                      compteARebours(s.debut, s.fin),
+                      style: AppText.body(
+                        12,
+                        weight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -168,7 +197,10 @@ class _NextSessionHero extends StatelessWidget {
             children: [
               _HeroMeta(icon: Icons.groups_rounded, text: s.groupe),
               _HeroMeta(icon: Icons.meeting_room_outlined, text: s.salle),
-              _HeroMeta(icon: Icons.access_time_rounded, text: '${heure(s.debut)} – ${heure(s.fin)}'),
+              _HeroMeta(
+                icon: Icons.access_time_rounded,
+                text: '${heure(s.debut)} – ${heure(s.fin)}',
+              ),
             ],
           ),
           const SizedBox(height: 20),
@@ -210,7 +242,14 @@ class _HeroMeta extends StatelessWidget {
       children: [
         Icon(icon, size: 16, color: Colors.white70),
         const SizedBox(width: 5),
-        Text(text, style: AppText.body(13.5, color: Colors.white.fade(0.85), weight: FontWeight.w600)),
+        Text(
+          text,
+          style: AppText.body(
+            13.5,
+            color: Colors.white.fade(0.85),
+            weight: FontWeight.w600,
+          ),
+        ),
       ],
     );
   }
@@ -227,17 +266,30 @@ class _AllDoneHero extends StatelessWidget {
           Container(
             width: 56,
             height: 56,
-            decoration: BoxDecoration(color: AppColors.saffron, borderRadius: BorderRadius.circular(18)),
-            child: const Icon(Icons.done_all_rounded, color: AppColors.ink, size: 30),
+            decoration: BoxDecoration(
+              color: AppColors.saffron,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Icon(
+              Icons.done_all_rounded,
+              color: AppColors.ink,
+              size: 30,
+            ),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Journée bouclée', style: AppText.display(24, color: Colors.white)),
+                Text(
+                  'Journée bouclée',
+                  style: AppText.display(24, color: Colors.white),
+                ),
                 const SizedBox(height: 4),
-                Text('Tous vos appels du jour sont validés.', style: AppText.body(14, color: Colors.white70)),
+                Text(
+                  'Tous vos appels du jour sont validés.',
+                  style: AppText.body(14, color: Colors.white70),
+                ),
               ],
             ),
           ),

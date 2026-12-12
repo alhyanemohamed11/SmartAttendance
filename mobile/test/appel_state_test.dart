@@ -5,12 +5,15 @@ import 'package:smart_attendance/core/models/models.dart';
 import 'package:smart_attendance/features/prof/application/appel_controller.dart';
 
 void main() {
-  test('Analyse faciale simulée : 17 présents, 3 à vérifier, 4 non reconnus', () {
-    final r = MockData.analyseFaciale();
-    expect(r.where((m) => m.statut == PresenceStatus.present).length, 17);
-    expect(r.where((m) => m.statut == PresenceStatus.aVerifier).length, 3);
-    expect(r.where((m) => m.statut == PresenceStatus.nonReconnu).length, 4);
-  });
+  test(
+    'Analyse faciale simulée : 17 présents, 3 à vérifier, 4 non reconnus',
+    () {
+      final r = MockData.analyseFaciale();
+      expect(r.where((m) => m.statut == PresenceStatus.present).length, 17);
+      expect(r.where((m) => m.statut == PresenceStatus.aVerifier).length, 3);
+      expect(r.where((m) => m.statut == PresenceStatus.nonReconnu).length, 4);
+    },
+  );
 
   test('Finaliser un appel transforme les cas restants en absences', () {
     final container = ProviderContainer();

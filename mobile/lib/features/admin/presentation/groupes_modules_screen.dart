@@ -17,7 +17,8 @@ class GroupesModulesScreen extends ConsumerStatefulWidget {
   const GroupesModulesScreen({super.key});
 
   @override
-  ConsumerState<GroupesModulesScreen> createState() => _GroupesModulesScreenState();
+  ConsumerState<GroupesModulesScreen> createState() =>
+      _GroupesModulesScreenState();
 }
 
 class _GroupesModulesScreenState extends ConsumerState<GroupesModulesScreen> {
@@ -37,7 +38,10 @@ class _GroupesModulesScreenState extends ConsumerState<GroupesModulesScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            const AppTopBar(title: 'Groupes & modules', subtitle: 'Filières, groupes, modules et affectations'),
+            const AppTopBar(
+              title: 'Groupes & modules',
+              subtitle: 'Filières, groupes, modules et affectations',
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
               child: Container(
@@ -49,7 +53,11 @@ class _GroupesModulesScreenState extends ConsumerState<GroupesModulesScreen> {
                 ),
                 child: Row(
                   children: [
-                    for (final (i, label) in const [(0, 'Groupes'), (1, 'Modules'), (2, 'Affectations')])
+                    for (final (i, label) in const [
+                      (0, 'Groupes'),
+                      (1, 'Modules'),
+                      (2, 'Affectations'),
+                    ])
                       Expanded(
                         child: GestureDetector(
                           onTap: () => setState(() => _tab = i),
@@ -57,13 +65,21 @@ class _GroupesModulesScreenState extends ConsumerState<GroupesModulesScreen> {
                             duration: const Duration(milliseconds: 220),
                             padding: const EdgeInsets.symmetric(vertical: 10),
                             decoration: BoxDecoration(
-                              color: _tab == i ? AppColors.ink : Colors.transparent,
+                              color: _tab == i
+                                  ? AppColors.ink
+                                  : Colors.transparent,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             alignment: Alignment.center,
                             child: Text(
                               label,
-                              style: AppText.body(13, weight: FontWeight.w700, color: _tab == i ? AppColors.paper : AppColors.inkSoft),
+                              style: AppText.body(
+                                13,
+                                weight: FontWeight.w700,
+                                color: _tab == i
+                                    ? AppColors.paper
+                                    : AppColors.inkSoft,
+                              ),
                             ),
                           ),
                         ),
@@ -134,7 +150,12 @@ class _GroupesModulesScreenState extends ConsumerState<GroupesModulesScreen> {
                       runSpacing: 8,
                       children: [
                         for (final f in liste)
-                          StatusChip(label: '${f.code} · ${f.libelle}', fg: AppColors.majorelle, bg: AppColors.majorelleSoft, dense: true),
+                          StatusChip(
+                            label: '${f.code} · ${f.libelle}',
+                            fg: AppColors.majorelle,
+                            bg: AppColors.majorelleSoft,
+                            dense: true,
+                          ),
                       ],
                     ),
                     const SizedBox(height: 18),
@@ -168,7 +189,11 @@ class _GroupesModulesScreenState extends ConsumerState<GroupesModulesScreen> {
                                 ),
                                 child: Text(
                                   '${g.effectif}',
-                                  style: AppText.mono(16, color: AppColors.majorelle, weight: FontWeight.w700),
+                                  style: AppText.mono(
+                                    16,
+                                    color: AppColors.majorelle,
+                                    weight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 14),
@@ -180,7 +205,10 @@ class _GroupesModulesScreenState extends ConsumerState<GroupesModulesScreen> {
                                     const SizedBox(height: 3),
                                     Text(
                                       '${g.filiere} · ${g.effectif} étudiants${g.anneeUniversitaire.isEmpty ? '' : ' · ${g.anneeUniversitaire}'}',
-                                      style: AppText.body(13, color: AppColors.inkSoft),
+                                      style: AppText.body(
+                                        13,
+                                        color: AppColors.inkSoft,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -227,17 +255,42 @@ class _GroupesModulesScreenState extends ConsumerState<GroupesModulesScreen> {
                           child: Row(
                             children: [
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                                decoration: BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.circular(12)),
-                                child: Text(m.code, style: AppText.mono(12, color: AppColors.saffron, weight: FontWeight.w700)),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.ink,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  m.code,
+                                  style: AppText.mono(
+                                    12,
+                                    color: AppColors.saffron,
+                                    weight: FontWeight.w700,
+                                  ),
+                                ),
                               ),
                               const SizedBox(width: 14),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(m.libelle, style: AppText.body(15, weight: FontWeight.w700)),
-                                    Text('${m.filiere} · ${m.heures} h', style: AppText.body(12.5, color: AppColors.inkSoft)),
+                                    Text(
+                                      m.libelle,
+                                      style: AppText.body(
+                                        15,
+                                        weight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    Text(
+                                      '${m.filiere} · ${m.heures} h',
+                                      style: AppText.body(
+                                        12.5,
+                                        color: AppColors.inkSoft,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -286,16 +339,40 @@ class _GroupesModulesScreenState extends ConsumerState<GroupesModulesScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(a.prof, style: AppText.body(15, weight: FontWeight.w700)),
+                                    Text(
+                                      a.prof,
+                                      style: AppText.body(
+                                        15,
+                                        weight: FontWeight.w700,
+                                      ),
+                                    ),
                                     const SizedBox(height: 8),
                                     Row(
                                       children: [
-                                        Flexible(child: StatusChip(label: a.module, fg: AppColors.majorelle, bg: AppColors.majorelleSoft, dense: true)),
-                                        const Padding(
-                                          padding: EdgeInsets.symmetric(horizontal: 6),
-                                          child: Icon(Icons.arrow_forward_rounded, size: 14, color: AppColors.inkMuted),
+                                        Flexible(
+                                          child: StatusChip(
+                                            label: a.module,
+                                            fg: AppColors.majorelle,
+                                            bg: AppColors.majorelleSoft,
+                                            dense: true,
+                                          ),
                                         ),
-                                        StatusChip(label: a.groupe, fg: AppColors.saffronDark, bg: AppColors.saffronSoft, dense: true),
+                                        const Padding(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                          ),
+                                          child: Icon(
+                                            Icons.arrow_forward_rounded,
+                                            size: 14,
+                                            color: AppColors.inkMuted,
+                                          ),
+                                        ),
+                                        StatusChip(
+                                          label: a.groupe,
+                                          fg: AppColors.saffronDark,
+                                          bg: AppColors.saffronSoft,
+                                          dense: true,
+                                        ),
                                       ],
                                     ),
                                   ],

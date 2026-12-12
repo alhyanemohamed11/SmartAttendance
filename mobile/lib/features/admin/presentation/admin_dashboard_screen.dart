@@ -19,7 +19,10 @@ class AdminDashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider).user;
     final async = ref.watch(dashboardProvider);
-    final enAttente = ref.watch(reclamationsProvider).where((r) => r.statut == ReclamationStatut.enAttente).length;
+    final enAttente = ref
+        .watch(reclamationsProvider)
+        .where((r) => r.statut == ReclamationStatut.enAttente)
+        .length;
     final enroles = ref.watch(enrolementProvider).length;
 
     return Scaffold(
@@ -36,7 +39,11 @@ class AdminDashboardScreen extends ConsumerWidget {
                 title: 'Tableau\nde bord',
                 trailing: GestureDetector(
                   onTap: () => context.push('/admin/profil'),
-                  child: InitialsAvatar(initiales: user?.initiales ?? 'A', index: user?.avatarIndex ?? 0, size: 48),
+                  child: InitialsAvatar(
+                    initiales: user?.initiales ?? 'A',
+                    index: user?.avatarIndex ?? 0,
+                    size: 48,
+                  ),
                 ),
               ),
               const SizedBox(height: 22),
@@ -48,7 +55,11 @@ class AdminDashboardScreen extends ConsumerWidget {
                     SkeletonList(count: 3, height: 110),
                   ],
                 ),
-                error: (e, _) => EmptyState(icon: Icons.cloud_off_rounded, title: 'Erreur', message: '$e'),
+                error: (e, _) => EmptyState(
+                  icon: Icons.cloud_off_rounded,
+                  title: 'Erreur',
+                  message: '$e',
+                ),
                 data: (d) => Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -56,20 +67,48 @@ class AdminDashboardScreen extends ConsumerWidget {
                     const SizedBox(height: 14),
                     Row(
                       children: [
-                        Expanded(child: StatTile(value: '${d.etudiants}', label: 'Étudiants', icon: Icons.school_outlined)),
+                        Expanded(
+                          child: StatTile(
+                            value: '${d.etudiants}',
+                            label: 'Étudiants',
+                            icon: Icons.school_outlined,
+                          ),
+                        ),
                         const SizedBox(width: 10),
-                        Expanded(child: StatTile(value: '${d.professeurs}', label: 'Professeurs', icon: Icons.co_present_outlined, accent: AppColors.palm, accentSoft: AppColors.palmSoft)),
+                        Expanded(
+                          child: StatTile(
+                            value: '${d.professeurs}',
+                            label: 'Professeurs',
+                            icon: Icons.co_present_outlined,
+                            accent: AppColors.palm,
+                            accentSoft: AppColors.palmSoft,
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 10),
                     Row(
                       children: [
-                        Expanded(child: StatTile(value: '${d.seancesSemaine}', label: 'Séances cette semaine', icon: Icons.event_available_outlined, accent: AppColors.saffronDark, accentSoft: AppColors.saffronSoft)),
+                        Expanded(
+                          child: StatTile(
+                            value: '${d.seancesSemaine}',
+                            label: 'Séances cette semaine',
+                            icon: Icons.event_available_outlined,
+                            accent: AppColors.saffronDark,
+                            accentSoft: AppColors.saffronSoft,
+                          ),
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: GestureDetector(
                             onTap: () => context.go('/admin/reclamations'),
-                            child: StatTile(value: '$enAttente', label: 'Réclamations en attente', icon: Icons.mark_email_unread_outlined, accent: AppColors.terracotta, accentSoft: AppColors.terracottaSoft),
+                            child: StatTile(
+                              value: '$enAttente',
+                              label: 'Réclamations en attente',
+                              icon: Icons.mark_email_unread_outlined,
+                              accent: AppColors.terracotta,
+                              accentSoft: AppColors.terracottaSoft,
+                            ),
                           ),
                         ),
                       ],
@@ -82,22 +121,41 @@ class AdminDashboardScreen extends ConsumerWidget {
                           Container(
                             width: 44,
                             height: 44,
-                            decoration: BoxDecoration(color: AppColors.majorelleSoft, borderRadius: BorderRadius.circular(14)),
-                            child: const Icon(Icons.face_retouching_natural_rounded, color: AppColors.majorelle),
+                            decoration: BoxDecoration(
+                              color: AppColors.majorelleSoft,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(
+                              Icons.face_retouching_natural_rounded,
+                              color: AppColors.majorelle,
+                            ),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Enrôlement SIT2 – G1', style: AppText.body(15, weight: FontWeight.w700)),
+                                Text(
+                                  'Enrôlement SIT2 – G1',
+                                  style: AppText.body(
+                                    15,
+                                    weight: FontWeight.w700,
+                                  ),
+                                ),
                                 const SizedBox(height: 8),
                                 SlimProgress(value: enroles / 24, height: 6),
                               ],
                             ),
                           ),
                           const SizedBox(width: 14),
-                          Text('$enroles/24', style: AppText.mono(14, color: AppColors.ink, weight: FontWeight.w700)),
+                          Text(
+                            '$enroles/24',
+                            style: AppText.mono(
+                              14,
+                              color: AppColors.ink,
+                              weight: FontWeight.w700,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -136,7 +194,10 @@ class _GlobalHero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('PRÉSENCE GLOBALE', style: AppText.eyebrow(color: AppColors.saffron)),
+          Text(
+            'PRÉSENCE GLOBALE',
+            style: AppText.eyebrow(color: AppColors.saffron),
+          ),
           const SizedBox(height: 14),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -149,8 +210,14 @@ class _GlobalHero extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(pourcent(stats.tauxGlobal), style: AppText.display(26, color: Colors.white)),
-                    Text('semestre', style: AppText.body(10.5, color: Colors.white60)),
+                    Text(
+                      pourcent(stats.tauxGlobal),
+                      style: AppText.display(26, color: Colors.white),
+                    ),
+                    Text(
+                      'semestre',
+                      style: AppText.body(10.5, color: Colors.white60),
+                    ),
                   ],
                 ),
               ),
@@ -169,19 +236,36 @@ class _GlobalHero extends StatelessWidget {
                               mainAxisAlignment: MainAxisAlignment.end,
                               children: [
                                 TweenAnimationBuilder<double>(
-                                  tween: Tween<double>(begin: 0, end: stats.tauxSemaine[i]),
-                                  duration: Duration(milliseconds: 700 + i * 120),
+                                  tween: Tween<double>(
+                                    begin: 0,
+                                    end: stats.tauxSemaine[i],
+                                  ),
+                                  duration: Duration(
+                                    milliseconds: 700 + i * 120,
+                                  ),
                                   curve: Curves.easeOutCubic,
                                   builder: (context, v, _) => Container(
-                                    height: 74 * ((v - 0.6) / 0.4).clamp(0.05, 1.0).toDouble(),
+                                    height:
+                                        74 *
+                                        ((v - 0.6) / 0.4)
+                                            .clamp(0.05, 1.0)
+                                            .toDouble(),
                                     decoration: BoxDecoration(
-                                      color: stats.tauxSemaine[i] == max ? AppColors.saffron : Colors.white.fade(0.28),
+                                      color: stats.tauxSemaine[i] == max
+                                          ? AppColors.saffron
+                                          : Colors.white.fade(0.28),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                   ),
                                 ),
                                 const SizedBox(height: 6),
-                                Text(jours[i], style: AppText.mono(10.5, color: Colors.white70)),
+                                Text(
+                                  jours[i],
+                                  style: AppText.mono(
+                                    10.5,
+                                    color: Colors.white70,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -206,7 +290,9 @@ class _GroupRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = groupe.taux;
-    final color = t >= 0.9 ? AppColors.palm : (t >= 0.82 ? AppColors.saffronDark : AppColors.terracotta);
+    final color = t >= 0.9
+        ? AppColors.palm
+        : (t >= 0.82 ? AppColors.saffronDark : AppColors.terracotta);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Column(
@@ -217,8 +303,14 @@ class _GroupRow extends StatelessWidget {
                 child: Text.rich(
                   TextSpan(
                     children: [
-                      TextSpan(text: groupe.libelle, style: AppText.body(14.5, weight: FontWeight.w700)),
-                      TextSpan(text: '  ${groupe.filiere}', style: AppText.body(12, color: AppColors.inkMuted)),
+                      TextSpan(
+                        text: groupe.libelle,
+                        style: AppText.body(14.5, weight: FontWeight.w700),
+                      ),
+                      TextSpan(
+                        text: '  ${groupe.filiere}',
+                        style: AppText.body(12, color: AppColors.inkMuted),
+                      ),
                     ],
                   ),
                   maxLines: 1,
@@ -226,10 +318,17 @@ class _GroupRow extends StatelessWidget {
                 ),
               ),
               if (t < 0.82) ...[
-                const Icon(Icons.warning_amber_rounded, size: 16, color: AppColors.terracotta),
+                const Icon(
+                  Icons.warning_amber_rounded,
+                  size: 16,
+                  color: AppColors.terracotta,
+                ),
                 const SizedBox(width: 4),
               ],
-              Text(pourcent(t), style: AppText.mono(13, color: color, weight: FontWeight.w700)),
+              Text(
+                pourcent(t),
+                style: AppText.mono(13, color: color, weight: FontWeight.w700),
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -250,8 +349,14 @@ class _JournalRow extends StatelessWidget {
     final (icon, color) = switch (entry.type) {
       JournalType.validation => (Icons.task_alt_rounded, AppColors.palm),
       JournalType.enrolement => (Icons.face_rounded, AppColors.majorelle),
-      JournalType.compte => (Icons.person_add_alt_rounded, AppColors.saffronDark),
-      JournalType.reclamation => (Icons.mark_email_unread_rounded, AppColors.terracotta),
+      JournalType.compte => (
+        Icons.person_add_alt_rounded,
+        AppColors.saffronDark,
+      ),
+      JournalType.reclamation => (
+        Icons.mark_email_unread_rounded,
+        AppColors.terracotta,
+      ),
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -261,7 +366,10 @@ class _JournalRow extends StatelessWidget {
           Container(
             width: 36,
             height: 36,
-            decoration: BoxDecoration(color: color.fade(0.12), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(
+              color: color.fade(0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
             child: Icon(icon, size: 18, color: color),
           ),
           const SizedBox(width: 12),
@@ -269,9 +377,15 @@ class _JournalRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(entry.texte, style: AppText.body(14, weight: FontWeight.w600, height: 1.3)),
+                Text(
+                  entry.texte,
+                  style: AppText.body(14, weight: FontWeight.w600, height: 1.3),
+                ),
                 const SizedBox(height: 2),
-                Text(ilYa(entry.date), style: AppText.mono(11, color: AppColors.inkMuted)),
+                Text(
+                  ilYa(entry.date),
+                  style: AppText.mono(11, color: AppColors.inkMuted),
+                ),
               ],
             ),
           ),

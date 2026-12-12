@@ -22,7 +22,8 @@ class AnalyseScreen extends ConsumerStatefulWidget {
   ConsumerState<AnalyseScreen> createState() => _AnalyseScreenState();
 }
 
-class _AnalyseScreenState extends ConsumerState<AnalyseScreen> with SingleTickerProviderStateMixin {
+class _AnalyseScreenState extends ConsumerState<AnalyseScreen>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 4600),
@@ -48,7 +49,8 @@ class _AnalyseScreenState extends ConsumerState<AnalyseScreen> with SingleTicker
   }
 
   Future<void> _terminer() async {
-    final r = _resultats ?? await ref.read(profRepositoryProvider).analyserPhotos(1);
+    final r =
+        _resultats ?? await ref.read(profRepositoryProvider).analyserPhotos(1);
     if (!mounted) return;
     ref.read(appelControllerProvider.notifier).appliquerAnalyse(r);
     HapticFeedback.heavyImpact();
@@ -72,10 +74,19 @@ class _AnalyseScreenState extends ConsumerState<AnalyseScreen> with SingleTicker
     final faces = ClassroomPainter.faceCount;
 
     final steps = [
-      ('Décodage des images', 'OpenCV · $nbPhotos photo${nbPhotos > 1 ? 's' : ''} · JPEG 1600 px'),
+      (
+        'Décodage des images',
+        'OpenCV · $nbPhotos photo${nbPhotos > 1 ? 's' : ''} · JPEG 1600 px',
+      ),
       ('Détection des visages', 'MTCNN · $faces visages alignés'),
-      ('Extraction des embeddings', 'FaceNet (InceptionResnetV1) · 512 valeurs'),
-      ('Comparaison au groupe', 'Distance euclidienne · ${st.seance?.groupe ?? ''} ($total)'),
+      (
+        'Extraction des embeddings',
+        'FaceNet (InceptionResnetV1) · 512 valeurs',
+      ),
+      (
+        'Comparaison au groupe',
+        'Distance euclidienne · ${st.seance?.groupe ?? ''} ($total)',
+      ),
     ];
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -93,13 +104,26 @@ class _AnalyseScreenState extends ConsumerState<AnalyseScreen> with SingleTicker
                 children: [
                   Row(
                     children: [
-                      Text('ANALYSE IA', style: AppText.eyebrow(color: AppColors.majorelle)),
+                      Text(
+                        'ANALYSE IA',
+                        style: AppText.eyebrow(color: AppColors.majorelle),
+                      ),
                       const Spacer(),
-                      Text('${(v * 100).round()}%', style: AppText.mono(13, color: AppColors.ink, weight: FontWeight.w700)),
+                      Text(
+                        '${(v * 100).round()}%',
+                        style: AppText.mono(
+                          13,
+                          color: AppColors.ink,
+                          weight: FontWeight.w700,
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Text(_termine ? 'Analyse terminée' : 'Analyse en cours…', style: AppText.display(30)),
+                  Text(
+                    _termine ? 'Analyse terminée' : 'Analyse en cours…',
+                    style: AppText.display(30),
+                  ),
                   const SizedBox(height: 18),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(26),
@@ -120,14 +144,31 @@ class _AnalyseScreenState extends ConsumerState<AnalyseScreen> with SingleTicker
                             left: 12,
                             bottom: 12,
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                              decoration: BoxDecoration(color: Colors.black.fade(0.6), borderRadius: BorderRadius.circular(99)),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.fade(0.6),
+                                borderRadius: BorderRadius.circular(99),
+                              ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.center_focus_strong_rounded, size: 15, color: AppColors.palmBright),
+                                  const Icon(
+                                    Icons.center_focus_strong_rounded,
+                                    size: 15,
+                                    color: AppColors.palmBright,
+                                  ),
                                   const SizedBox(width: 6),
-                                  Text('$detectes visages détectés', style: AppText.mono(12, color: Colors.white, weight: FontWeight.w700)),
+                                  Text(
+                                    '$detectes visages détectés',
+                                    style: AppText.mono(
+                                      12,
+                                      color: Colors.white,
+                                      weight: FontWeight.w700,
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
@@ -145,7 +186,9 @@ class _AnalyseScreenState extends ConsumerState<AnalyseScreen> with SingleTicker
                       detail: steps[i].$2,
                       etat: v >= _seuils[i]
                           ? _Etat.fait
-                          : (i == 0 || v >= _seuils[i - 1] ? _Etat.enCours : _Etat.attente),
+                          : (i == 0 || v >= _seuils[i - 1]
+                                ? _Etat.enCours
+                                : _Etat.attente),
                       dernier: i == steps.length - 1,
                     ),
                   const SizedBox(height: 10),
@@ -166,7 +209,12 @@ class _AnalyseScreenState extends ConsumerState<AnalyseScreen> with SingleTicker
 enum _Etat { attente, enCours, fait }
 
 class _StepRow extends StatelessWidget {
-  const _StepRow({required this.title, required this.detail, required this.etat, required this.dernier});
+  const _StepRow({
+    required this.title,
+    required this.detail,
+    required this.etat,
+    required this.dernier,
+  });
 
   final String title;
   final String detail;
@@ -193,16 +241,25 @@ class _StepRow extends StatelessWidget {
                   width: 26,
                   height: 26,
                   decoration: BoxDecoration(
-                    color: etat == _Etat.fait ? AppColors.palm : AppColors.paper,
+                    color: etat == _Etat.fait
+                        ? AppColors.palm
+                        : AppColors.paper,
                     shape: BoxShape.circle,
                     border: Border.all(color: color, width: 2),
                   ),
                   child: switch (etat) {
-                    _Etat.fait => const Icon(Icons.check_rounded, size: 16, color: Colors.white),
+                    _Etat.fait => const Icon(
+                      Icons.check_rounded,
+                      size: 16,
+                      color: Colors.white,
+                    ),
                     _Etat.enCours => const Padding(
-                        padding: EdgeInsets.all(5),
-                        child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.majorelle),
+                      padding: EdgeInsets.all(5),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.majorelle,
                       ),
+                    ),
                     _Etat.attente => const SizedBox.shrink(),
                   },
                 ),
@@ -211,7 +268,9 @@ class _StepRow extends StatelessWidget {
                     child: Container(
                       width: 2,
                       margin: const EdgeInsets.symmetric(vertical: 4),
-                      color: etat == _Etat.fait ? AppColors.palm.fade(0.5) : AppColors.line,
+                      color: etat == _Etat.fait
+                          ? AppColors.palm.fade(0.5)
+                          : AppColors.line,
                     ),
                   ),
               ],
@@ -224,9 +283,26 @@ class _StepRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: AppText.body(15, weight: FontWeight.w700, color: etat == _Etat.attente ? AppColors.inkMuted : AppColors.ink)),
+                  Text(
+                    title,
+                    style: AppText.body(
+                      15,
+                      weight: FontWeight.w700,
+                      color: etat == _Etat.attente
+                          ? AppColors.inkMuted
+                          : AppColors.ink,
+                    ),
+                  ),
                   const SizedBox(height: 3),
-                  Text(detail, style: AppText.mono(11.5, color: etat == _Etat.attente ? AppColors.inkMuted : AppColors.inkSoft)),
+                  Text(
+                    detail,
+                    style: AppText.mono(
+                      11.5,
+                      color: etat == _Etat.attente
+                          ? AppColors.inkMuted
+                          : AppColors.inkSoft,
+                    ),
+                  ),
                 ],
               ),
             ),

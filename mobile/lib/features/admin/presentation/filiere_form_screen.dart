@@ -36,7 +36,8 @@ class _FiliereFormScreenState extends ConsumerState<FiliereFormScreen> {
   }
 
   String? _errCode() => _submitted ? validerCode(_code.text) : null;
-  String? _errLibelle() => _submitted ? validerObligatoire(_libelle.text) : null;
+  String? _errLibelle() =>
+      _submitted ? validerObligatoire(_libelle.text) : null;
 
   Future<void> _enregistrer() async {
     if (_loading) return;
@@ -45,12 +46,19 @@ class _FiliereFormScreenState extends ConsumerState<FiliereFormScreen> {
       _submitted = true;
       _error = null;
     });
-    if (validerCode(_code.text) != null || validerObligatoire(_libelle.text) != null) return;
+    if (validerCode(_code.text) != null ||
+        validerObligatoire(_libelle.text) != null)
+      return;
 
     setState(() => _loading = true);
     try {
-      final f = await ref.read(gestionRepositoryProvider).creerFiliere(
-            FiliereCreate(code: _code.text.trim().toUpperCase(), libelle: _libelle.text),
+      final f = await ref
+          .read(gestionRepositoryProvider)
+          .creerFiliere(
+            FiliereCreate(
+              code: _code.text.trim().toUpperCase(),
+              libelle: _libelle.text,
+            ),
           );
       ref.invalidate(filieresProvider);
       if (!mounted) return;
@@ -59,7 +67,8 @@ class _FiliereFormScreenState extends ConsumerState<FiliereFormScreen> {
     } on GestionException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Une erreur est survenue. Réessayez.');
+      if (mounted)
+        setState(() => _error = 'Une erreur est survenue. Réessayez.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -94,7 +103,9 @@ class _FiliereFormScreenState extends ConsumerState<FiliereFormScreen> {
           onChanged: _maj,
         ),
         const SizedBox(height: 14),
-        const InfoBanner(text: 'Le code ne pourra plus être modifié après la création.'),
+        const InfoBanner(
+          text: 'Le code ne pourra plus être modifié après la création.',
+        ),
       ],
     );
   }

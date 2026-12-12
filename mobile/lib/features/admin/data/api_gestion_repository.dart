@@ -36,64 +36,106 @@ class ApiGestionRepository implements GestionRepository {
   }
 
   @override
-  Future<List<Filiere>> filieres() => _garde(() async =>
-      jsonList(await _api.get('/api/filieres', query: {'limit': _limite}), Filiere.fromJson));
+  Future<List<Filiere>> filieres() => _garde(
+    () async => jsonList(
+      await _api.get('/api/filieres', query: {'limit': _limite}),
+      Filiere.fromJson,
+    ),
+  );
 
   @override
-  Future<List<Groupe>> groupes({String? filiereId}) => _garde(() async =>
-      jsonList(
-        await _api.get('/api/groupes', query: {'filiere_id': filiereId, 'limit': _limite}),
-        Groupe.fromJson,
-      ));
+  Future<List<Groupe>> groupes({String? filiereId}) => _garde(
+    () async => jsonList(
+      await _api.get(
+        '/api/groupes',
+        query: {'filiere_id': filiereId, 'limit': _limite},
+      ),
+      Groupe.fromJson,
+    ),
+  );
 
   @override
-  Future<List<ModuleInfo>> modules({String? filiereId}) => _garde(() async =>
-      jsonList(
-        await _api.get('/api/modules', query: {'filiere_id': filiereId, 'limit': _limite}),
-        ModuleInfo.fromJson,
-      ));
+  Future<List<ModuleInfo>> modules({String? filiereId}) => _garde(
+    () async => jsonList(
+      await _api.get(
+        '/api/modules',
+        query: {'filiere_id': filiereId, 'limit': _limite},
+      ),
+      ModuleInfo.fromJson,
+    ),
+  );
 
   @override
-  Future<List<Affectation>> affectations() => _garde(() async =>
-      jsonList(await _api.get('/api/affectations', query: {'limit': _limite}), Affectation.fromJson));
+  Future<List<Affectation>> affectations() => _garde(
+    () async => jsonList(
+      await _api.get('/api/affectations', query: {'limit': _limite}),
+      Affectation.fromJson,
+    ),
+  );
 
   @override
-  Future<List<AppUser>> professeurs() => _garde(() async => jsonList(
-        await _api.get('/api/utilisateurs', query: {'role': 'professeur', 'actif': true, 'limit': _limite}),
-        AppUser.fromJson,
-      ));
+  Future<List<AppUser>> professeurs() => _garde(
+    () async => jsonList(
+      await _api.get(
+        '/api/utilisateurs',
+        query: {'role': 'professeur', 'actif': true, 'limit': _limite},
+      ),
+      AppUser.fromJson,
+    ),
+  );
 
   @override
-  Future<List<Seance>> seances() => _garde(() async =>
-      jsonList(await _api.get('/api/seances', query: {'limit': _limite}), Seance.fromJson));
+  Future<List<Seance>> seances() => _garde(
+    () async => jsonList(
+      await _api.get('/api/seances', query: {'limit': _limite}),
+      Seance.fromJson,
+    ),
+  );
 
   @override
-  Future<Filiere> creerFiliere(FiliereCreate requete) => _garde(() async =>
-      Filiere.fromJson(_objet(await _api.post('/api/filieres', body: requete.toJson()))));
+  Future<Filiere> creerFiliere(FiliereCreate requete) => _garde(
+    () async => Filiere.fromJson(
+      _objet(await _api.post('/api/filieres', body: requete.toJson())),
+    ),
+  );
 
   @override
-  Future<Groupe> creerGroupe(GroupeCreate requete) => _garde(() async =>
-      Groupe.fromJson(_objet(await _api.post('/api/groupes', body: requete.toJson()))));
+  Future<Groupe> creerGroupe(GroupeCreate requete) => _garde(
+    () async => Groupe.fromJson(
+      _objet(await _api.post('/api/groupes', body: requete.toJson())),
+    ),
+  );
 
   @override
-  Future<ModuleInfo> creerModule(ModuleCreate requete) => _garde(() async =>
-      ModuleInfo.fromJson(_objet(await _api.post('/api/modules', body: requete.toJson()))));
+  Future<ModuleInfo> creerModule(ModuleCreate requete) => _garde(
+    () async => ModuleInfo.fromJson(
+      _objet(await _api.post('/api/modules', body: requete.toJson())),
+    ),
+  );
 
   @override
-  Future<Affectation> creerAffectation(AffectationCreate requete) => _garde(() async =>
-      Affectation.fromJson(_objet(await _api.post('/api/affectations', body: requete.toJson()))));
+  Future<Affectation> creerAffectation(AffectationCreate requete) => _garde(
+    () async => Affectation.fromJson(
+      _objet(await _api.post('/api/affectations', body: requete.toJson())),
+    ),
+  );
 
   @override
-  Future<Seance> creerSeance(SeanceCreate requete) => _garde(() async =>
-      Seance.fromJson(_objet(await _api.post('/api/seances', body: requete.toJson()))));
+  Future<Seance> creerSeance(SeanceCreate requete) => _garde(
+    () async => Seance.fromJson(
+      _objet(await _api.post('/api/seances', body: requete.toJson())),
+    ),
+  );
 
   @override
-  Future<void> supprimerSeance(String id) =>
-      _garde(() async {
-        await _api.delete('/api/seances/$id');
-      });
+  Future<void> supprimerSeance(String id) => _garde(() async {
+    await _api.delete('/api/seances/$id');
+  });
 
   @override
-  Future<UtilisateurCree> creerUtilisateur(UtilisateurCreate requete) => _garde(() async =>
-      UtilisateurCree.fromJson(_objet(await _api.post('/api/utilisateurs', body: requete.toJson()))));
+  Future<UtilisateurCree> creerUtilisateur(UtilisateurCreate requete) => _garde(
+    () async => UtilisateurCree.fromJson(
+      _objet(await _api.post('/api/utilisateurs', body: requete.toJson())),
+    ),
+  );
 }

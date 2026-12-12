@@ -41,16 +41,15 @@ class AppelState {
     int? photos,
     bool? simulerPanne,
     DateTime? debut,
-  }) =>
-      AppelState(
-        seance: seance ?? this.seance,
-        mode: mode ?? this.mode,
-        statuts: statuts ?? this.statuts,
-        matches: matches ?? this.matches,
-        photos: photos ?? this.photos,
-        simulerPanne: simulerPanne ?? this.simulerPanne,
-        debut: debut ?? this.debut,
-      );
+  }) => AppelState(
+    seance: seance ?? this.seance,
+    mode: mode ?? this.mode,
+    statuts: statuts ?? this.statuts,
+    matches: matches ?? this.matches,
+    photos: photos ?? this.photos,
+    simulerPanne: simulerPanne ?? this.simulerPanne,
+    debut: debut ?? this.debut,
+  );
 }
 
 class AppelController extends Notifier<AppelState> {
@@ -58,7 +57,9 @@ class AppelController extends Notifier<AppelState> {
   AppelState build() => const AppelState();
 
   void demarrer(Seance s) {
-    final etudiants = ref.read(profRepositoryProvider).etudiantsDuGroupe(s.groupe);
+    final etudiants = ref
+        .read(profRepositoryProvider)
+        .etudiantsDuGroupe(s.groupe);
     state = AppelState(
       seance: s,
       statuts: {for (final e in etudiants) e.id: PresenceStatus.absent},
@@ -80,8 +81,8 @@ class AppelController extends Notifier<AppelState> {
   }
 
   void toutPresent() => state = state.copyWith(
-        statuts: {for (final k in state.statuts.keys) k: PresenceStatus.present},
-      );
+    statuts: {for (final k in state.statuts.keys) k: PresenceStatus.present},
+  );
 
   void ajouterPhoto() {
     if (state.photos < 5) state = state.copyWith(photos: state.photos + 1);
@@ -94,17 +95,21 @@ class AppelController extends Notifier<AppelState> {
   void reinitialiserPhotos() => state = state.copyWith(photos: 0);
 
   void appliquerAnalyse(List<FaceMatch> m) => state = state.copyWith(
-        matches: m,
-        statuts: {for (final f in m) f.etudiant.id: f.statut},
-      );
+    matches: m,
+    statuts: {for (final f in m) f.etudiant.id: f.statut},
+  );
 
   /// À la validation : tout ce qui n'est pas « présent » devient « absent ».
   void finaliser() => state = state.copyWith(
-        statuts: {
-          for (final e in state.statuts.entries)
-            e.key: e.value == PresenceStatus.present ? PresenceStatus.present : PresenceStatus.absent,
-        },
-      );
+    statuts: {
+      for (final e in state.statuts.entries)
+        e.key: e.value == PresenceStatus.present
+            ? PresenceStatus.present
+            : PresenceStatus.absent,
+    },
+  );
 }
 
-final appelControllerProvider = NotifierProvider<AppelController, AppelState>(AppelController.new);
+final appelControllerProvider = NotifierProvider<AppelController, AppelState>(
+  AppelController.new,
+);

@@ -26,7 +26,12 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
     final q = _query.toLowerCase();
     final list = users
         .where((u) => u.role == _role)
-        .where((u) => q.isEmpty || u.nomComplet.toLowerCase().contains(q) || u.email.toLowerCase().contains(q))
+        .where(
+          (u) =>
+              q.isEmpty ||
+              u.nomComplet.toLowerCase().contains(q) ||
+              u.email.toLowerCase().contains(q),
+        )
         .toList();
     int count(Role r) => users.where((u) => u.role == r).length;
 
@@ -38,7 +43,14 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
           backgroundColor: AppColors.majorelle,
           foregroundColor: Colors.white,
           icon: const Icon(Icons.person_add_alt_1_rounded),
-          label: Text('Nouveau', style: AppText.body(15, weight: FontWeight.w700, color: Colors.white)),
+          label: Text(
+            'Nouveau',
+            style: AppText.body(
+              15,
+              weight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
         ),
       ),
       body: SafeArea(
@@ -48,15 +60,33 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-                child: PageTitle(eyebrow: '${users.length} comptes', title: 'Comptes'),
+                child: PageTitle(
+                  eyebrow: '${users.length} comptes',
+                  title: 'Comptes',
+                ),
               ),
             ),
             SliverToBoxAdapter(
               child: FilterBar(
                 children: [
-                  FilterPill(label: 'Étudiants', count: count(Role.etudiant), selected: _role == Role.etudiant, onTap: () => setState(() => _role = Role.etudiant)),
-                  FilterPill(label: 'Professeurs', count: count(Role.professeur), selected: _role == Role.professeur, onTap: () => setState(() => _role = Role.professeur)),
-                  FilterPill(label: 'Admins', count: count(Role.admin), selected: _role == Role.admin, onTap: () => setState(() => _role = Role.admin)),
+                  FilterPill(
+                    label: 'Étudiants',
+                    count: count(Role.etudiant),
+                    selected: _role == Role.etudiant,
+                    onTap: () => setState(() => _role = Role.etudiant),
+                  ),
+                  FilterPill(
+                    label: 'Professeurs',
+                    count: count(Role.professeur),
+                    selected: _role == Role.professeur,
+                    onTap: () => setState(() => _role = Role.professeur),
+                  ),
+                  FilterPill(
+                    label: 'Admins',
+                    count: count(Role.admin),
+                    selected: _role == Role.admin,
+                    onTap: () => setState(() => _role = Role.admin),
+                  ),
                 ],
               ),
             ),
@@ -73,7 +103,11 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
             ),
             if (list.isEmpty)
               const SliverToBoxAdapter(
-                child: EmptyState(icon: Icons.person_search_rounded, title: 'Aucun compte', message: 'Aucun utilisateur ne correspond.'),
+                child: EmptyState(
+                  icon: Icons.person_search_rounded,
+                  title: 'Aucun compte',
+                  message: 'Aucun utilisateur ne correspond.',
+                ),
               )
             else
               SliverPadding(
@@ -107,13 +141,21 @@ class _UserTile extends StatelessWidget {
       radius: 18,
       onTap: user.role == Role.etudiant && !enrole
           ? () => context.push('/admin/enrolement/${user.id}')
-          : () => showToast(context, user.email, icon: Icons.alternate_email_rounded),
+          : () => showToast(
+              context,
+              user.email,
+              icon: Icons.alternate_email_rounded,
+            ),
       child: Row(
         children: [
           Stack(
             clipBehavior: Clip.none,
             children: [
-              InitialsAvatar(initiales: user.initiales, index: user.avatarIndex, size: 44),
+              InitialsAvatar(
+                initiales: user.initiales,
+                index: user.avatarIndex,
+                size: 44,
+              ),
               Positioned(
                 right: -2,
                 bottom: -2,
@@ -134,7 +176,12 @@ class _UserTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(user.nomComplet, style: AppText.body(15, weight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(
+                  user.nomComplet,
+                  style: AppText.body(15, weight: FontWeight.w700),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 const SizedBox(height: 2),
                 Text(
                   user.actif ? user.detail : '${user.detail} · désactivé',
@@ -147,8 +194,20 @@ class _UserTile extends StatelessWidget {
           ),
           if (user.role == Role.etudiant)
             enrole
-                ? const StatusChip(label: 'Enrôlé', fg: AppColors.palm, bg: AppColors.palmSoft, icon: Icons.face_rounded, dense: true)
-                : const StatusChip(label: 'À enrôler', fg: AppColors.saffronDark, bg: AppColors.saffronSoft, icon: Icons.face_retouching_natural_rounded, dense: true)
+                ? const StatusChip(
+                    label: 'Enrôlé',
+                    fg: AppColors.palm,
+                    bg: AppColors.palmSoft,
+                    icon: Icons.face_rounded,
+                    dense: true,
+                  )
+                : const StatusChip(
+                    label: 'À enrôler',
+                    fg: AppColors.saffronDark,
+                    bg: AppColors.saffronSoft,
+                    icon: Icons.face_retouching_natural_rounded,
+                    dense: true,
+                  )
           else
             const Icon(Icons.chevron_right_rounded, color: AppColors.inkMuted),
         ],

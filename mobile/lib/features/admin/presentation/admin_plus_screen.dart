@@ -34,7 +34,8 @@ class AdminPlusScreen extends ConsumerWidget {
       _Tile(
         icon: Icons.tune_rounded,
         title: 'Paramètres IA',
-        subtitle: 'Seuils ${seuils.bas.toStringAsFixed(2)} / ${seuils.haut.toStringAsFixed(2)}',
+        subtitle:
+            'Seuils ${seuils.bas.toStringAsFixed(2)} / ${seuils.haut.toStringAsFixed(2)}',
         color: AppColors.saffronDark,
         bg: AppColors.saffronSoft,
         onTap: () => context.push('/admin/parametres'),
@@ -53,7 +54,11 @@ class AdminPlusScreen extends ConsumerWidget {
         subtitle: 'Rapport de présences (CSV)',
         color: AppColors.slate,
         bg: AppColors.slateSoft,
-        onTap: () => showToast(context, 'Export CSV : semaine 5.', icon: Icons.ios_share_rounded),
+        onTap: () => showToast(
+          context,
+          'Export CSV : semaine 5.',
+          icon: Icons.ios_share_rounded,
+        ),
       ),
     ];
 
@@ -81,7 +86,16 @@ class AdminPlusScreen extends ConsumerWidget {
                 children: [
                   const Icon(Icons.logout_rounded, color: AppColors.terracotta),
                   const SizedBox(width: 12),
-                  Expanded(child: Text('Se déconnecter', style: AppText.body(15, weight: FontWeight.w700, color: AppColors.terracotta))),
+                  Expanded(
+                    child: Text(
+                      'Se déconnecter',
+                      style: AppText.body(
+                        15,
+                        weight: FontWeight.w700,
+                        color: AppColors.terracotta,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -119,13 +133,21 @@ class _Tile extends StatelessWidget {
           Container(
             width: 46,
             height: 46,
-            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(15)),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(15),
+            ),
             child: Icon(icon, color: color),
           ),
           const Spacer(),
           Text(title, style: AppText.display(18), maxLines: 2),
           const SizedBox(height: 4),
-          Text(subtitle, style: AppText.body(12, color: AppColors.inkSoft), maxLines: 2, overflow: TextOverflow.ellipsis),
+          Text(
+            subtitle,
+            style: AppText.body(12, color: AppColors.inkSoft),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
         ],
       ),
     );

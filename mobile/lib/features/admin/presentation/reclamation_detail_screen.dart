@@ -15,10 +15,12 @@ class ReclamationDetailScreen extends ConsumerStatefulWidget {
   final String reclamationId;
 
   @override
-  ConsumerState<ReclamationDetailScreen> createState() => _ReclamationDetailScreenState();
+  ConsumerState<ReclamationDetailScreen> createState() =>
+      _ReclamationDetailScreenState();
 }
 
-class _ReclamationDetailScreenState extends ConsumerState<ReclamationDetailScreen> {
+class _ReclamationDetailScreenState
+    extends ConsumerState<ReclamationDetailScreen> {
   final _reponse = TextEditingController();
 
   @override
@@ -30,26 +32,37 @@ class _ReclamationDetailScreenState extends ConsumerState<ReclamationDetailScree
   void _decider(Reclamation r, ReclamationStatut s) {
     HapticFeedback.mediumImpact();
     final txt = _reponse.text.trim().isEmpty
-        ? (s == ReclamationStatut.acceptee ? 'Absence justifiée.' : 'Justificatif insuffisant.')
+        ? (s == ReclamationStatut.acceptee
+              ? 'Absence justifiée.'
+              : 'Justificatif insuffisant.')
         : _reponse.text.trim();
     ref.read(reclamationsProvider.notifier).repondre(r.id, s, txt);
     showToast(
       context,
-      s == ReclamationStatut.acceptee ? 'Réclamation acceptée · ${r.etudiant.prenom} est notifié(e)' : 'Réclamation refusée · ${r.etudiant.prenom} est notifié(e)',
+      s == ReclamationStatut.acceptee
+          ? 'Réclamation acceptée · ${r.etudiant.prenom} est notifié(e)'
+          : 'Réclamation refusée · ${r.etudiant.prenom} est notifié(e)',
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final list = ref.watch(reclamationsProvider);
-    final r = list.firstWhere((x) => x.id == widget.reclamationId, orElse: () => list.first);
+    final r = list.firstWhere(
+      (x) => x.id == widget.reclamationId,
+      orElse: () => list.first,
+    );
     final attente = r.statut == ReclamationStatut.enAttente;
 
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
-            AppTopBar(title: 'Réclamation', subtitle: 'Déposée ${ilYa(r.creeLe)}', trailing: StatusChip.reclamation(r.statut)),
+            AppTopBar(
+              title: 'Réclamation',
+              subtitle: 'Déposée ${ilYa(r.creeLe)}',
+              trailing: StatusChip.reclamation(r.statut),
+            ),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -57,15 +70,25 @@ class _ReclamationDetailScreenState extends ConsumerState<ReclamationDetailScree
                   Panel(
                     child: Row(
                       children: [
-                        InitialsAvatar(initiales: r.etudiant.initiales, index: r.etudiant.avatarIndex, size: 52),
+                        InitialsAvatar(
+                          initiales: r.etudiant.initiales,
+                          index: r.etudiant.avatarIndex,
+                          size: 52,
+                        ),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(r.etudiant.nomComplet, style: AppText.display(19)),
+                              Text(
+                                r.etudiant.nomComplet,
+                                style: AppText.display(19),
+                              ),
                               const SizedBox(height: 3),
-                              Text('${r.etudiant.matricule} · ${r.etudiant.groupe}', style: AppText.mono(11.5)),
+                              Text(
+                                '${r.etudiant.matricule} · ${r.etudiant.groupe}',
+                                style: AppText.mono(11.5),
+                              ),
                             ],
                           ),
                         ),
@@ -74,17 +97,40 @@ class _ReclamationDetailScreenState extends ConsumerState<ReclamationDetailScree
                   ),
                   const SectionTitle('Absence contestée'),
                   Panel(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
+                    ),
                     child: Column(
                       children: [
-                        InfoRow(icon: Icons.menu_book_rounded, label: 'Module', value: r.module),
+                        InfoRow(
+                          icon: Icons.menu_book_rounded,
+                          label: 'Module',
+                          value: r.module,
+                        ),
                         const Divider(height: 1),
-                        InfoRow(icon: Icons.event_rounded, label: 'Date', value: '${jourLong(r.dateAbsence)} · ${heure(r.dateAbsence)}'),
+                        InfoRow(
+                          icon: Icons.event_rounded,
+                          label: 'Date',
+                          value:
+                              '${jourLong(r.dateAbsence)} · ${heure(r.dateAbsence)}',
+                        ),
                         const Divider(height: 1),
-                        InfoRow(icon: modeIcon(r.mode), label: 'Détection', value: r.mode == AppelMode.visage ? 'Visage' : 'Appel manuel'),
+                        InfoRow(
+                          icon: modeIcon(r.mode),
+                          label: 'Détection',
+                          value: r.mode == AppelMode.visage
+                              ? 'Visage'
+                              : 'Appel manuel',
+                        ),
                         if (r.distance != null) ...[
                           const Divider(height: 1),
-                          InfoRow(icon: Icons.straighten_rounded, label: 'Distance IA', value: 'd = ${r.distance!.toStringAsFixed(2)} (> seuil)'),
+                          InfoRow(
+                            icon: Icons.straighten_rounded,
+                            label: 'Distance IA',
+                            value:
+                                'd = ${r.distance!.toStringAsFixed(2)} (> seuil)',
+                          ),
                         ],
                       ],
                     ),
@@ -94,9 +140,16 @@ class _ReclamationDetailScreenState extends ConsumerState<ReclamationDetailScree
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        StatusChip(label: r.motif, fg: AppColors.majorelle, bg: AppColors.majorelleSoft),
+                        StatusChip(
+                          label: r.motif,
+                          fg: AppColors.majorelle,
+                          bg: AppColors.majorelleSoft,
+                        ),
                         const SizedBox(height: 12),
-                        Text(r.description, style: AppText.body(15, height: 1.45)),
+                        Text(
+                          r.description,
+                          style: AppText.body(15, height: 1.45),
+                        ),
                       ],
                     ),
                   ),
@@ -124,9 +177,15 @@ class _ReclamationDetailScreenState extends ConsumerState<ReclamationDetailScree
                   ] else ...[
                     const SectionTitle('Décision'),
                     InfoBanner(
-                      icon: r.statut == ReclamationStatut.acceptee ? Icons.check_circle_rounded : Icons.cancel_rounded,
-                      color: r.statut == ReclamationStatut.acceptee ? AppColors.palm : AppColors.terracotta,
-                      background: r.statut == ReclamationStatut.acceptee ? AppColors.palmSoft : AppColors.terracottaSoft,
+                      icon: r.statut == ReclamationStatut.acceptee
+                          ? Icons.check_circle_rounded
+                          : Icons.cancel_rounded,
+                      color: r.statut == ReclamationStatut.acceptee
+                          ? AppColors.palm
+                          : AppColors.terracotta,
+                      background: r.statut == ReclamationStatut.acceptee
+                          ? AppColors.palmSoft
+                          : AppColors.terracottaSoft,
                       text: r.reponse ?? '',
                     ),
                   ],
@@ -174,7 +233,11 @@ class _JustificatifPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final pdf = nom.endsWith('.pdf');
     return Panel(
-      onTap: () => showToast(context, 'Aperçu du justificatif : semaine 5.', icon: Icons.visibility_outlined),
+      onTap: () => showToast(
+        context,
+        'Aperçu du justificatif : semaine 5.',
+        icon: Icons.visibility_outlined,
+      ),
       child: Row(
         children: [
           Container(
@@ -194,7 +257,10 @@ class _JustificatifPreview extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 5),
                     child: FractionallySizedBox(
                       widthFactor: w,
-                      child: Container(height: 3, color: AppColors.inkMuted.fade(0.5)),
+                      child: Container(
+                        height: 3,
+                        color: AppColors.inkMuted.fade(0.5),
+                      ),
                     ),
                   ),
               ],
@@ -205,13 +271,29 @@ class _JustificatifPreview extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(nom, style: AppText.mono(13, color: AppColors.ink, weight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(
+                  nom,
+                  style: AppText.mono(
+                    13,
+                    color: AppColors.ink,
+                    weight: FontWeight.w700,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 const SizedBox(height: 4),
-                Text(pdf ? 'Document PDF · 248 Ko' : 'Image JPEG · 1,2 Mo', style: AppText.body(12.5, color: AppColors.inkSoft)),
+                Text(
+                  pdf ? 'Document PDF · 248 Ko' : 'Image JPEG · 1,2 Mo',
+                  style: AppText.body(12.5, color: AppColors.inkSoft),
+                ),
               ],
             ),
           ),
-          const Icon(Icons.open_in_new_rounded, color: AppColors.majorelle, size: 20),
+          const Icon(
+            Icons.open_in_new_rounded,
+            color: AppColors.majorelle,
+            size: 20,
+          ),
         ],
       ),
     );

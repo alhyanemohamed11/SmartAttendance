@@ -52,7 +52,9 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
 
     setState(() => _loading = true);
     try {
-      final m = await ref.read(gestionRepositoryProvider).creerModule(
+      final m = await ref
+          .read(gestionRepositoryProvider)
+          .creerModule(
             ModuleCreate(
               code: _code.text.trim().toUpperCase(),
               libelle: _libelle.text,
@@ -67,7 +69,8 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
     } on GestionException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Une erreur est survenue. Réessayez.');
+      if (mounted)
+        setState(() => _error = 'Une erreur est survenue. Réessayez.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -116,7 +119,9 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
                   labelOf: (f) => f.libelle,
                   selectedId: _filiereId,
                   onSelected: (f) => setState(() => _filiereId = f.id),
-                  errorText: _submitted && _filiereId == null ? 'Choisissez une filière.' : null,
+                  errorText: _submitted && _filiereId == null
+                      ? 'Choisissez une filière.'
+                      : null,
                 ),
         ),
         const SizedBox(height: 20),

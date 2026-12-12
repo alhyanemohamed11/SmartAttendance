@@ -18,23 +18,38 @@ class AbsenceDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final list = ref.watch(absencesProvider);
-    final a = list.firstWhere((x) => x.id == absenceId, orElse: () => list.first);
+    final a = list.firstWhere(
+      (x) => x.id == absenceId,
+      orElse: () => list.first,
+    );
 
     final etapes = <(String, String, bool)>[
-      ('Absence enregistrée', '${dateCourte(a.debut)} · ${heure(a.fin)} · validée par ${a.prof}', true),
+      (
+        'Absence enregistrée',
+        '${dateCourte(a.debut)} · ${heure(a.fin)} · validée par ${a.prof}',
+        true,
+      ),
       ('Notification envoyée', 'Push FCM sur votre téléphone', true),
       if (a.statut == AbsenceStatut.enReclamation) ...[
         ('Réclamation envoyée', 'Motif et justificatif transmis', true),
         ('En cours de traitement', 'Réponse sous 48 h ouvrées', false),
       ],
-      if (a.statut == AbsenceStatut.justifiee) ('Absence justifiée', 'Réclamation acceptée par l\'administration', true),
+      if (a.statut == AbsenceStatut.justifiee)
+        (
+          'Absence justifiée',
+          'Réclamation acceptée par l\'administration',
+          true,
+        ),
     ];
 
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
-            AppTopBar(title: 'Détail de l\'absence', trailing: StatusChip.absence(a.statut)),
+            AppTopBar(
+              title: 'Détail de l\'absence',
+              trailing: StatusChip.absence(a.statut),
+            ),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -45,12 +60,25 @@ class AbsenceDetailScreen extends ConsumerWidget {
                         Container(
                           width: 74,
                           height: 82,
-                          decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(20)),
+                          decoration: BoxDecoration(
+                            color: AppColors.paper,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(jourCourt(a.debut).toUpperCase(), style: AppText.mono(11, color: AppColors.terracotta, weight: FontWeight.w800)),
-                              Text('${a.debut.day}', style: AppText.display(32)),
+                              Text(
+                                jourCourt(a.debut).toUpperCase(),
+                                style: AppText.mono(
+                                  11,
+                                  color: AppColors.terracotta,
+                                  weight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                '${a.debut.day}',
+                                style: AppText.display(32),
+                              ),
                               Text(moisCourt(a.debut), style: AppText.mono(11)),
                             ],
                           ),
@@ -60,9 +88,18 @@ class AbsenceDetailScreen extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(a.module, style: AppText.display(24, color: Colors.white)),
+                              Text(
+                                a.module,
+                                style: AppText.display(24, color: Colors.white),
+                              ),
                               const SizedBox(height: 6),
-                              Text('${heure(a.debut)} – ${heure(a.fin)}', style: AppText.mono(13, color: Colors.white.fade(0.85))),
+                              Text(
+                                '${heure(a.debut)} – ${heure(a.fin)}',
+                                style: AppText.mono(
+                                  13,
+                                  color: Colors.white.fade(0.85),
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -71,14 +108,31 @@ class AbsenceDetailScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 14),
                   Panel(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
+                    ),
                     child: Column(
                       children: [
-                        InfoRow(icon: Icons.person_outline_rounded, label: 'Professeur', value: a.prof),
+                        InfoRow(
+                          icon: Icons.person_outline_rounded,
+                          label: 'Professeur',
+                          value: a.prof,
+                        ),
                         const Divider(height: 1),
-                        InfoRow(icon: Icons.meeting_room_outlined, label: 'Salle', value: a.salle),
+                        InfoRow(
+                          icon: Icons.meeting_room_outlined,
+                          label: 'Salle',
+                          value: a.salle,
+                        ),
                         const Divider(height: 1),
-                        InfoRow(icon: modeIcon(a.mode), label: 'Mode d\'appel', value: a.mode == AppelMode.visage ? 'Reconnaissance faciale' : 'Appel manuel'),
+                        InfoRow(
+                          icon: modeIcon(a.mode),
+                          label: 'Mode d\'appel',
+                          value: a.mode == AppelMode.visage
+                              ? 'Reconnaissance faciale'
+                              : 'Appel manuel',
+                        ),
                       ],
                     ),
                   ),
@@ -108,7 +162,8 @@ class AbsenceDetailScreen extends ConsumerWidget {
               child: PrimaryButton(
                 label: 'Faire une réclamation',
                 icon: Icons.edit_note_rounded,
-                onPressed: () => context.push('/etudiant/absences/${a.id}/reclamation'),
+                onPressed: () =>
+                    context.push('/etudiant/absences/${a.id}/reclamation'),
               ),
             )
           : null,
@@ -117,7 +172,12 @@ class AbsenceDetailScreen extends ConsumerWidget {
 }
 
 class _TimelineItem extends StatelessWidget {
-  const _TimelineItem({required this.titre, required this.detail, required this.fait, required this.dernier});
+  const _TimelineItem({
+    required this.titre,
+    required this.detail,
+    required this.fait,
+    required this.dernier,
+  });
 
   final String titre;
   final String detail;
@@ -141,12 +201,19 @@ class _TimelineItem extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: fait ? AppColors.majorelle : AppColors.paper,
                     shape: BoxShape.circle,
-                    border: Border.all(color: fait ? AppColors.majorelle : AppColors.saffron, width: 3),
+                    border: Border.all(
+                      color: fait ? AppColors.majorelle : AppColors.saffron,
+                      width: 3,
+                    ),
                   ),
                 ),
                 if (!dernier)
                   Expanded(
-                    child: Container(width: 2, margin: const EdgeInsets.symmetric(vertical: 3), color: AppColors.line),
+                    child: Container(
+                      width: 2,
+                      margin: const EdgeInsets.symmetric(vertical: 3),
+                      color: AppColors.line,
+                    ),
                   ),
               ],
             ),
@@ -160,7 +227,10 @@ class _TimelineItem extends StatelessWidget {
                 children: [
                   Text(titre, style: AppText.body(15, weight: FontWeight.w700)),
                   const SizedBox(height: 2),
-                  Text(detail, style: AppText.body(13, color: AppColors.inkSoft)),
+                  Text(
+                    detail,
+                    style: AppText.body(13, color: AppColors.inkSoft),
+                  ),
                 ],
               ),
             ),

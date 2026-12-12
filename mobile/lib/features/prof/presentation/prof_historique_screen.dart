@@ -25,11 +25,27 @@ class ProfHistoriqueScreen extends ConsumerWidget {
             const PageTitle(eyebrow: 'Appels validés', title: 'Historique'),
             const SizedBox(height: 20),
             async.when(
-              loading: () => const Column(children: [SkeletonBox(height: 150, radius: 28), SizedBox(height: 14), SkeletonList(count: 4, height: 76)]),
-              error: (e, _) => EmptyState(icon: Icons.cloud_off_rounded, title: 'Erreur', message: '$e'),
+              loading: () => const Column(
+                children: [
+                  SkeletonBox(height: 150, radius: 28),
+                  SizedBox(height: 14),
+                  SkeletonList(count: 4, height: 76),
+                ],
+              ),
+              error: (e, _) => EmptyState(
+                icon: Icons.cloud_off_rounded,
+                title: 'Erreur',
+                message: '$e',
+              ),
               data: (list) {
-                final moyenne = list.map((s) => s.taux ?? 0.0).fold<double>(0, (a, b) => a + b) / (list.isEmpty ? 1 : list.length);
-                final visage = list.where((s) => s.mode == AppelMode.visage).length;
+                final moyenne =
+                    list
+                        .map((s) => s.taux ?? 0.0)
+                        .fold<double>(0, (a, b) => a + b) /
+                    (list.isEmpty ? 1 : list.length);
+                final visage = list
+                    .where((s) => s.mode == AppelMode.visage)
+                    .length;
                 // Regroupement par jour
                 final groupes = <DateTime, List<Seance>>{};
                 for (final s in list) {
@@ -47,26 +63,58 @@ class ProfHistoriqueScreen extends ConsumerWidget {
                             size: 96,
                             stroke: 10,
                             track: Colors.white.fade(0.15),
-                            child: Text(pourcent(moyenne), style: AppText.display(22, color: Colors.white)),
+                            child: Text(
+                              pourcent(moyenne),
+                              style: AppText.display(22, color: Colors.white),
+                            ),
                           ),
                           const SizedBox(width: 18),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Présence moyenne', style: AppText.body(13, color: Colors.white70)),
+                                Text(
+                                  'Présence moyenne',
+                                  style: AppText.body(
+                                    13,
+                                    color: Colors.white70,
+                                  ),
+                                ),
                                 const SizedBox(height: 4),
-                                Text('${list.length} appels validés', style: AppText.display(21, color: Colors.white)),
+                                Text(
+                                  '${list.length} appels validés',
+                                  style: AppText.display(
+                                    21,
+                                    color: Colors.white,
+                                  ),
+                                ),
                                 const SizedBox(height: 10),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                  decoration: BoxDecoration(color: Colors.white.fade(0.14), borderRadius: BorderRadius.circular(99)),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.fade(0.14),
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.face_rounded, size: 14, color: AppColors.saffron),
+                                      const Icon(
+                                        Icons.face_rounded,
+                                        size: 14,
+                                        color: AppColors.saffron,
+                                      ),
                                       const SizedBox(width: 6),
-                                      Text('$visage par reconnaissance faciale', style: AppText.body(12, weight: FontWeight.w700, color: Colors.white)),
+                                      Text(
+                                        '$visage par reconnaissance faciale',
+                                        style: AppText.body(
+                                          12,
+                                          weight: FontWeight.w700,
+                                          color: Colors.white,
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -80,7 +128,9 @@ class ProfHistoriqueScreen extends ConsumerWidget {
                       Padding(
                         padding: const EdgeInsets.only(top: 22, bottom: 10),
                         child: Text(
-                          MockData.memeJour(entry.key, DateTime.now()) ? 'AUJOURD\'HUI' : jourLong(entry.key).toUpperCase(),
+                          MockData.memeJour(entry.key, DateTime.now())
+                              ? 'AUJOURD\'HUI'
+                              : jourLong(entry.key).toUpperCase(),
                           style: AppText.eyebrow(),
                         ),
                       ),
@@ -109,10 +159,15 @@ class _HistoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = seance.taux ?? 0.0;
-    final color = t >= 0.9 ? AppColors.palm : (t >= 0.8 ? AppColors.saffronDark : AppColors.terracotta);
+    final color = t >= 0.9
+        ? AppColors.palm
+        : (t >= 0.8 ? AppColors.saffronDark : AppColors.terracotta);
     return Panel(
       padding: const EdgeInsets.all(14),
-      onTap: () => showToast(context, '${seance.module} · ${seance.presents}/${seance.effectif} présents'),
+      onTap: () => showToast(
+        context,
+        '${seance.module} · ${seance.presents}/${seance.effectif} présents',
+      ),
       child: Row(
         children: [
           AttendanceRing(
@@ -120,24 +175,46 @@ class _HistoryTile extends StatelessWidget {
             size: 50,
             stroke: 5,
             color: color,
-            child: Text('${(t * 100).round()}', style: AppText.mono(12, color: AppColors.ink, weight: FontWeight.w700)),
+            child: Text(
+              '${(t * 100).round()}',
+              style: AppText.mono(
+                12,
+                color: AppColors.ink,
+                weight: FontWeight.w700,
+              ),
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(seance.module, style: AppText.body(15, weight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(
+                  seance.module,
+                  style: AppText.body(15, weight: FontWeight.w700),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 const SizedBox(height: 3),
-                Text('${seance.groupe} · ${heure(seance.debut)}', style: AppText.body(12.5, color: AppColors.inkSoft)),
+                Text(
+                  '${seance.groupe} · ${heure(seance.debut)}',
+                  style: AppText.body(12.5, color: AppColors.inkSoft),
+                ),
               ],
             ),
           ),
           if (seance.mode != null)
             Container(
               padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(color: AppColors.sand, borderRadius: BorderRadius.circular(12)),
-              child: Icon(modeIcon(seance.mode!), size: 18, color: AppColors.majorelle),
+              decoration: BoxDecoration(
+                color: AppColors.sand,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                modeIcon(seance.mode!),
+                size: 18,
+                color: AppColors.majorelle,
+              ),
             ),
         ],
       ),

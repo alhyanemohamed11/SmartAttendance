@@ -43,10 +43,18 @@ class _ModeChoiceScreenState extends ConsumerState<ModeChoiceScreen> {
         context.push('/prof/appel/$id/manuel');
       case AppelMode.visage:
         ref.read(appelControllerProvider.notifier).reinitialiserPhotos();
-        context.push(st.simulerPanne ? '/prof/appel/$id/ia-indisponible' : '/prof/appel/$id/camera');
+        context.push(
+          st.simulerPanne
+              ? '/prof/appel/$id/ia-indisponible'
+              : '/prof/appel/$id/camera',
+        );
       case AppelMode.voix:
       case AppelMode.combine:
-        showToast(context, 'Disponible après stabilisation du parcours facial.', icon: Icons.construction_rounded);
+        showToast(
+          context,
+          'Disponible après stabilisation du parcours facial.',
+          icon: Icons.construction_rounded,
+        );
     }
   }
 
@@ -60,7 +68,10 @@ class _ModeChoiceScreenState extends ConsumerState<ModeChoiceScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            const AppTopBar(title: 'Mode d\'appel', subtitle: 'Comment voulez-vous faire l\'appel ?'),
+            const AppTopBar(
+              title: 'Mode d\'appel',
+              subtitle: 'Comment voulez-vous faire l\'appel ?',
+            ),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -84,7 +95,8 @@ class _ModeChoiceScreenState extends ConsumerState<ModeChoiceScreen> {
                         child: _ModeCard(
                           mode: AppelMode.manuel,
                           title: 'Manuel',
-                          subtitle: 'Liste ou mode rafale, glisser pour marquer',
+                          subtitle:
+                              'Liste ou mode rafale, glisser pour marquer',
                           selected: st.mode == AppelMode.manuel,
                           onTap: () => notifier.choisirMode(AppelMode.manuel),
                         ),
@@ -127,14 +139,30 @@ class _ModeChoiceScreenState extends ConsumerState<ModeChoiceScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
                     child: Row(
                       children: [
-                        const Icon(Icons.science_outlined, color: AppColors.inkSoft, size: 20),
+                        const Icon(
+                          Icons.science_outlined,
+                          color: AppColors.inkSoft,
+                          size: 20,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Mode démo', style: AppText.body(14, weight: FontWeight.w700)),
-                              Text('Simuler une panne du service IA', style: AppText.body(12, color: AppColors.inkSoft)),
+                              Text(
+                                'Mode démo',
+                                style: AppText.body(
+                                  14,
+                                  weight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                'Simuler une panne du service IA',
+                                style: AppText.body(
+                                  12,
+                                  color: AppColors.inkSoft,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -154,8 +182,12 @@ class _ModeChoiceScreenState extends ConsumerState<ModeChoiceScreen> {
       ),
       bottomNavigationBar: BottomActionBar(
         child: PrimaryButton(
-          label: st.mode == AppelMode.visage ? 'Ouvrir la caméra' : 'Commencer l\'appel',
-          icon: st.mode == AppelMode.visage ? Icons.photo_camera_rounded : Icons.arrow_forward_rounded,
+          label: st.mode == AppelMode.visage
+              ? 'Ouvrir la caméra'
+              : 'Commencer l\'appel',
+          icon: st.mode == AppelMode.visage
+              ? Icons.photo_camera_rounded
+              : Icons.arrow_forward_rounded,
           onPressed: () => _continuer(st),
         ),
       ),
@@ -176,7 +208,10 @@ class _SeanceRecap extends StatelessWidget {
           Container(
             width: 52,
             height: 52,
-            decoration: BoxDecoration(color: AppColors.majorelleSoft, borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(
+              color: AppColors.majorelleSoft,
+              borderRadius: BorderRadius.circular(16),
+            ),
             child: const Icon(Icons.class_outlined, color: AppColors.majorelle),
           ),
           const SizedBox(width: 14),
@@ -184,7 +219,12 @@ class _SeanceRecap extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(seance.module, style: AppText.display(19), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(
+                  seance.module,
+                  style: AppText.display(19),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 const SizedBox(height: 3),
                 Text(
                   '${seance.groupe} · ${seance.salle} · ${heure(seance.debut)}',
@@ -198,7 +238,10 @@ class _SeanceRecap extends StatelessWidget {
           Column(
             children: [
               Text('${seance.effectif}', style: AppText.display(22)),
-              Text('inscrits', style: AppText.body(11, color: AppColors.inkMuted)),
+              Text(
+                'inscrits',
+                style: AppText.body(11, color: AppColors.inkMuted),
+              ),
             ],
           ),
         ],
@@ -228,7 +271,9 @@ class _ModeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = disabled ? AppColors.inkMuted : (selected ? Colors.white : AppColors.ink);
+    final fg = disabled
+        ? AppColors.inkMuted
+        : (selected ? Colors.white : AppColors.ink);
     return Opacity(
       opacity: disabled ? 0.6 : 1,
       child: GestureDetector(
@@ -246,9 +291,18 @@ class _ModeCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected ? AppColors.majorelle : AppColors.paper,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: selected ? AppColors.majorelle : AppColors.line, width: 1.4),
+            border: Border.all(
+              color: selected ? AppColors.majorelle : AppColors.line,
+              width: 1.4,
+            ),
             boxShadow: selected
-                ? [BoxShadow(color: AppColors.majorelle.fade(0.3), blurRadius: 20, offset: const Offset(0, 10))]
+                ? [
+                    BoxShadow(
+                      color: AppColors.majorelle.fade(0.3),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10),
+                    ),
+                  ]
                 : const [],
           ),
           child: Column(
@@ -260,22 +314,50 @@ class _ModeCard extends StatelessWidget {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: selected ? Colors.white.fade(0.16) : AppColors.sand,
+                      color: selected
+                          ? Colors.white.fade(0.16)
+                          : AppColors.sand,
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Icon(modeIcon(mode), color: selected ? AppColors.saffron : fg),
+                    child: Icon(
+                      modeIcon(mode),
+                      color: selected ? AppColors.saffron : fg,
+                    ),
                   ),
                   const Spacer(),
                   if (disabled)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(color: AppColors.saffronSoft, borderRadius: BorderRadius.circular(99)),
-                      child: Text('Bientôt', style: AppText.body(11, weight: FontWeight.w800, color: AppColors.saffronDark)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.saffronSoft,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(
+                        'Bientôt',
+                        style: AppText.body(
+                          11,
+                          weight: FontWeight.w800,
+                          color: AppColors.saffronDark,
+                        ),
+                      ),
                     )
                   else if (selected)
-                    const Icon(Icons.check_circle_rounded, color: AppColors.saffron)
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      color: AppColors.saffron,
+                    )
                   else if (recommended)
-                    Text('IA', style: AppText.mono(11, color: AppColors.majorelle, weight: FontWeight.w700)),
+                    Text(
+                      'IA',
+                      style: AppText.mono(
+                        11,
+                        color: AppColors.majorelle,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
                 ],
               ),
               const Spacer(),
@@ -283,7 +365,11 @@ class _ModeCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 subtitle,
-                style: AppText.body(12.5, color: selected ? Colors.white70 : AppColors.inkSoft, height: 1.3),
+                style: AppText.body(
+                  12.5,
+                  color: selected ? Colors.white70 : AppColors.inkSoft,
+                  height: 1.3,
+                ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),

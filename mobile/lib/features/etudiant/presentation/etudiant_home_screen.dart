@@ -49,7 +49,11 @@ class EtudiantHomeScreen extends ConsumerWidget {
                   SkeletonBox(height: 140),
                 ],
               ),
-              error: (e, _) => EmptyState(icon: Icons.cloud_off_rounded, title: 'Erreur', message: '$e'),
+              error: (e, _) => EmptyState(
+                icon: Icons.cloud_off_rounded,
+                title: 'Erreur',
+                message: '$e',
+              ),
               data: (stats) {
                 final abs = stats.fold<int>(0, (a, s) => a + s.absences);
                 final total = stats.fold<int>(0, (a, s) => a + s.seances);
@@ -73,7 +77,8 @@ class EtudiantHomeScreen extends ConsumerWidget {
                         clipBehavior: Clip.none,
                         itemCount: stats.length,
                         separatorBuilder: (_, __) => const SizedBox(width: 10),
-                        itemBuilder: (context, i) => _ModuleCard(stat: stats[i]),
+                        itemBuilder: (context, i) =>
+                            _ModuleCard(stat: stats[i]),
                       ),
                     ),
                   ],
@@ -81,7 +86,11 @@ class EtudiantHomeScreen extends ConsumerWidget {
               },
             ),
             if (notifs.isNotEmpty) ...[
-              SectionTitle('Dernière notification', action: 'Tout voir', onAction: () => context.go('/etudiant/notifications')),
+              SectionTitle(
+                'Dernière notification',
+                action: 'Tout voir',
+                onAction: () => context.go('/etudiant/notifications'),
+              ),
               Panel(
                 onTap: () => context.go('/etudiant/notifications'),
                 child: Row(
@@ -89,20 +98,37 @@ class EtudiantHomeScreen extends ConsumerWidget {
                     Container(
                       width: 42,
                       height: 42,
-                      decoration: BoxDecoration(color: AppColors.majorelleSoft, borderRadius: BorderRadius.circular(14)),
-                      child: const Icon(Icons.notifications_active_outlined, color: AppColors.majorelle),
+                      decoration: BoxDecoration(
+                        color: AppColors.majorelleSoft,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(
+                        Icons.notifications_active_outlined,
+                        color: AppColors.majorelle,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(notifs.first.titre, style: AppText.body(14.5, weight: FontWeight.w700)),
-                          Text(notifs.first.message, style: AppText.body(12.5, color: AppColors.inkSoft), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          Text(
+                            notifs.first.titre,
+                            style: AppText.body(14.5, weight: FontWeight.w700),
+                          ),
+                          Text(
+                            notifs.first.message,
+                            style: AppText.body(12.5, color: AppColors.inkSoft),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ],
                       ),
                     ),
-                    Text(ilYa(notifs.first.date), style: AppText.mono(10.5, color: AppColors.inkMuted)),
+                    Text(
+                      ilYa(notifs.first.date),
+                      style: AppText.mono(10.5, color: AppColors.inkMuted),
+                    ),
                   ],
                 ),
               ),
@@ -144,8 +170,14 @@ class _AssiduiteHero extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(pourcent(assiduite), style: AppText.display(30, color: Colors.white)),
-                    Text('assiduité', style: AppText.body(11, color: Colors.white60)),
+                    Text(
+                      pourcent(assiduite),
+                      style: AppText.display(30, color: Colors.white),
+                    ),
+                    Text(
+                      'assiduité',
+                      style: AppText.body(11, color: Colors.white60),
+                    ),
                   ],
                 ),
               ),
@@ -154,18 +186,37 @@ class _AssiduiteHero extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('$absences absences', style: AppText.display(22, color: Colors.white)),
-                    Text('ce semestre', style: AppText.body(13, color: Colors.white70)),
+                    Text(
+                      '$absences absences',
+                      style: AppText.display(22, color: Colors.white),
+                    ),
+                    Text(
+                      'ce semestre',
+                      style: AppText.body(13, color: Colors.white70),
+                    ),
                     const SizedBox(height: 14),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                      decoration: BoxDecoration(color: AppColors.saffron, borderRadius: BorderRadius.circular(99)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.saffron,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Text('🔥', style: TextStyle(fontSize: 13)),
                           const SizedBox(width: 6),
-                          Text('Série : $serie séances', style: AppText.body(12, weight: FontWeight.w800, color: AppColors.ink)),
+                          Text(
+                            'Série : $serie séances',
+                            style: AppText.body(
+                              12,
+                              weight: FontWeight.w800,
+                              color: AppColors.ink,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -180,7 +231,8 @@ class _AssiduiteHero extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              for (var i = 0; i < semaine.length; i++) _DayDot(label: jours[i], etat: semaine[i]),
+              for (var i = 0; i < semaine.length; i++)
+                _DayDot(label: jours[i], etat: semaine[i]),
             ],
           ),
         ],
@@ -198,11 +250,27 @@ class _DayDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, icon, border) = switch (etat) {
-      JourEtat.present => (AppColors.palmBright, Icons.check_rounded, Colors.transparent),
-      JourEtat.absent => (AppColors.terracotta, Icons.close_rounded, Colors.transparent),
+      JourEtat.present => (
+        AppColors.palmBright,
+        Icons.check_rounded,
+        Colors.transparent,
+      ),
+      JourEtat.absent => (
+        AppColors.terracotta,
+        Icons.close_rounded,
+        Colors.transparent,
+      ),
       JourEtat.aujourdhui => (Colors.white, Icons.circle, AppColors.saffron),
-      JourEtat.aVenir => (Colors.white.fade(0.12), null, Colors.white.fade(0.25)),
-      JourEtat.libre => (Colors.transparent, Icons.remove_rounded, Colors.white.fade(0.2)),
+      JourEtat.aVenir => (
+        Colors.white.fade(0.12),
+        null,
+        Colors.white.fade(0.25),
+      ),
+      JourEtat.libre => (
+        Colors.transparent,
+        Icons.remove_rounded,
+        Colors.white.fade(0.2),
+      ),
     };
     return Column(
       children: [
@@ -219,11 +287,22 @@ class _DayDot extends StatelessWidget {
               : Icon(
                   icon,
                   size: etat == JourEtat.aujourdhui ? 10 : 18,
-                  color: etat == JourEtat.aujourdhui ? AppColors.majorelle : (etat == JourEtat.libre ? Colors.white38 : AppColors.ink),
+                  color: etat == JourEtat.aujourdhui
+                      ? AppColors.majorelle
+                      : (etat == JourEtat.libre
+                            ? Colors.white38
+                            : AppColors.ink),
                 ),
         ),
         const SizedBox(height: 6),
-        Text(label, style: AppText.mono(11, color: Colors.white70, weight: FontWeight.w700)),
+        Text(
+          label,
+          style: AppText.mono(
+            11,
+            color: Colors.white70,
+            weight: FontWeight.w700,
+          ),
+        ),
       ],
     );
   }
@@ -236,11 +315,15 @@ class _ModuleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = stat.alerte ? AppColors.terracotta : (stat.absences == 0 ? AppColors.palm : AppColors.majorelle);
+    final color = stat.alerte
+        ? AppColors.terracotta
+        : (stat.absences == 0 ? AppColors.palm : AppColors.majorelle);
     return SizedBox(
       width: 150,
       child: Panel(
-        borderColor: stat.alerte ? AppColors.terracotta.fade(0.5) : AppColors.line,
+        borderColor: stat.alerte
+            ? AppColors.terracotta.fade(0.5)
+            : AppColors.line,
         padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -250,15 +333,36 @@ class _ModuleCard extends StatelessWidget {
               size: 46,
               stroke: 5,
               color: color,
-              child: Text('${stat.absences}', style: AppText.mono(14, color: AppColors.ink, weight: FontWeight.w800)),
+              child: Text(
+                '${stat.absences}',
+                style: AppText.mono(
+                  14,
+                  color: AppColors.ink,
+                  weight: FontWeight.w800,
+                ),
+              ),
             ),
             const SizedBox(height: 12),
-            Text(stat.module, style: AppText.body(14, weight: FontWeight.w700, height: 1.2), maxLines: 2, overflow: TextOverflow.ellipsis),
+            Text(
+              stat.module,
+              style: AppText.body(14, weight: FontWeight.w700, height: 1.2),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
             const Spacer(),
             if (stat.alerte)
-              const StatusChip(label: 'Seuil proche', fg: AppColors.terracotta, bg: AppColors.terracottaSoft, icon: Icons.warning_amber_rounded, dense: true)
+              const StatusChip(
+                label: 'Seuil proche',
+                fg: AppColors.terracotta,
+                bg: AppColors.terracottaSoft,
+                icon: Icons.warning_amber_rounded,
+                dense: true,
+              )
             else
-              Text('${stat.absences} abs. / ${stat.seances}', style: AppText.mono(11.5, color: AppColors.inkSoft)),
+              Text(
+                '${stat.absences} abs. / ${stat.seances}',
+                style: AppText.mono(11.5, color: AppColors.inkSoft),
+              ),
           ],
         ),
       ),

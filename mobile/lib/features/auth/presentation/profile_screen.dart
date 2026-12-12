@@ -46,15 +46,25 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               child: Column(
                 children: [
-                  InfoRow(icon: Icons.badge_outlined, label: 'Rôle', value: user.role.label),
+                  InfoRow(
+                    icon: Icons.badge_outlined,
+                    label: 'Rôle',
+                    value: user.role.label,
+                  ),
                   const Divider(height: 1),
                   InfoRow(
-                    icon: user.role == Role.etudiant ? Icons.groups_outlined : Icons.apartment_rounded,
+                    icon: user.role == Role.etudiant
+                        ? Icons.groups_outlined
+                        : Icons.apartment_rounded,
                     label: user.role == Role.etudiant ? 'Groupe' : 'Service',
                     value: user.detail,
                   ),
                   const Divider(height: 1),
-                  InfoRow(icon: Icons.alternate_email_rounded, label: 'Email', value: user.email),
+                  InfoRow(
+                    icon: Icons.alternate_email_rounded,
+                    label: 'Email',
+                    value: user.email,
+                  ),
                 ],
               ),
             ),
@@ -120,9 +130,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         children: [
           Text('Données biométriques', style: AppText.display(24)),
           const SizedBox(height: 14),
-          const InfoRow(icon: Icons.face_rounded, label: 'Empreinte faciale', value: 'Active'),
-          const InfoRow(icon: Icons.event_available_rounded, label: 'Consentement', value: '12 oct. 2026'),
-          const InfoRow(icon: Icons.lock_outline_rounded, label: 'Stockage', value: 'Chiffré (512 valeurs)'),
+          const InfoRow(
+            icon: Icons.face_rounded,
+            label: 'Empreinte faciale',
+            value: 'Active',
+          ),
+          const InfoRow(
+            icon: Icons.event_available_rounded,
+            label: 'Consentement',
+            value: '12 oct. 2026',
+          ),
+          const InfoRow(
+            icon: Icons.lock_outline_rounded,
+            label: 'Stockage',
+            value: 'Chiffré (512 valeurs)',
+          ),
           const SizedBox(height: 10),
           const InfoBanner(
             text: 'Aucune photo n\'est conservée : seule une représentation numérique chiffrée de votre visage est stockée. Vous pouvez demander sa suppression à tout moment ; l\'appel manuel reste toujours possible.',
@@ -135,7 +157,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             color: AppColors.terracotta,
             onPressed: () {
               Navigator.of(ctx).pop();
-              showToast(context, 'Demande de suppression envoyée à l\'administration.');
+              showToast(
+                context,
+                'Demande de suppression envoyée à l\'administration.',
+              );
             },
           ),
         ],
@@ -152,9 +177,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           Text('Vos données, vos droits', style: AppText.display(24)),
           const SizedBox(height: 14),
           for (final item in const [
-            ('Photos de classe supprimées après analyse', Icons.auto_delete_outlined),
+            (
+              'Photos de classe supprimées après analyse',
+              Icons.auto_delete_outlined,
+            ),
             ('Empreintes chiffrées au repos, clé hors base', Icons.key_rounded),
-            ('L\'IA propose, le professeur valide toujours', Icons.how_to_reg_outlined),
+            (
+              'L\'IA propose, le professeur valide toujours',
+              Icons.how_to_reg_outlined,
+            ),
             ('Conformité loi 09-08 / déclaration CNDP', Icons.gavel_rounded),
           ])
             Padding(
@@ -164,11 +195,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   Container(
                     width: 38,
                     height: 38,
-                    decoration: BoxDecoration(color: AppColors.majorelleSoft, borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(
+                      color: AppColors.majorelleSoft,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     child: Icon(item.$2, color: AppColors.majorelle, size: 20),
                   ),
                   const SizedBox(width: 12),
-                  Expanded(child: Text(item.$1, style: AppText.body(14, weight: FontWeight.w600))),
+                  Expanded(
+                    child: Text(
+                      item.$1,
+                      style: AppText.body(14, weight: FontWeight.w600),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -197,14 +236,25 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: AppColors.sand, borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(
+              color: AppColors.sand,
+              borderRadius: BorderRadius.circular(18),
+            ),
             child: Column(
               children: [
                 Text('CONÇU PAR', style: AppText.eyebrow()),
                 const SizedBox(height: 8),
-                Text('Rajae · Mohamed · Bilal · Marwa', style: AppText.display(17), textAlign: TextAlign.center),
+                Text(
+                  'Rajae · Mohamed · Bilal · Marwa',
+                  style: AppText.display(17),
+                  textAlign: TextAlign.center,
+                ),
                 const SizedBox(height: 6),
-                Text('SIT2 · FST Marrakech · Université Cadi Ayyad', style: AppText.body(12.5, color: AppColors.inkSoft), textAlign: TextAlign.center),
+                Text(
+                  'SIT2 · FST Marrakech · Université Cadi Ayyad',
+                  style: AppText.body(12.5, color: AppColors.inkSoft),
+                  textAlign: TextAlign.center,
+                ),
               ],
             ),
           ),
@@ -230,19 +280,40 @@ class _ProfileHeader extends StatelessWidget {
               borderRadius: BorderRadius.circular(30),
               border: Border.all(color: AppColors.saffron, width: 2),
             ),
-            child: InitialsAvatar(initiales: user.initiales, index: user.avatarIndex, size: 72),
+            child: InitialsAvatar(
+              initiales: user.initiales,
+              index: user.avatarIndex,
+              size: 72,
+            ),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(user.nomComplet, style: AppText.display(22, color: Colors.white), maxLines: 2),
+                Text(
+                  user.nomComplet,
+                  style: AppText.display(22, color: Colors.white),
+                  maxLines: 2,
+                ),
                 const SizedBox(height: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(color: AppColors.saffron, borderRadius: BorderRadius.circular(99)),
-                  child: Text(user.role.label, style: AppText.body(12, weight: FontWeight.w800, color: AppColors.ink)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.saffron,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    user.role.label,
+                    style: AppText.body(
+                      12,
+                      weight: FontWeight.w800,
+                      color: AppColors.ink,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -282,17 +353,27 @@ class _MenuTile extends StatelessWidget {
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: color == AppColors.ink ? AppColors.sand : AppColors.terracottaSoft,
+                color: color == AppColors.ink
+                    ? AppColors.sand
+                    : AppColors.terracottaSoft,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(icon, size: 18, color: color),
             ),
             const SizedBox(width: 12),
-            Expanded(child: Text(label, style: AppText.body(15, weight: FontWeight.w600, color: color))),
+            Expanded(
+              child: Text(
+                label,
+                style: AppText.body(15, weight: FontWeight.w600, color: color),
+              ),
+            ),
             if (trailing != null)
               trailing!
             else if (showChevron)
-              const Icon(Icons.chevron_right_rounded, color: AppColors.inkMuted),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.inkMuted,
+              ),
           ],
         ),
       ),

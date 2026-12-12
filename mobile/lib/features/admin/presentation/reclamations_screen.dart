@@ -13,16 +13,20 @@ class AdminReclamationsScreen extends ConsumerStatefulWidget {
   const AdminReclamationsScreen({super.key});
 
   @override
-  ConsumerState<AdminReclamationsScreen> createState() => _AdminReclamationsScreenState();
+  ConsumerState<AdminReclamationsScreen> createState() =>
+      _AdminReclamationsScreenState();
 }
 
-class _AdminReclamationsScreenState extends ConsumerState<AdminReclamationsScreen> {
+class _AdminReclamationsScreenState
+    extends ConsumerState<AdminReclamationsScreen> {
   ReclamationStatut? _filtre = ReclamationStatut.enAttente;
 
   @override
   Widget build(BuildContext context) {
     final all = ref.watch(reclamationsProvider);
-    final list = _filtre == null ? all : all.where((r) => r.statut == _filtre).toList();
+    final list = _filtre == null
+        ? all
+        : all.where((r) => r.statut == _filtre).toList();
     int n(ReclamationStatut s) => all.where((r) => r.statut == s).length;
 
     return Scaffold(
@@ -33,15 +37,41 @@ class _AdminReclamationsScreenState extends ConsumerState<AdminReclamationsScree
           children: [
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 20),
-              child: PageTitle(eyebrow: 'Justifications', title: 'Réclamations'),
+              child: PageTitle(
+                eyebrow: 'Justifications',
+                title: 'Réclamations',
+              ),
             ),
             const SizedBox(height: 18),
             FilterBar(
               children: [
-                FilterPill(label: 'En attente', count: n(ReclamationStatut.enAttente), selected: _filtre == ReclamationStatut.enAttente, onTap: () => setState(() => _filtre = ReclamationStatut.enAttente)),
-                FilterPill(label: 'Acceptées', count: n(ReclamationStatut.acceptee), selected: _filtre == ReclamationStatut.acceptee, onTap: () => setState(() => _filtre = ReclamationStatut.acceptee)),
-                FilterPill(label: 'Refusées', count: n(ReclamationStatut.refusee), selected: _filtre == ReclamationStatut.refusee, onTap: () => setState(() => _filtre = ReclamationStatut.refusee)),
-                FilterPill(label: 'Toutes', count: all.length, selected: _filtre == null, onTap: () => setState(() => _filtre = null)),
+                FilterPill(
+                  label: 'En attente',
+                  count: n(ReclamationStatut.enAttente),
+                  selected: _filtre == ReclamationStatut.enAttente,
+                  onTap: () =>
+                      setState(() => _filtre = ReclamationStatut.enAttente),
+                ),
+                FilterPill(
+                  label: 'Acceptées',
+                  count: n(ReclamationStatut.acceptee),
+                  selected: _filtre == ReclamationStatut.acceptee,
+                  onTap: () =>
+                      setState(() => _filtre = ReclamationStatut.acceptee),
+                ),
+                FilterPill(
+                  label: 'Refusées',
+                  count: n(ReclamationStatut.refusee),
+                  selected: _filtre == ReclamationStatut.refusee,
+                  onTap: () =>
+                      setState(() => _filtre = ReclamationStatut.refusee),
+                ),
+                FilterPill(
+                  label: 'Toutes',
+                  count: all.length,
+                  selected: _filtre == null,
+                  onTap: () => setState(() => _filtre = null),
+                ),
               ],
             ),
             const SizedBox(height: 14),
@@ -50,12 +80,20 @@ class _AdminReclamationsScreenState extends ConsumerState<AdminReclamationsScree
               child: Column(
                 children: [
                   if (list.isEmpty)
-                    const EmptyState(icon: Icons.inbox_rounded, title: 'Boîte vide', message: 'Aucune réclamation dans cette catégorie.')
+                    const EmptyState(
+                      icon: Icons.inbox_rounded,
+                      title: 'Boîte vide',
+                      message: 'Aucune réclamation dans cette catégorie.',
+                    )
                   else
                     for (final r in list)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 10),
-                        child: ReclamationCard(reclamation: r, onTap: () => context.push('/admin/reclamations/${r.id}')),
+                        child: ReclamationCard(
+                          reclamation: r,
+                          onTap: () =>
+                              context.push('/admin/reclamations/${r.id}'),
+                        ),
                       ),
                 ],
               ),
@@ -84,14 +122,26 @@ class ReclamationCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              InitialsAvatar(initiales: r.etudiant.initiales, index: r.etudiant.avatarIndex, size: 40),
+              InitialsAvatar(
+                initiales: r.etudiant.initiales,
+                index: r.etudiant.avatarIndex,
+                size: 40,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(r.etudiant.nomComplet, style: AppText.body(15, weight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    Text(ilYa(r.creeLe), style: AppText.mono(11, color: AppColors.inkMuted)),
+                    Text(
+                      r.etudiant.nomComplet,
+                      style: AppText.body(15, weight: FontWeight.w700),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      ilYa(r.creeLe),
+                      style: AppText.mono(11, color: AppColors.inkMuted),
+                    ),
                   ],
                 ),
               ),
@@ -102,7 +152,10 @@ class ReclamationCard extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: AppColors.sand, borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(
+              color: AppColors.sand,
+              borderRadius: BorderRadius.circular(14),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -121,7 +174,16 @@ class ReclamationCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 6),
-                Text('« ${r.description} »', style: AppText.body(13, color: AppColors.inkSoft, height: 1.35), maxLines: 2, overflow: TextOverflow.ellipsis),
+                Text(
+                  '« ${r.description} »',
+                  style: AppText.body(
+                    13,
+                    color: AppColors.inkSoft,
+                    height: 1.35,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ],
             ),
           ),
@@ -130,9 +192,20 @@ class ReclamationCard extends StatelessWidget {
             spacing: 6,
             runSpacing: 6,
             children: [
-              StatusChip(label: r.motif, fg: AppColors.majorelle, bg: AppColors.majorelleSoft, dense: true),
+              StatusChip(
+                label: r.motif,
+                fg: AppColors.majorelle,
+                bg: AppColors.majorelleSoft,
+                dense: true,
+              ),
               if (r.justificatif != null) ...[
-                const StatusChip(label: 'Justificatif', fg: AppColors.inkSoft, bg: AppColors.slateSoft, icon: Icons.attach_file_rounded, dense: true),
+                const StatusChip(
+                  label: 'Justificatif',
+                  fg: AppColors.inkSoft,
+                  bg: AppColors.slateSoft,
+                  icon: Icons.attach_file_rounded,
+                  dense: true,
+                ),
               ],
             ],
           ),

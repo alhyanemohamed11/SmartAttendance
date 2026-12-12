@@ -19,9 +19,9 @@ class AppelEtudiant {
   const AppelEtudiant({required this.etudiant, required this.statut});
 
   factory AppelEtudiant.fromJson(Map<String, dynamic> j) => AppelEtudiant(
-        etudiant: Etudiant.fromJson(j),
-        statut: parsePresenceStatus(j['statut'] as String?),
-      );
+    etudiant: Etudiant.fromJson(j),
+    statut: parsePresenceStatus(j['statut'] as String?),
+  );
 
   final Etudiant etudiant;
   final PresenceStatus statut;
@@ -29,17 +29,13 @@ class AppelEtudiant {
 
 /// `AppelOut` : `GET /api/seances/{id}/appel`.
 class AppelData {
-  const AppelData({
-    required this.seance,
-    required this.etudiants,
-    this.mode,
-  });
+  const AppelData({required this.seance, required this.etudiants, this.mode});
 
   factory AppelData.fromJson(Map<String, dynamic> j) => AppelData(
-        seance: Seance.fromJson(j['seance'] as Map<String, dynamic>),
-        mode: parseAppelModeOrNull(j['mode']),
-        etudiants: jsonList(j['etudiants'], AppelEtudiant.fromJson),
-      );
+    seance: Seance.fromJson(j['seance'] as Map<String, dynamic>),
+    mode: parseAppelModeOrNull(j['mode']),
+    etudiants: jsonList(j['etudiants'], AppelEtudiant.fromJson),
+  );
 
   final Seance seance;
   final AppelMode? mode;
@@ -57,12 +53,12 @@ class ValiderResultat {
   });
 
   factory ValiderResultat.fromJson(Map<String, dynamic> j) => ValiderResultat(
-        seance: Seance.fromJson(j['seance'] as Map<String, dynamic>),
-        presents: jsonInt(j['presents']),
-        absents: jsonInt(j['absents']),
-        absencesCreees: jsonInt(j['absences_creees']),
-        notificationsEnvoyees: jsonInt(j['notifications_envoyees']),
-      );
+    seance: Seance.fromJson(j['seance'] as Map<String, dynamic>),
+    presents: jsonInt(j['presents']),
+    absents: jsonInt(j['absents']),
+    absencesCreees: jsonInt(j['absences_creees']),
+    notificationsEnvoyees: jsonInt(j['notifications_envoyees']),
+  );
 
   final Seance seance;
   final int presents;
@@ -86,21 +82,21 @@ class AccueilEtudiant {
   });
 
   factory AccueilEtudiant.fromJson(Map<String, dynamic> j) => AccueilEtudiant(
-        groupe: jsonStr(j['groupe']),
-        assiduite: jsonDouble(j['assiduite'], 1),
-        absences: jsonInt(j['absences']),
-        seances: jsonInt(j['seances']),
-        serie: jsonInt(j['serie']),
-        semaine: [
-          for (final e in (j['semaine'] as List? ?? const <Object?>[]))
-            parseJourEtat(e as String?),
-        ],
-        prochaineSeance: j['prochaine_seance'] == null
-            ? null
-            : Seance.fromJson(j['prochaine_seance'] as Map<String, dynamic>),
-        statsModules: jsonList(j['stats_modules'], ModuleStat.fromJson),
-        nonLues: jsonInt(j['non_lues']),
-      );
+    groupe: jsonStr(j['groupe']),
+    assiduite: jsonDouble(j['assiduite'], 1),
+    absences: jsonInt(j['absences']),
+    seances: jsonInt(j['seances']),
+    serie: jsonInt(j['serie']),
+    semaine: [
+      for (final e in (j['semaine'] as List? ?? const <Object?>[]))
+        parseJourEtat(e as String?),
+    ],
+    prochaineSeance: j['prochaine_seance'] == null
+        ? null
+        : Seance.fromJson(j['prochaine_seance'] as Map<String, dynamic>),
+    statsModules: jsonList(j['stats_modules'], ModuleStat.fromJson),
+    nonLues: jsonInt(j['non_lues']),
+  );
 
   final String groupe;
 
@@ -125,9 +121,9 @@ class UtilisateurCree {
   const UtilisateurCree({required this.utilisateur, this.motDePasseTemporaire});
 
   factory UtilisateurCree.fromJson(Map<String, dynamic> j) => UtilisateurCree(
-        utilisateur: AppUser.fromJson(j),
-        motDePasseTemporaire: jsonStrOrNull(j['mot_de_passe_temporaire']),
-      );
+    utilisateur: AppUser.fromJson(j),
+    motDePasseTemporaire: jsonStrOrNull(j['mot_de_passe_temporaire']),
+  );
 
   final AppUser utilisateur;
   final String? motDePasseTemporaire;
@@ -171,18 +167,18 @@ class Reconnaissance {
   });
 
   factory Reconnaissance.fromJson(Map<String, dynamic> j) => Reconnaissance(
-        seanceId: jsonStr(j['seance_id']),
-        mode: parseAppelMode(j['mode'] as String?),
-        metrique: jsonStr(j['metrique']),
-        seuils: {
-          for (final e in (j['seuils'] as Map? ?? const <String, Object?>{})
-              .entries)
-            e.key as String: (e.value as num).toDouble(),
-        },
-        nbPhotos: jsonInt(j['nb_photos']),
-        nbVisagesDetectes: jsonInt(j['nb_visages_detectes']),
-        resultats: jsonList(j['resultats'], ReconnaissanceResultat.fromJson),
-      );
+    seanceId: jsonStr(j['seance_id']),
+    mode: parseAppelMode(j['mode'] as String?),
+    metrique: jsonStr(j['metrique']),
+    seuils: {
+      for (final e
+          in (j['seuils'] as Map? ?? const <String, Object?>{}).entries)
+        e.key as String: (e.value as num).toDouble(),
+    },
+    nbPhotos: jsonInt(j['nb_photos']),
+    nbVisagesDetectes: jsonInt(j['nb_visages_detectes']),
+    resultats: jsonList(j['resultats'], ReconnaissanceResultat.fromJson),
+  );
 
   final String seanceId;
   final AppelMode mode;
@@ -225,4 +221,85 @@ class EnrolementResultat {
   final bool enrole;
   final int nbEchantillons;
   final double? qualite;
+}
+
+/// `ParametresOut` / `ParametresIn` : `GET` et `PUT /api/parametres`.
+class Parametres {
+  const Parametres({
+    this.seuilBas = 0.90,
+    this.seuilHaut = 1.10,
+    this.voixSeuilPresent = 0.75,
+    this.voixSeuilVerifier = 0.55,
+    this.poidsVisage = 0.6,
+    this.poidsVoix = 0.4,
+    this.seuilAbsences = 4,
+  });
+
+  factory Parametres.fromJson(Map<String, dynamic> j) => Parametres(
+    seuilBas: jsonDouble(j['seuil_bas'], 0.90),
+    seuilHaut: jsonDouble(j['seuil_haut'], 1.10),
+    voixSeuilPresent: jsonDouble(j['voix_seuil_present'], 0.75),
+    voixSeuilVerifier: jsonDouble(j['voix_seuil_verifier'], 0.55),
+    poidsVisage: jsonDouble(j['poids_visage'], 0.6),
+    poidsVoix: jsonDouble(j['poids_voix'], 0.4),
+    seuilAbsences: jsonInt(j['seuil_absences'], 4),
+  );
+
+  /// Visage : distance ≤ bas → présent proposé.
+  final double seuilBas;
+
+  /// Visage : bas < distance ≤ haut → à vérifier ; au-delà → non reconnu.
+  final double seuilHaut;
+  final double voixSeuilPresent;
+  final double voixSeuilVerifier;
+  final double poidsVisage;
+  final double poidsVoix;
+
+  /// Nombre d'absences à partir duquel un étudiant est en situation critique.
+  final int seuilAbsences;
+
+  /// Contraintes du contrat (`CONTRAT_API.md` §4.8). `null` si valide.
+  String? get erreur {
+    if (seuilBas < 0.5 || seuilBas >= seuilHaut || seuilHaut > 1.5) {
+      return 'Les seuils visage doivent respecter 0,5 ≤ bas < haut ≤ 1,5.';
+    }
+    if (voixSeuilVerifier >= voixSeuilPresent) {
+      return 'Le seuil vocal « à vérifier » doit être inférieur au seuil « présent ».';
+    }
+    if ((poidsVisage + poidsVoix - 1).abs() > 1e-6) {
+      return 'Les poids visage et voix doivent totaliser 1.';
+    }
+    if (seuilAbsences < 1) {
+      return 'Le seuil d\u2019absences doit être au moins 1.';
+    }
+    return null;
+  }
+
+  Parametres copyWith({
+    double? seuilBas,
+    double? seuilHaut,
+    double? voixSeuilPresent,
+    double? voixSeuilVerifier,
+    double? poidsVisage,
+    double? poidsVoix,
+    int? seuilAbsences,
+  }) => Parametres(
+    seuilBas: seuilBas ?? this.seuilBas,
+    seuilHaut: seuilHaut ?? this.seuilHaut,
+    voixSeuilPresent: voixSeuilPresent ?? this.voixSeuilPresent,
+    voixSeuilVerifier: voixSeuilVerifier ?? this.voixSeuilVerifier,
+    poidsVisage: poidsVisage ?? this.poidsVisage,
+    poidsVoix: poidsVoix ?? this.poidsVoix,
+    seuilAbsences: seuilAbsences ?? this.seuilAbsences,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'seuil_bas': seuilBas,
+    'seuil_haut': seuilHaut,
+    'voix_seuil_present': voixSeuilPresent,
+    'voix_seuil_verifier': voixSeuilVerifier,
+    'poids_visage': poidsVisage,
+    'poids_voix': poidsVoix,
+    'seuil_absences': seuilAbsences,
+  };
 }

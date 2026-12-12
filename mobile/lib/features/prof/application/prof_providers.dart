@@ -22,10 +22,10 @@ final historiqueProvider = FutureProvider<List<Seance>>(
 );
 
 /// Séances d'un jour (clé : jour sans l'heure, ex. `DateUtils.dateOnly`).
-final seancesParDateProvider =
-    FutureProvider.autoDispose.family<List<Seance>, DateTime>(
-  (ref, jour) => ref.watch(profRepositoryProvider).seancesParDate(jour),
-);
+final seancesParDateProvider = FutureProvider.autoDispose
+    .family<List<Seance>, DateTime>(
+      (ref, jour) => ref.watch(profRepositoryProvider).seancesParDate(jour),
+    );
 
 /// Détail d'une séance (clé : id de la séance).
 final seanceProvider = FutureProvider.autoDispose.family<Seance, String>(
@@ -48,7 +48,9 @@ class ValidationsController extends Notifier<Map<String, (int, AppelMode)>> {
 }
 
 final validationsProvider =
-    NotifierProvider<ValidationsController, Map<String, (int, AppelMode)>>(ValidationsController.new);
+    NotifierProvider<ValidationsController, Map<String, (int, AppelMode)>>(
+      ValidationsController.new,
+    );
 
 /// Applique les validations faites dans l'app à une séance « serveur ».
 Seance avecValidation(Seance s, Map<String, (int, AppelMode)> v) {

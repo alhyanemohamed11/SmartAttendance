@@ -66,7 +66,8 @@ String? validerMotDePasseInitial(String? v) {
 
 /// Créneau d'une séance : fin après début, 6 h maximum.
 String? validerCreneau(DateTime debut, DateTime fin) {
-  if (!fin.isAfter(debut)) return 'L\u2019heure de fin doit être après le début.';
+  if (!fin.isAfter(debut))
+    return 'L\u2019heure de fin doit être après le début.';
   if (fin.difference(debut) > const Duration(hours: 6)) {
     return 'Une séance dure au maximum 6 h.';
   }

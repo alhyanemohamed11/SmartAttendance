@@ -59,7 +59,10 @@ void main() {
     test('créneau : fin après début, 6 h maximum', () {
       final d = DateTime(2026, 12, 14, 8, 30);
       expect(validerCreneau(d, d), isNotNull);
-      expect(validerCreneau(d, d.subtract(const Duration(minutes: 5))), isNotNull);
+      expect(
+        validerCreneau(d, d.subtract(const Duration(minutes: 5))),
+        isNotNull,
+      );
       expect(validerCreneau(d, d.add(const Duration(hours: 7))), isNotNull);
       expect(validerCreneau(d, d.add(const Duration(minutes: 105))), isNull);
       expect(validerCreneau(d, d.add(const Duration(hours: 6))), isNull);

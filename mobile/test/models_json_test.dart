@@ -407,8 +407,9 @@ void main() {
 
     test('l\u2019IA ne produit jamais « absent »', () {
       final r = Reconnaissance.fromJson(json);
-      final aucunAbsent =
-          r.resultats.every((x) => x.statut != PresenceStatus.absent);
+      final aucunAbsent = r.resultats.every(
+        (x) => x.statut != PresenceStatus.absent,
+      );
       expect(aucunAbsent, true);
     });
 
@@ -450,9 +451,11 @@ void main() {
     });
 
     test('Filiere, Groupe, ModuleInfo, Affectation', () {
-      final f = Filiere.fromJson(
-        {'id': 'sit', 'code': 'SIT', 'libelle': 'Sécurité IT'},
-      );
+      final f = Filiere.fromJson({
+        'id': 'sit',
+        'code': 'SIT',
+        'libelle': 'Sécurité IT',
+      });
       expect(f.code, 'SIT');
       final g = Groupe.fromJson({
         'id': 'sit2-g1',
@@ -566,9 +569,7 @@ void main() {
     test('BrouillonAppel', () {
       final json = const BrouillonAppel(
         mode: AppelMode.manuel,
-        statuts: [
-          StatutAppel(etudiantId: 'a', statut: PresenceStatus.present),
-        ],
+        statuts: [StatutAppel(etudiantId: 'a', statut: PresenceStatus.present)],
       ).toJson();
       expect(json['mode'], 'manuel');
       expect((json['statuts'] as List), hasLength(1));

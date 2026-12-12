@@ -38,18 +38,31 @@ class SessionTicket extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(heure(s.debut), style: AppText.mono(15, color: AppColors.ink, weight: FontWeight.w700)),
+                  Text(
+                    heure(s.debut),
+                    style: AppText.mono(
+                      15,
+                      color: AppColors.ink,
+                      weight: FontWeight.w700,
+                    ),
+                  ),
                   Container(
                     width: 1.5,
                     height: 14,
                     margin: const EdgeInsets.symmetric(vertical: 5),
                     color: AppColors.inkMuted.fade(0.6),
                   ),
-                  Text(heure(s.fin), style: AppText.mono(13, color: AppColors.inkMuted)),
+                  Text(
+                    heure(s.fin),
+                    style: AppText.mono(13, color: AppColors.inkMuted),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(width: 14, child: CustomPaint(painter: _PerforationPainter())),
+            const SizedBox(
+              width: 14,
+              child: CustomPaint(painter: _PerforationPainter()),
+            ),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(4, 14, 14, 14),
@@ -78,7 +91,9 @@ class SessionTicket extends StatelessWidget {
                             label: '${s.presents ?? 0}/${s.effectif} présents',
                             fg: AppColors.palm,
                             bg: AppColors.palmSoft,
-                            icon: s.mode == null ? Icons.check_rounded : modeIcon(s.mode!),
+                            icon: s.mode == null
+                                ? Icons.check_rounded
+                                : modeIcon(s.mode!),
                             dense: true,
                           )
                         else
@@ -90,7 +105,10 @@ class SessionTicket extends StatelessWidget {
                             dense: true,
                           ),
                         const Spacer(),
-                        const Icon(Icons.chevron_right_rounded, color: AppColors.inkMuted),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColors.inkMuted,
+                        ),
                       ],
                     ),
                   ],

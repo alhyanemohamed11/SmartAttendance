@@ -28,7 +28,9 @@ abstract class EtudiantRepository {
   Future<Reclamation> deposerReclamation(ReclamationCreate requete);
 
   /// Mes notifications (`GET /api/notifications`).
-  Future<List<AppNotification>> mesNotifications({bool nonLuesSeulement = false});
+  Future<List<AppNotification>> mesNotifications({
+    bool nonLuesSeulement = false,
+  });
 
   /// Marque une notification lue (`POST /api/notifications/{id}/lire`).
   Future<void> marquerLue(String id);
@@ -176,7 +178,9 @@ class FakeEtudiantRepository implements EtudiantRepository {
   @override
   Future<List<ModuleStat>> statsModules() async {
     await Future<void>.delayed(
-      latence == Duration.zero ? Duration.zero : const Duration(milliseconds: 600),
+      latence == Duration.zero
+          ? Duration.zero
+          : const Duration(milliseconds: 600),
     );
     return MockData.moduleStats;
   }

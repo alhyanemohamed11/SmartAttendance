@@ -7,9 +7,9 @@ import 'models.dart';
 String _iso(DateTime d) => d.toUtc().toIso8601String();
 
 Map<String, dynamic> _sansNull(Map<String, dynamic> m) => {
-      for (final e in m.entries)
-        if (e.value != null) e.key: e.value,
-    };
+  for (final e in m.entries)
+    if (e.value != null) e.key: e.value,
+};
 
 /// `UtilisateurCreate` : `POST /api/utilisateurs`.
 class UtilisateurCreate {
@@ -42,16 +42,16 @@ class UtilisateurCreate {
   final bool actif;
 
   Map<String, dynamic> toJson() => _sansNull({
-        'email': email.trim().toLowerCase(),
-        'prenom': prenom.trim(),
-        'nom': nom.trim(),
-        'role': role.api,
-        'mot_de_passe_initial': motDePasseInitial,
-        'departement': departement,
-        'matricule': matricule,
-        'groupe_id': groupeId,
-        'actif': actif,
-      });
+    'email': email.trim().toLowerCase(),
+    'prenom': prenom.trim(),
+    'nom': nom.trim(),
+    'role': role.api,
+    'mot_de_passe_initial': motDePasseInitial,
+    'departement': departement,
+    'matricule': matricule,
+    'groupe_id': groupeId,
+    'actif': actif,
+  });
 }
 
 /// `UtilisateurUpdate` : `PATCH /api/utilisateurs/{id}` (l'email est fixe).
@@ -73,13 +73,13 @@ class UtilisateurUpdate {
   final String? matricule;
 
   Map<String, dynamic> toJson() => _sansNull({
-        'prenom': prenom?.trim(),
-        'nom': nom?.trim(),
-        'actif': actif,
-        'departement': departement,
-        'groupe_id': groupeId,
-        'matricule': matricule,
-      });
+    'prenom': prenom?.trim(),
+    'nom': nom?.trim(),
+    'actif': actif,
+    'departement': departement,
+    'groupe_id': groupeId,
+    'matricule': matricule,
+  });
 }
 
 class FiliereCreate {
@@ -88,8 +88,10 @@ class FiliereCreate {
   final String code;
   final String libelle;
 
-  Map<String, dynamic> toJson() =>
-      {'code': code.trim(), 'libelle': libelle.trim()};
+  Map<String, dynamic> toJson() => {
+    'code': code.trim(),
+    'libelle': libelle.trim(),
+  };
 }
 
 class GroupeCreate {
@@ -108,11 +110,11 @@ class GroupeCreate {
   final String anneeUniversitaire;
 
   Map<String, dynamic> toJson() => {
-        'code': code.trim(),
-        'libelle': libelle.trim(),
-        'filiere_id': filiereId,
-        'annee_universitaire': anneeUniversitaire.trim(),
-      };
+    'code': code.trim(),
+    'libelle': libelle.trim(),
+    'filiere_id': filiereId,
+    'annee_universitaire': anneeUniversitaire.trim(),
+  };
 }
 
 class ModuleCreate {
@@ -129,11 +131,11 @@ class ModuleCreate {
   final int heures;
 
   Map<String, dynamic> toJson() => {
-        'code': code.trim(),
-        'libelle': libelle.trim(),
-        'filiere_id': filiereId,
-        'heures': heures,
-      };
+    'code': code.trim(),
+    'libelle': libelle.trim(),
+    'filiere_id': filiereId,
+    'heures': heures,
+  };
 }
 
 class AffectationCreate {
@@ -148,10 +150,10 @@ class AffectationCreate {
   final String groupeId;
 
   Map<String, dynamic> toJson() => {
-        'professeur_id': professeurId,
-        'module_id': moduleId,
-        'groupe_id': groupeId,
-      };
+    'professeur_id': professeurId,
+    'module_id': moduleId,
+    'groupe_id': groupeId,
+  };
 }
 
 /// `SeanceCreate` : `POST /api/seances`.
@@ -175,13 +177,13 @@ class SeanceCreate {
   final String? professeurId;
 
   Map<String, dynamic> toJson() => _sansNull({
-        'module_id': moduleId,
-        'groupe_id': groupeId,
-        'professeur_id': professeurId,
-        'salle': salle.trim(),
-        'debut': _iso(debut),
-        'fin': _iso(fin),
-      });
+    'module_id': moduleId,
+    'groupe_id': groupeId,
+    'professeur_id': professeurId,
+    'salle': salle.trim(),
+    'debut': _iso(debut),
+    'fin': _iso(fin),
+  });
 }
 
 /// Statut d'un étudiant dans un appel (brouillon ou validation).
@@ -197,10 +199,10 @@ class StatutAppel {
   final double? score;
 
   Map<String, dynamic> toJson() => {
-        'etudiant_id': etudiantId,
-        'statut': statut.api,
-        'score': score,
-      };
+    'etudiant_id': etudiantId,
+    'statut': statut.api,
+    'score': score,
+  };
 }
 
 /// `PUT /api/seances/{id}/appel` : enregistre le brouillon de l'appel.
@@ -211,9 +213,9 @@ class BrouillonAppel {
   final List<StatutAppel> statuts;
 
   Map<String, dynamic> toJson() => {
-        'mode': mode.api,
-        'statuts': [for (final s in statuts) s.toJson()],
-      };
+    'mode': mode.api,
+    'statuts': [for (final s in statuts) s.toJson()],
+  };
 }
 
 /// `ValiderRequest` : `POST /api/absences/valider`.
@@ -232,16 +234,15 @@ class ValiderRequest {
 
   /// `true` si tous les statuts sont définitifs (`present` ou `absent`).
   bool get estDefinitif => statuts.every(
-        (s) =>
-            s.statut == PresenceStatus.present ||
-            s.statut == PresenceStatus.absent,
-      );
+    (s) =>
+        s.statut == PresenceStatus.present || s.statut == PresenceStatus.absent,
+  );
 
   Map<String, dynamic> toJson() => {
-        'seance_id': seanceId,
-        'mode': mode.api,
-        'statuts': [for (final s in statuts) s.toJson()],
-      };
+    'seance_id': seanceId,
+    'mode': mode.api,
+    'statuts': [for (final s in statuts) s.toJson()],
+  };
 }
 
 /// `ReclamationCreate` : `POST /api/reclamations`.
@@ -261,24 +262,22 @@ class ReclamationCreate {
   final String? justificatifNom;
 
   Map<String, dynamic> toJson() => _sansNull({
-        'absence_id': absenceId,
-        'motif': motifCode,
-        'description': description.trim(),
-        'justificatif_nom': justificatifNom,
-      });
+    'absence_id': absenceId,
+    'motif': motifCode,
+    'description': description.trim(),
+    'justificatif_nom': justificatifNom,
+  });
 }
 
 /// `TraiterRequest` : `POST /api/reclamations/{id}/traiter`.
 class TraiterRequest {
   const TraiterRequest({required this.decision, this.reponse})
-      : assert(decision != ReclamationStatut.enAttente);
+    : assert(decision != ReclamationStatut.enAttente);
 
   /// `acceptee` ou `refusee`.
   final ReclamationStatut decision;
   final String? reponse;
 
-  Map<String, dynamic> toJson() => _sansNull({
-        'decision': decision.api,
-        'reponse': reponse?.trim(),
-      });
+  Map<String, dynamic> toJson() =>
+      _sansNull({'decision': decision.api, 'reponse': reponse?.trim()});
 }

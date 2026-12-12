@@ -38,25 +38,61 @@ class FakeGestionRepository implements GestionRepository {
       Filiere(id: 'gi', code: 'GI', libelle: 'Génie informatique'),
     ]);
     _groupes.addAll(const [
-      Groupe(id: 'sit2-g1', code: 'SIT2-G1', libelle: 'SIT2 – G1', filiereId: 'sit', filiere: 'Sécurité IT', anneeUniversitaire: '2026/2027', effectif: 24),
-      Groupe(id: 'sit2-g2', code: 'SIT2-G2', libelle: 'SIT2 – G2', filiereId: 'sit', filiere: 'Sécurité IT', anneeUniversitaire: '2026/2027', effectif: 24),
-      Groupe(id: 'irisi2', code: 'IRISI2', libelle: 'IRISI2', filiereId: 'irisi', filiere: 'Ingénierie des SI', anneeUniversitaire: '2026/2027', effectif: 30),
-      Groupe(id: 'gi1-g1', code: 'GI1-G1', libelle: 'GI1 – G1', filiereId: 'gi', filiere: 'Génie informatique', anneeUniversitaire: '2026/2027', effectif: 32),
+      Groupe(
+        id: 'sit2-g1',
+        code: 'SIT2-G1',
+        libelle: 'SIT2 – G1',
+        filiereId: 'sit',
+        filiere: 'Sécurité IT',
+        anneeUniversitaire: '2026/2027',
+        effectif: 24,
+      ),
+      Groupe(
+        id: 'sit2-g2',
+        code: 'SIT2-G2',
+        libelle: 'SIT2 – G2',
+        filiereId: 'sit',
+        filiere: 'Sécurité IT',
+        anneeUniversitaire: '2026/2027',
+        effectif: 24,
+      ),
+      Groupe(
+        id: 'irisi2',
+        code: 'IRISI2',
+        libelle: 'IRISI2',
+        filiereId: 'irisi',
+        filiere: 'Ingénierie des SI',
+        anneeUniversitaire: '2026/2027',
+        effectif: 30,
+      ),
+      Groupe(
+        id: 'gi1-g1',
+        code: 'GI1-G1',
+        libelle: 'GI1 – G1',
+        filiereId: 'gi',
+        filiere: 'Génie informatique',
+        anneeUniversitaire: '2026/2027',
+        effectif: 32,
+      ),
     ]);
     for (final m in MockData.modules) {
-      _modules.add(ModuleInfo(
-        id: m.code.toLowerCase(),
-        code: m.code,
-        libelle: m.libelle,
-        filiere: m.filiere,
-        filiereId: 'sit',
-        heures: m.heures,
-      ));
+      _modules.add(
+        ModuleInfo(
+          id: m.code.toLowerCase(),
+          code: m.code,
+          libelle: m.libelle,
+          filiere: m.filiere,
+          filiereId: 'sit',
+          heures: m.heures,
+        ),
+      );
     }
     final utilisateurs = MockData.utilisateurs();
     _profs.addAll(utilisateurs.where((u) => u.role == Role.professeur));
     _emails.addAll(utilisateurs.map((u) => u.email.toLowerCase()));
-    _matricules.addAll(MockData.etudiants.map((e) => e.matricule.toUpperCase()));
+    _matricules.addAll(
+      MockData.etudiants.map((e) => e.matricule.toUpperCase()),
+    );
 
     for (final a in const [
       ('p1', 'sit201', 'sit2-g1'),
@@ -75,36 +111,87 @@ class FakeGestionRepository implements GestionRepository {
     }
 
     _seances.addAll([
-      _construireSeance(id: 's1', moduleId: 'sit203', groupeId: 'sit2-g1', profId: 'p1', salle: 'Salle B12', debut: at(0, 8, 30), fin: at(0, 10, 15), validee: true, presents: 22, mode: AppelMode.manuel),
-      _construireSeance(id: 's2', moduleId: 'sit201', groupeId: 'sit2-g1', profId: 'p1', salle: 'Salle B12', debut: at(0, 10, 30), fin: at(0, 12, 15)),
-      _construireSeance(id: 's3', moduleId: 'sit202', groupeId: 'sit2-g2', profId: 'p3', salle: 'Amphi 3', debut: at(0, 14, 30), fin: at(0, 16, 15)),
-      _construireSeance(id: 's4', moduleId: 'sit204', groupeId: 'sit2-g1', profId: 'p2', salle: 'Salle C4', debut: at(1, 8, 30), fin: at(1, 10, 15)),
+      _construireSeance(
+        id: 's1',
+        moduleId: 'sit203',
+        groupeId: 'sit2-g1',
+        profId: 'p1',
+        salle: 'Salle B12',
+        debut: at(0, 8, 30),
+        fin: at(0, 10, 15),
+        validee: true,
+        presents: 22,
+        mode: AppelMode.manuel,
+      ),
+      _construireSeance(
+        id: 's2',
+        moduleId: 'sit201',
+        groupeId: 'sit2-g1',
+        profId: 'p1',
+        salle: 'Salle B12',
+        debut: at(0, 10, 30),
+        fin: at(0, 12, 15),
+      ),
+      _construireSeance(
+        id: 's3',
+        moduleId: 'sit202',
+        groupeId: 'sit2-g2',
+        profId: 'p3',
+        salle: 'Amphi 3',
+        debut: at(0, 14, 30),
+        fin: at(0, 16, 15),
+      ),
+      _construireSeance(
+        id: 's4',
+        moduleId: 'sit204',
+        groupeId: 'sit2-g1',
+        profId: 'p2',
+        salle: 'Salle C4',
+        debut: at(1, 8, 30),
+        fin: at(1, 10, 15),
+      ),
     ]);
   }
 
   static String _nomProf(AppUser p) => 'Pr. ${p.prenom[0]}. ${p.nom}';
 
   AppUser _prof(String id) => _profs.firstWhere(
-        (p) => p.id == id,
-        orElse: () => throw const GestionException('Professeur introuvable.', code: 'introuvable'),
-      );
+    (p) => p.id == id,
+    orElse: () => throw const GestionException(
+      'Professeur introuvable.',
+      code: 'introuvable',
+    ),
+  );
 
   ModuleInfo _module(String id) => _modules.firstWhere(
-        (m) => m.id == id,
-        orElse: () => throw const GestionException('Module introuvable.', code: 'introuvable'),
-      );
+    (m) => m.id == id,
+    orElse: () => throw const GestionException(
+      'Module introuvable.',
+      code: 'introuvable',
+    ),
+  );
 
   Groupe _groupe(String id) => _groupes.firstWhere(
-        (g) => g.id == id,
-        orElse: () => throw const GestionException('Groupe introuvable.', code: 'introuvable'),
-      );
+    (g) => g.id == id,
+    orElse: () => throw const GestionException(
+      'Groupe introuvable.',
+      code: 'introuvable',
+    ),
+  );
 
   Filiere _filiere(String id) => _filieres.firstWhere(
-        (f) => f.id == id,
-        orElse: () => throw const GestionException('Filière introuvable.', code: 'introuvable'),
-      );
+    (f) => f.id == id,
+    orElse: () => throw const GestionException(
+      'Filière introuvable.',
+      code: 'introuvable',
+    ),
+  );
 
-  Affectation _construireAffectation(String profId, String moduleId, String groupeId) {
+  Affectation _construireAffectation(
+    String profId,
+    String moduleId,
+    String groupeId,
+  ) {
     final p = _prof(profId);
     final m = _module(moduleId);
     final g = _groupe(groupeId);
@@ -189,7 +276,10 @@ class FakeGestionRepository implements GestionRepository {
   @override
   Future<List<AppUser>> professeurs() async {
     await _attendre();
-    return [for (final p in _profs) if (p.actif) p];
+    return [
+      for (final p in _profs)
+        if (p.actif) p,
+    ];
   }
 
   @override
@@ -204,9 +294,16 @@ class FakeGestionRepository implements GestionRepository {
     await _attendre();
     final code = requete.code.trim();
     if (_filieres.any((f) => f.code.toLowerCase() == code.toLowerCase())) {
-      throw const GestionException('Une filière avec ce code existe déjà.', code: 'code_existant');
+      throw const GestionException(
+        'Une filière avec ce code existe déjà.',
+        code: 'code_existant',
+      );
     }
-    final f = Filiere(id: _slug(code), code: code, libelle: requete.libelle.trim());
+    final f = Filiere(
+      id: _slug(code),
+      code: code,
+      libelle: requete.libelle.trim(),
+    );
     _filieres.add(f);
     return f;
   }
@@ -217,7 +314,10 @@ class FakeGestionRepository implements GestionRepository {
     final filiere = _filiere(requete.filiereId);
     final code = requete.code.trim();
     if (_groupes.any((g) => g.code.toLowerCase() == code.toLowerCase())) {
-      throw const GestionException('Un groupe avec ce code existe déjà.', code: 'code_existant');
+      throw const GestionException(
+        'Un groupe avec ce code existe déjà.',
+        code: 'code_existant',
+      );
     }
     final g = Groupe(
       id: _slug(code),
@@ -237,7 +337,10 @@ class FakeGestionRepository implements GestionRepository {
     final filiere = _filiere(requete.filiereId);
     final code = requete.code.trim();
     if (_modules.any((m) => m.code.toLowerCase() == code.toLowerCase())) {
-      throw const GestionException('Un module avec ce code existe déjà.', code: 'code_existant');
+      throw const GestionException(
+        'Un module avec ce code existe déjà.',
+        code: 'code_existant',
+      );
     }
     final m = ModuleInfo(
       id: _slug(code),
@@ -254,7 +357,11 @@ class FakeGestionRepository implements GestionRepository {
   @override
   Future<Affectation> creerAffectation(AffectationCreate requete) async {
     await _attendre();
-    final a = _construireAffectation(requete.professeurId, requete.moduleId, requete.groupeId);
+    final a = _construireAffectation(
+      requete.professeurId,
+      requete.moduleId,
+      requete.groupeId,
+    );
     if (_affectations.any((x) => x.id == a.id)) {
       throw const GestionException(
         'Cette affectation existe déjà.',
@@ -270,28 +377,41 @@ class FakeGestionRepository implements GestionRepository {
     await _attendre();
     final profId = requete.professeurId;
     if (profId == null || profId.isEmpty) {
-      throw const GestionException('Choisissez un professeur.', code: 'validation_echouee');
+      throw const GestionException(
+        'Choisissez un professeur.',
+        code: 'validation_echouee',
+      );
     }
     if (!requete.fin.isAfter(requete.debut)) {
-      throw const GestionException('L\u2019heure de fin doit être après le début.', code: 'validation_echouee');
+      throw const GestionException(
+        'L\u2019heure de fin doit être après le début.',
+        code: 'validation_echouee',
+      );
     }
     if (requete.fin.difference(requete.debut) > const Duration(hours: 6)) {
-      throw const GestionException('Une séance dure au maximum 6 h.', code: 'validation_echouee');
+      throw const GestionException(
+        'Une séance dure au maximum 6 h.',
+        code: 'validation_echouee',
+      );
     }
-    final existe = _affectations.any((a) =>
-        a.professeurId == profId &&
-        a.moduleId == requete.moduleId &&
-        a.groupeId == requete.groupeId);
+    final existe = _affectations.any(
+      (a) =>
+          a.professeurId == profId &&
+          a.moduleId == requete.moduleId &&
+          a.groupeId == requete.groupeId,
+    );
     if (!existe) {
       throw const GestionException(
         'Aucune affectation pour ce professeur, ce module et ce groupe.',
         code: 'affectation_inexistante',
       );
     }
-    final conflit = _seances.any((s) =>
-        (s.professeurId == profId || s.groupeId == requete.groupeId) &&
-        s.debut.isBefore(requete.fin) &&
-        requete.debut.isBefore(s.fin));
+    final conflit = _seances.any(
+      (s) =>
+          (s.professeurId == profId || s.groupeId == requete.groupeId) &&
+          s.debut.isBefore(requete.fin) &&
+          requete.debut.isBefore(s.fin),
+    );
     if (conflit) {
       throw const GestionException(
         'Ce professeur ou ce groupe a déjà une séance sur ce créneau.',
@@ -319,7 +439,10 @@ class FakeGestionRepository implements GestionRepository {
       throw const GestionException('Séance introuvable.', code: 'introuvable');
     }
     if (_seances[i].validee) {
-      throw const GestionException('L\u2019appel de cette séance est déjà validé.', code: 'seance_deja_validee');
+      throw const GestionException(
+        'L\u2019appel de cette séance est déjà validé.',
+        code: 'seance_deja_validee',
+      );
     }
     _seances.removeAt(i);
   }
@@ -329,7 +452,10 @@ class FakeGestionRepository implements GestionRepository {
     await _attendre();
     final email = requete.email.trim().toLowerCase();
     if (_emails.contains(email)) {
-      throw const GestionException('Cet email est déjà utilisé.', code: 'email_existant');
+      throw const GestionException(
+        'Cet email est déjà utilisé.',
+        code: 'email_existant',
+      );
     }
 
     String detail;
@@ -337,17 +463,26 @@ class FakeGestionRepository implements GestionRepository {
     if (requete.role == Role.etudiant) {
       matricule = requete.matricule?.trim().toUpperCase();
       if (matricule == null || matricule.isEmpty || requete.groupeId == null) {
-        throw const GestionException('Matricule et groupe requis.', code: 'validation_echouee');
+        throw const GestionException(
+          'Matricule et groupe requis.',
+          code: 'validation_echouee',
+        );
       }
       if (_matricules.contains(matricule)) {
-        throw const GestionException('Ce matricule existe déjà.', code: 'matricule_existant');
+        throw const GestionException(
+          'Ce matricule existe déjà.',
+          code: 'matricule_existant',
+        );
       }
       final g = _groupe(requete.groupeId!);
       detail = '${g.libelle} · $matricule';
     } else {
       final dep = requete.departement?.trim();
       if (dep == null || dep.isEmpty) {
-        throw const GestionException('Le département est requis.', code: 'validation_echouee');
+        throw const GestionException(
+          'Le département est requis.',
+          code: 'validation_echouee',
+        );
       }
       detail = dep;
     }
@@ -362,7 +497,9 @@ class FakeGestionRepository implements GestionRepository {
       detail: detail,
       actif: requete.actif,
       avatarIndex: n % 8,
-      departement: requete.role == Role.etudiant ? null : requete.departement?.trim(),
+      departement: requete.role == Role.etudiant
+          ? null
+          : requete.departement?.trim(),
       groupeId: requete.role == Role.etudiant ? requete.groupeId : null,
       matricule: matricule,
       enroleVisage: requete.role == Role.etudiant ? false : null,
@@ -373,7 +510,9 @@ class FakeGestionRepository implements GestionRepository {
     if (user.role == Role.professeur) _profs.add(user);
     return UtilisateurCree(
       utilisateur: user,
-      motDePasseTemporaire: requete.motDePasseInitial == null ? 'Temp-$n-Fst' : null,
+      motDePasseTemporaire: requete.motDePasseInitial == null
+          ? 'Temp-$n-Fst'
+          : null,
     );
   }
 }

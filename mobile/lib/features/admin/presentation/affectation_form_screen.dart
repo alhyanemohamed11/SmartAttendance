@@ -15,7 +15,8 @@ class AffectationFormScreen extends ConsumerStatefulWidget {
   const AffectationFormScreen({super.key});
 
   @override
-  ConsumerState<AffectationFormScreen> createState() => _AffectationFormScreenState();
+  ConsumerState<AffectationFormScreen> createState() =>
+      _AffectationFormScreenState();
 }
 
 class _AffectationFormScreenState extends ConsumerState<AffectationFormScreen> {
@@ -36,7 +37,9 @@ class _AffectationFormScreenState extends ConsumerState<AffectationFormScreen> {
 
     setState(() => _loading = true);
     try {
-      await ref.read(gestionRepositoryProvider).creerAffectation(
+      await ref
+          .read(gestionRepositoryProvider)
+          .creerAffectation(
             AffectationCreate(
               professeurId: _profId!,
               moduleId: _moduleId!,
@@ -50,7 +53,8 @@ class _AffectationFormScreenState extends ConsumerState<AffectationFormScreen> {
     } on GestionException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Une erreur est survenue. Réessayez.');
+      if (mounted)
+        setState(() => _error = 'Une erreur est survenue. Réessayez.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -81,7 +85,9 @@ class _AffectationFormScreenState extends ConsumerState<AffectationFormScreen> {
             selectedId: _profId,
             emptyText: 'Aucun professeur actif : créez un compte professeur.',
             onSelected: (p) => setState(() => _profId = p.id),
-            errorText: _submitted && _profId == null ? 'Choisissez un professeur.' : null,
+            errorText: _submitted && _profId == null
+                ? 'Choisissez un professeur.'
+                : null,
           ),
         ),
         const FormLabel('Module'),
@@ -95,7 +101,9 @@ class _AffectationFormScreenState extends ConsumerState<AffectationFormScreen> {
             selectedId: _moduleId,
             emptyText: 'Aucun module : créez-en un d\u2019abord.',
             onSelected: (m) => setState(() => _moduleId = m.id),
-            errorText: _submitted && _moduleId == null ? 'Choisissez un module.' : null,
+            errorText: _submitted && _moduleId == null
+                ? 'Choisissez un module.'
+                : null,
           ),
         ),
         const FormLabel('Groupe'),
@@ -109,7 +117,9 @@ class _AffectationFormScreenState extends ConsumerState<AffectationFormScreen> {
             selectedId: _groupeId,
             emptyText: 'Aucun groupe : créez-en un d\u2019abord.',
             onSelected: (g) => setState(() => _groupeId = g.id),
-            errorText: _submitted && _groupeId == null ? 'Choisissez un groupe.' : null,
+            errorText: _submitted && _groupeId == null
+                ? 'Choisissez un groupe.'
+                : null,
           ),
         ),
         const SizedBox(height: 18),

@@ -33,7 +33,10 @@ class _ParametresScreenState extends ConsumerState<ParametresScreen> {
             AppTopBar(
               title: 'Paramètres IA',
               subtitle: 'Seuils de décision FaceNet',
-              trailing: TextButton(onPressed: n.reinitialiser, child: const Text('Réinitialiser')),
+              trailing: TextButton(
+                onPressed: n.reinitialiser,
+                child: const Text('Réinitialiser'),
+              ),
             ),
             Expanded(
               child: ListView(
@@ -46,7 +49,12 @@ class _ParametresScreenState extends ConsumerState<ParametresScreen> {
                       children: [
                         Text('DISTANCE EUCLIDIENNE', style: AppText.eyebrow()),
                         const SizedBox(height: 14),
-                        _ZoneBar(bas: s.bas, haut: s.haut, min: _min, max: _max),
+                        _ZoneBar(
+                          bas: s.bas,
+                          haut: s.haut,
+                          min: _min,
+                          max: _max,
+                        ),
                         const SizedBox(height: 22),
                         _SliderRow(
                           label: 'Seuil bas',
@@ -120,7 +128,12 @@ class _ParametresScreenState extends ConsumerState<ParametresScreen> {
 }
 
 class _ZoneBar extends StatelessWidget {
-  const _ZoneBar({required this.bas, required this.haut, required this.min, required this.max});
+  const _ZoneBar({
+    required this.bas,
+    required this.haut,
+    required this.min,
+    required this.max,
+  });
 
   final double bas;
   final double haut;
@@ -134,19 +147,24 @@ class _ZoneBar extends StatelessWidget {
     final b = ((haut - bas) / span * 1000).round().clamp(1, 998);
     final c = (1000 - a - b).clamp(1, 998);
     Widget zone(int flex, Color color, String label) => Expanded(
-          flex: flex,
-          child: Column(
-            children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                height: 14,
-                color: color,
-              ),
-              const SizedBox(height: 6),
-              Text(label, style: AppText.body(10.5, weight: FontWeight.w700, color: color), maxLines: 1, overflow: TextOverflow.clip),
-            ],
+      flex: flex,
+      child: Column(
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            height: 14,
+            color: color,
           ),
-        );
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: AppText.body(10.5, weight: FontWeight.w700, color: color),
+            maxLines: 1,
+            overflow: TextOverflow.clip,
+          ),
+        ],
+      ),
+    );
     return Column(
       children: [
         ClipRRect(
@@ -210,8 +228,18 @@ class _SliderRow extends StatelessWidget {
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.circular(10)),
-              child: Text(value.toStringAsFixed(2), style: AppText.mono(14, color: AppColors.saffron, weight: FontWeight.w700)),
+              decoration: BoxDecoration(
+                color: AppColors.ink,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                value.toStringAsFixed(2),
+                style: AppText.mono(
+                  14,
+                  color: AppColors.saffron,
+                  weight: FontWeight.w700,
+                ),
+              ),
             ),
           ],
         ),
@@ -255,7 +283,10 @@ class _SwitchRow extends StatelessWidget {
           Container(
             width: 34,
             height: 34,
-            decoration: BoxDecoration(color: AppColors.sand, borderRadius: BorderRadius.circular(11)),
+            decoration: BoxDecoration(
+              color: AppColors.sand,
+              borderRadius: BorderRadius.circular(11),
+            ),
             child: Icon(icon, size: 18, color: AppColors.ink),
           ),
           const SizedBox(width: 12),
@@ -264,17 +295,28 @@ class _SwitchRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: AppText.body(14.5, weight: FontWeight.w700)),
-                Text(subtitle, style: AppText.body(12, color: AppColors.inkSoft)),
+                Text(
+                  subtitle,
+                  style: AppText.body(12, color: AppColors.inkSoft),
+                ),
               ],
             ),
           ),
           if (locked)
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 14),
-              child: Icon(Icons.lock_rounded, size: 18, color: AppColors.inkMuted),
+              child: Icon(
+                Icons.lock_rounded,
+                size: 18,
+                color: AppColors.inkMuted,
+              ),
             )
           else
-            Switch(value: value, activeTrackColor: AppColors.majorelle, onChanged: onChanged),
+            Switch(
+              value: value,
+              activeTrackColor: AppColors.majorelle,
+              onChanged: onChanged,
+            ),
         ],
       ),
     );

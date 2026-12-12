@@ -106,9 +106,7 @@ class PrimaryButton extends StatelessWidget {
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Flexible(
-                    child: Text(label, overflow: TextOverflow.ellipsis),
-                  ),
+                  Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
                   if (icon != null) ...[
                     const SizedBox(width: 10),
                     Icon(icon, size: 20),
@@ -209,7 +207,8 @@ class AppTopBar extends StatelessWidget {
             background: dark ? Colors.white.fade(0.12) : AppColors.paper,
             foreground: dark ? Colors.white : AppColors.ink,
             borderColor: dark ? Colors.white.fade(0.18) : AppColors.line,
-            onTap: onBack ??
+            onTap:
+                onBack ??
                 () {
                   final router = GoRouter.of(context);
                   if (router.canPop()) router.pop();
@@ -255,7 +254,12 @@ class AppTopBar extends StatelessWidget {
 
 /// Grand titre des onglets principaux.
 class PageTitle extends StatelessWidget {
-  const PageTitle({super.key, this.eyebrow, required this.title, this.trailing});
+  const PageTitle({
+    super.key,
+    this.eyebrow,
+    required this.title,
+    this.trailing,
+  });
 
   final String? eyebrow;
   final String title;
@@ -497,20 +501,56 @@ class StatusChip extends StatelessWidget {
 
   factory StatusChip.presence(PresenceStatus s, {bool dense = false}) {
     final st = presenceStyle(s);
-    return StatusChip(label: st.label, fg: st.fg, bg: st.bg, icon: st.icon, dense: dense);
+    return StatusChip(
+      label: st.label,
+      fg: st.fg,
+      bg: st.bg,
+      icon: st.icon,
+      dense: dense,
+    );
   }
 
   factory StatusChip.absence(AbsenceStatut s) => switch (s) {
-        AbsenceStatut.nonJustifiee => const StatusChip(label: 'Non justifiée', fg: AppColors.terracotta, bg: AppColors.terracottaSoft, icon: Icons.error_outline_rounded),
-        AbsenceStatut.enReclamation => const StatusChip(label: 'En réclamation', fg: AppColors.saffronDark, bg: AppColors.saffronSoft, icon: Icons.hourglass_top_rounded),
-        AbsenceStatut.justifiee => const StatusChip(label: 'Justifiée', fg: AppColors.palm, bg: AppColors.palmSoft, icon: Icons.verified_rounded),
-      };
+    AbsenceStatut.nonJustifiee => const StatusChip(
+      label: 'Non justifiée',
+      fg: AppColors.terracotta,
+      bg: AppColors.terracottaSoft,
+      icon: Icons.error_outline_rounded,
+    ),
+    AbsenceStatut.enReclamation => const StatusChip(
+      label: 'En réclamation',
+      fg: AppColors.saffronDark,
+      bg: AppColors.saffronSoft,
+      icon: Icons.hourglass_top_rounded,
+    ),
+    AbsenceStatut.justifiee => const StatusChip(
+      label: 'Justifiée',
+      fg: AppColors.palm,
+      bg: AppColors.palmSoft,
+      icon: Icons.verified_rounded,
+    ),
+  };
 
   factory StatusChip.reclamation(ReclamationStatut s) => switch (s) {
-        ReclamationStatut.enAttente => const StatusChip(label: 'En attente', fg: AppColors.saffronDark, bg: AppColors.saffronSoft, icon: Icons.hourglass_top_rounded),
-        ReclamationStatut.acceptee => const StatusChip(label: 'Acceptée', fg: AppColors.palm, bg: AppColors.palmSoft, icon: Icons.check_circle_rounded),
-        ReclamationStatut.refusee => const StatusChip(label: 'Refusée', fg: AppColors.terracotta, bg: AppColors.terracottaSoft, icon: Icons.cancel_rounded),
-      };
+    ReclamationStatut.enAttente => const StatusChip(
+      label: 'En attente',
+      fg: AppColors.saffronDark,
+      bg: AppColors.saffronSoft,
+      icon: Icons.hourglass_top_rounded,
+    ),
+    ReclamationStatut.acceptee => const StatusChip(
+      label: 'Acceptée',
+      fg: AppColors.palm,
+      bg: AppColors.palmSoft,
+      icon: Icons.check_circle_rounded,
+    ),
+    ReclamationStatut.refusee => const StatusChip(
+      label: 'Refusée',
+      fg: AppColors.terracotta,
+      bg: AppColors.terracottaSoft,
+      icon: Icons.cancel_rounded,
+    ),
+  };
 
   final String label;
   final Color fg;
@@ -521,8 +561,14 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: dense ? 8 : 10, vertical: dense ? 4 : 6),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
+      padding: EdgeInsets.symmetric(
+        horizontal: dense ? 8 : 10,
+        vertical: dense ? 4 : 6,
+      ),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(99),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -530,7 +576,14 @@ class StatusChip extends StatelessWidget {
             Icon(icon, size: dense ? 13 : 15, color: fg),
             const SizedBox(width: 5),
           ],
-          Text(label, style: AppText.body(dense ? 11 : 12, weight: FontWeight.w700, color: fg)),
+          Text(
+            label,
+            style: AppText.body(
+              dense ? 11 : 12,
+              weight: FontWeight.w700,
+              color: fg,
+            ),
+          ),
         ],
       ),
     );
@@ -546,18 +599,38 @@ class StatusStyle {
 }
 
 StatusStyle presenceStyle(PresenceStatus s) => switch (s) {
-      PresenceStatus.present => const StatusStyle('Présent', AppColors.palm, AppColors.palmSoft, Icons.check_circle_rounded),
-      PresenceStatus.aVerifier => const StatusStyle('À vérifier', AppColors.saffronDark, AppColors.saffronSoft, Icons.help_rounded),
-      PresenceStatus.nonReconnu => const StatusStyle('Non reconnu', AppColors.slate, AppColors.slateSoft, Icons.person_off_rounded),
-      PresenceStatus.absent => const StatusStyle('Absent', AppColors.terracotta, AppColors.terracottaSoft, Icons.cancel_rounded),
-    };
+  PresenceStatus.present => const StatusStyle(
+    'Présent',
+    AppColors.palm,
+    AppColors.palmSoft,
+    Icons.check_circle_rounded,
+  ),
+  PresenceStatus.aVerifier => const StatusStyle(
+    'À vérifier',
+    AppColors.saffronDark,
+    AppColors.saffronSoft,
+    Icons.help_rounded,
+  ),
+  PresenceStatus.nonReconnu => const StatusStyle(
+    'Non reconnu',
+    AppColors.slate,
+    AppColors.slateSoft,
+    Icons.person_off_rounded,
+  ),
+  PresenceStatus.absent => const StatusStyle(
+    'Absent',
+    AppColors.terracotta,
+    AppColors.terracottaSoft,
+    Icons.cancel_rounded,
+  ),
+};
 
 IconData modeIcon(AppelMode m) => switch (m) {
-      AppelMode.manuel => Icons.checklist_rounded,
-      AppelMode.visage => Icons.face_rounded,
-      AppelMode.voix => Icons.graphic_eq_rounded,
-      AppelMode.combine => Icons.merge_type_rounded,
-    };
+  AppelMode.manuel => Icons.checklist_rounded,
+  AppelMode.visage => Icons.face_rounded,
+  AppelMode.voix => Icons.graphic_eq_rounded,
+  AppelMode.combine => Icons.merge_type_rounded,
+};
 
 class FilterPill extends StatelessWidget {
   const FilterPill({
@@ -605,7 +678,14 @@ class FilterPill extends StatelessWidget {
                   color: selected ? AppColors.saffron : AppColors.sand,
                   borderRadius: BorderRadius.circular(99),
                 ),
-                child: Text('$count', style: AppText.mono(11, color: AppColors.ink, weight: FontWeight.w700)),
+                child: Text(
+                  '$count',
+                  style: AppText.mono(
+                    11,
+                    color: AppColors.ink,
+                    weight: FontWeight.w700,
+                  ),
+                ),
               ),
             ],
           ],
@@ -752,7 +832,10 @@ class AttendanceRing extends StatelessWidget {
       child: child,
       builder: (context, v, inner) => CustomPaint(
         painter: _RingPainter(v, stroke, color, track ?? color.fade(0.2)),
-        child: SizedBox.square(dimension: size, child: Center(child: inner)),
+        child: SizedBox.square(
+          dimension: size,
+          child: Center(child: inner),
+        ),
       ),
     );
   }
@@ -829,7 +912,11 @@ class _SkeletonBoxState extends State<SkeletonBox>
       builder: (context, _) => Container(
         height: widget.height,
         decoration: BoxDecoration(
-          color: Color.lerp(AppColors.line.fade(0.55), AppColors.paper, _c.value),
+          color: Color.lerp(
+            AppColors.line.fade(0.55),
+            AppColors.paper,
+            _c.value,
+          ),
           borderRadius: BorderRadius.circular(widget.radius),
         ),
       ),
@@ -884,7 +971,8 @@ class AppTextField extends StatelessWidget {
   final int maxLines;
   final ValueChanged<String>? onChanged;
 
-  static OutlineInputBorder _border(Color c, [double w = 1.2]) => OutlineInputBorder(
+  static OutlineInputBorder _border(Color c, [double w = 1.2]) =>
+      OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide(color: c, width: w),
       );
@@ -894,7 +982,14 @@ class AppTextField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: AppText.body(13, weight: FontWeight.w700, color: AppColors.inkSoft)),
+        Text(
+          label,
+          style: AppText.body(
+            13,
+            weight: FontWeight.w700,
+            color: AppColors.inkSoft,
+          ),
+        ),
         const SizedBox(height: 8),
         TextField(
           controller: controller,
@@ -907,13 +1002,22 @@ class AppTextField extends StatelessWidget {
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: AppText.body(15, color: AppColors.inkMuted),
-            prefixIcon: icon == null ? null : Icon(icon, color: AppColors.inkMuted, size: 20),
+            prefixIcon: icon == null
+                ? null
+                : Icon(icon, color: AppColors.inkMuted, size: 20),
             suffixIcon: suffix,
             errorText: errorText,
-            errorStyle: AppText.body(12, color: AppColors.terracotta, weight: FontWeight.w600),
+            errorStyle: AppText.body(
+              12,
+              color: AppColors.terracotta,
+              weight: FontWeight.w600,
+            ),
             filled: true,
             fillColor: AppColors.paper,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
             border: _border(AppColors.line),
             enabledBorder: _border(AppColors.line),
             focusedBorder: _border(AppColors.majorelle, 1.6),
@@ -927,7 +1031,11 @@ class AppTextField extends StatelessWidget {
 }
 
 // ============================================================== Divers
-void showToast(BuildContext context, String message, {IconData icon = Icons.check_circle_rounded}) {
+void showToast(
+  BuildContext context,
+  String message, {
+  IconData icon = Icons.check_circle_rounded,
+}) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -955,7 +1063,12 @@ Future<T?> showAppSheet<T>(BuildContext context, WidgetBuilder builder) {
     builder: (ctx) => SafeArea(
       top: false,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(22, 12, 22, 20 + MediaQuery.of(ctx).viewInsets.bottom),
+        padding: EdgeInsets.fromLTRB(
+          22,
+          12,
+          22,
+          20 + MediaQuery.of(ctx).viewInsets.bottom,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -981,7 +1094,12 @@ Future<T?> showAppSheet<T>(BuildContext context, WidgetBuilder builder) {
 
 /// Ligne « libellé : valeur » pour les fiches de détail.
 class InfoRow extends StatelessWidget {
-  const InfoRow({super.key, required this.icon, required this.label, required this.value});
+  const InfoRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
   final IconData icon;
   final String label;

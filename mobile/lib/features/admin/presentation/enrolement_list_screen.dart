@@ -15,7 +15,8 @@ class EnrolementListScreen extends ConsumerStatefulWidget {
   const EnrolementListScreen({super.key});
 
   @override
-  ConsumerState<EnrolementListScreen> createState() => _EnrolementListScreenState();
+  ConsumerState<EnrolementListScreen> createState() =>
+      _EnrolementListScreenState();
 }
 
 class _EnrolementListScreenState extends ConsumerState<EnrolementListScreen> {
@@ -56,19 +57,30 @@ class _EnrolementListScreenState extends ConsumerState<EnrolementListScreen> {
                       size: 88,
                       stroke: 9,
                       track: Colors.white.fade(0.15),
-                      child: Text('$nb', style: AppText.display(26, color: Colors.white)),
+                      child: Text(
+                        '$nb',
+                        style: AppText.display(26, color: Colors.white),
+                      ),
                     ),
                     const SizedBox(width: 18),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('SIT2 – G1', style: AppText.eyebrow(color: AppColors.saffron)),
-                          const SizedBox(height: 6),
-                          Text('$nb / ${tous.length} étudiants enrôlés', style: AppText.display(20, color: Colors.white)),
+                          Text(
+                            'SIT2 – G1',
+                            style: AppText.eyebrow(color: AppColors.saffron),
+                          ),
                           const SizedBox(height: 6),
                           Text(
-                            nb == tous.length ? 'Groupe prêt pour l\'appel facial ✓' : '${tous.length - nb} empreinte(s) manquante(s)',
+                            '$nb / ${tous.length} étudiants enrôlés',
+                            style: AppText.display(20, color: Colors.white),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            nb == tous.length
+                                ? 'Groupe prêt pour l\'appel facial ✓'
+                                : '${tous.length - nb} empreinte(s) manquante(s)',
                             style: AppText.body(13, color: Colors.white70),
                           ),
                         ],
@@ -81,9 +93,24 @@ class _EnrolementListScreenState extends ConsumerState<EnrolementListScreen> {
             const SizedBox(height: 18),
             FilterBar(
               children: [
-                FilterPill(label: 'À enrôler', count: tous.length - nb, selected: _f == _F.aEnroler, onTap: () => setState(() => _f = _F.aEnroler)),
-                FilterPill(label: 'Enrôlés', count: nb, selected: _f == _F.enroles, onTap: () => setState(() => _f = _F.enroles)),
-                FilterPill(label: 'Tous', count: tous.length, selected: _f == _F.tous, onTap: () => setState(() => _f = _F.tous)),
+                FilterPill(
+                  label: 'À enrôler',
+                  count: tous.length - nb,
+                  selected: _f == _F.aEnroler,
+                  onTap: () => setState(() => _f = _F.aEnroler),
+                ),
+                FilterPill(
+                  label: 'Enrôlés',
+                  count: nb,
+                  selected: _f == _F.enroles,
+                  onTap: () => setState(() => _f = _F.enroles),
+                ),
+                FilterPill(
+                  label: 'Tous',
+                  count: tous.length,
+                  selected: _f == _F.tous,
+                  onTap: () => setState(() => _f = _F.tous),
+                ),
               ],
             ),
             const SizedBox(height: 14),
@@ -92,7 +119,11 @@ class _EnrolementListScreenState extends ConsumerState<EnrolementListScreen> {
               child: Column(
                 children: [
                   if (list.isEmpty)
-                    const EmptyState(icon: Icons.verified_rounded, title: 'Tout est à jour', message: 'Tous les étudiants du groupe sont enrôlés.')
+                    const EmptyState(
+                      icon: Icons.verified_rounded,
+                      title: 'Tout est à jour',
+                      message: 'Tous les étudiants du groupe sont enrôlés.',
+                    )
                   else
                     for (final e in list)
                       Padding(
@@ -100,32 +131,70 @@ class _EnrolementListScreenState extends ConsumerState<EnrolementListScreen> {
                         child: Panel(
                           padding: const EdgeInsets.all(12),
                           radius: 18,
-                          onTap: enroles.contains(e.id) ? null : () => context.push('/admin/enrolement/${e.id}'),
+                          onTap: enroles.contains(e.id)
+                              ? null
+                              : () => context.push('/admin/enrolement/${e.id}'),
                           child: Row(
                             children: [
-                              InitialsAvatar(initiales: e.initiales, index: e.avatarIndex, size: 42),
+                              InitialsAvatar(
+                                initiales: e.initiales,
+                                index: e.avatarIndex,
+                                size: 42,
+                              ),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(e.nomComplet, style: AppText.body(15, weight: FontWeight.w700)),
-                                    Text(e.matricule, style: AppText.mono(11.5)),
+                                    Text(
+                                      e.nomComplet,
+                                      style: AppText.body(
+                                        15,
+                                        weight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    Text(
+                                      e.matricule,
+                                      style: AppText.mono(11.5),
+                                    ),
                                   ],
                                 ),
                               ),
                               if (enroles.contains(e.id))
-                                const StatusChip(label: 'Enrôlé', fg: AppColors.palm, bg: AppColors.palmSoft, icon: Icons.check_circle_rounded, dense: true)
+                                const StatusChip(
+                                  label: 'Enrôlé',
+                                  fg: AppColors.palm,
+                                  bg: AppColors.palmSoft,
+                                  icon: Icons.check_circle_rounded,
+                                  dense: true,
+                                )
                               else
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                  decoration: BoxDecoration(color: AppColors.majorelle, borderRadius: BorderRadius.circular(12)),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.majorelle,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.face_retouching_natural_rounded, size: 16, color: Colors.white),
+                                      const Icon(
+                                        Icons.face_retouching_natural_rounded,
+                                        size: 16,
+                                        color: Colors.white,
+                                      ),
                                       const SizedBox(width: 6),
-                                      Text('Enrôler', style: AppText.body(13, weight: FontWeight.w800, color: Colors.white)),
+                                      Text(
+                                        'Enrôler',
+                                        style: AppText.body(
+                                          13,
+                                          weight: FontWeight.w800,
+                                          color: Colors.white,
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),

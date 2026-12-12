@@ -17,17 +17,26 @@ class ConfirmationScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final st = ref.watch(appelControllerProvider);
-    final duree = st.debut == null ? null : DateTime.now().difference(st.debut!);
+    final duree = st.debut == null
+        ? null
+        : DateTime.now().difference(st.debut!);
     final dureeTxt = duree == null
         ? '—'
-        : (duree.inMinutes == 0 ? '${duree.inSeconds} s' : '${duree.inMinutes} min ${duree.inSeconds % 60} s');
+        : (duree.inMinutes == 0
+              ? '${duree.inSeconds} s'
+              : '${duree.inMinutes} min ${duree.inSeconds % 60} s');
     final viaIa = st.mode == AppelMode.visage;
 
     return Scaffold(
       body: Stack(
         children: [
           Positioned.fill(
-            child: CustomPaint(painter: ZelligePainter(color: AppColors.palm.fade(0.06), cell: 60)),
+            child: CustomPaint(
+              painter: ZelligePainter(
+                color: AppColors.palm.fade(0.06),
+                cell: 60,
+              ),
+            ),
           ),
           SafeArea(
             child: ListView(
@@ -38,35 +47,74 @@ class ConfirmationScreen extends ConsumerWidget {
                     tween: Tween<double>(begin: 0, end: 1),
                     duration: const Duration(milliseconds: 900),
                     curve: Curves.elasticOut,
-                    builder: (context, v, child) => Transform.scale(scale: v, child: child),
+                    builder: (context, v, child) =>
+                        Transform.scale(scale: v, child: child),
                     child: Container(
                       width: 116,
                       height: 116,
                       decoration: BoxDecoration(
                         color: AppColors.palm,
                         shape: BoxShape.circle,
-                        boxShadow: [BoxShadow(color: AppColors.palm.fade(0.35), blurRadius: 30, offset: const Offset(0, 14))],
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.palm.fade(0.35),
+                            blurRadius: 30,
+                            offset: const Offset(0, 14),
+                          ),
+                        ],
                       ),
-                      child: const Icon(Icons.check_rounded, color: Colors.white, size: 64),
+                      child: const Icon(
+                        Icons.check_rounded,
+                        color: Colors.white,
+                        size: 64,
+                      ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 26),
-                Text('Appel validé', textAlign: TextAlign.center, style: AppText.display(34)),
+                Text(
+                  'Appel validé',
+                  textAlign: TextAlign.center,
+                  style: AppText.display(34),
+                ),
                 const SizedBox(height: 8),
                 Text(
-                  st.seance == null ? '' : '${st.seance!.module} · ${st.seance!.groupe}',
+                  st.seance == null
+                      ? ''
+                      : '${st.seance!.module} · ${st.seance!.groupe}',
                   textAlign: TextAlign.center,
                   style: AppText.body(15, color: AppColors.inkSoft),
                 ),
                 const SizedBox(height: 26),
                 Row(
                   children: [
-                    Expanded(child: StatTile(value: '${st.presents}', label: 'Présents', icon: Icons.check_rounded, accent: AppColors.palm, accentSoft: AppColors.palmSoft)),
+                    Expanded(
+                      child: StatTile(
+                        value: '${st.presents}',
+                        label: 'Présents',
+                        icon: Icons.check_rounded,
+                        accent: AppColors.palm,
+                        accentSoft: AppColors.palmSoft,
+                      ),
+                    ),
                     const SizedBox(width: 10),
-                    Expanded(child: StatTile(value: '${st.absents}', label: 'Absents', icon: Icons.close_rounded, accent: AppColors.terracotta, accentSoft: AppColors.terracottaSoft)),
+                    Expanded(
+                      child: StatTile(
+                        value: '${st.absents}',
+                        label: 'Absents',
+                        icon: Icons.close_rounded,
+                        accent: AppColors.terracotta,
+                        accentSoft: AppColors.terracottaSoft,
+                      ),
+                    ),
                     const SizedBox(width: 10),
-                    Expanded(child: StatTile(value: dureeTxt, label: 'Durée de l\'appel', icon: Icons.timer_outlined)),
+                    Expanded(
+                      child: StatTile(
+                        value: dureeTxt,
+                        label: 'Durée de l\'appel',
+                        icon: Icons.timer_outlined,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 18),
@@ -74,8 +122,13 @@ class ConfirmationScreen extends ConsumerWidget {
                   child: Column(
                     children: [
                       const _Check('Présences et absences enregistrées'),
-                      if (viaIa) const _Check('Photos temporaires supprimées du serveur'),
-                      _Check('${st.absents} étudiant${st.absents > 1 ? 's' : ''} notifié${st.absents > 1 ? 's' : ''} (push FCM)'),
+                      if (viaIa)
+                        const _Check(
+                          'Photos temporaires supprimées du serveur',
+                        ),
+                      _Check(
+                        '${st.absents} étudiant${st.absents > 1 ? 's' : ''} notifié${st.absents > 1 ? 's' : ''} (push FCM)',
+                      ),
                       const _Check('Action journalisée', last: true),
                     ],
                   ),
@@ -116,11 +169,20 @@ class _Check extends StatelessWidget {
           Container(
             width: 24,
             height: 24,
-            decoration: BoxDecoration(color: AppColors.palmSoft, borderRadius: BorderRadius.circular(8)),
-            child: const Icon(Icons.check_rounded, size: 16, color: AppColors.palm),
+            decoration: BoxDecoration(
+              color: AppColors.palmSoft,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Icon(
+              Icons.check_rounded,
+              size: 16,
+              color: AppColors.palm,
+            ),
           ),
           const SizedBox(width: 12),
-          Expanded(child: Text(text, style: AppText.body(14, weight: FontWeight.w600))),
+          Expanded(
+            child: Text(text, style: AppText.body(14, weight: FontWeight.w600)),
+          ),
         ],
       ),
     );

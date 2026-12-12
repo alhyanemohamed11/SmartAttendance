@@ -29,13 +29,16 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
     final st = ref.read(appelControllerProvider);
     final ok = await showAppSheet<bool>(
       context,
-      (ctx) => ConfirmValidationSheet(presents: st.presents, absents: st.absents),
+      (ctx) =>
+          ConfirmValidationSheet(presents: st.presents, absents: st.absents),
     );
     if (ok != true || !mounted) return;
     final s = st.seance;
     ref.read(appelControllerProvider.notifier).finaliser();
     if (s != null) {
-      ref.read(validationsProvider.notifier).valider(s.id, st.presents, AppelMode.visage);
+      ref
+          .read(validationsProvider.notifier)
+          .valider(s.id, st.presents, AppelMode.visage);
     }
     context.go('/prof/appel/${widget.seanceId}/confirmation');
   }
@@ -72,7 +75,9 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
           children: [
             AppTopBar(
               title: 'Résultats',
-              subtitle: st.seance == null ? null : '${st.seance!.module} · ${st.seance!.groupe}',
+              subtitle: st.seance == null
+                  ? null
+                  : '${st.seance!.module} · ${st.seance!.groupe}',
             ),
             Expanded(
               child: ListView(
@@ -86,7 +91,11 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                           label: 'Présents\nproposés',
                           status: PresenceStatus.present,
                           selected: _filtre == PresenceStatus.present,
-                          onTap: () => setState(() => _filtre = _filtre == PresenceStatus.present ? null : PresenceStatus.present),
+                          onTap: () => setState(
+                            () => _filtre = _filtre == PresenceStatus.present
+                                ? null
+                                : PresenceStatus.present,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -96,7 +105,11 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                           label: 'À\nvérifier',
                           status: PresenceStatus.aVerifier,
                           selected: _filtre == PresenceStatus.aVerifier,
-                          onTap: () => setState(() => _filtre = _filtre == PresenceStatus.aVerifier ? null : PresenceStatus.aVerifier),
+                          onTap: () => setState(
+                            () => _filtre = _filtre == PresenceStatus.aVerifier
+                                ? null
+                                : PresenceStatus.aVerifier,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -106,18 +119,32 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                           label: 'Non\nreconnus',
                           status: PresenceStatus.nonReconnu,
                           selected: _filtre == PresenceStatus.nonReconnu,
-                          onTap: () => setState(() => _filtre = _filtre == PresenceStatus.nonReconnu ? null : PresenceStatus.nonReconnu),
+                          onTap: () => setState(
+                            () => _filtre = _filtre == PresenceStatus.nonReconnu
+                                ? null
+                                : PresenceStatus.nonReconnu,
+                          ),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 14),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.circular(18)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.ink,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
                     child: Row(
                       children: [
-                        const Icon(Icons.tune_rounded, color: AppColors.saffron, size: 18),
+                        const Icon(
+                          Icons.tune_rounded,
+                          color: AppColors.saffron,
+                          size: 18,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
@@ -130,7 +157,11 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                   ),
                   const SizedBox(height: 16),
                   if (visibles.isEmpty)
-                    const EmptyState(icon: Icons.search_off_rounded, title: 'Rien ici', message: 'Aucun étudiant dans cette catégorie.')
+                    const EmptyState(
+                      icon: Icons.search_off_rounded,
+                      title: 'Rien ici',
+                      message: 'Aucun étudiant dans cette catégorie.',
+                    )
                   else
                     for (final m in visibles)
                       Padding(
@@ -156,12 +187,14 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
             ? PrimaryButton(
                 label: 'Résolvez $aVerifier cas à vérifier',
                 icon: Icons.help_outline_rounded,
-                onPressed: () => setState(() => _filtre = PresenceStatus.aVerifier),
+                onPressed: () =>
+                    setState(() => _filtre = PresenceStatus.aVerifier),
                 color: AppColors.saffron,
                 foreground: AppColors.ink,
               )
             : PrimaryButton(
-                label: 'Valider · ${st.presents} présents / ${st.absents} absents',
+                label:
+                    'Valider · ${st.presents} présents / ${st.absents} absents',
                 icon: Icons.check_rounded,
                 onPressed: _valider,
               ),
@@ -200,15 +233,33 @@ class _SummaryCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(style.icon, color: selected ? Colors.white : style.fg, size: 20),
+            Icon(
+              style.icon,
+              color: selected ? Colors.white : style.fg,
+              size: 20,
+            ),
             const SizedBox(height: 10),
             TweenAnimationBuilder<int>(
               tween: IntTween(begin: 0, end: count),
               duration: const Duration(milliseconds: 700),
-              builder: (context, v, _) => Text('$v', style: AppText.display(30, color: selected ? Colors.white : AppColors.ink)),
+              builder: (context, v, _) => Text(
+                '$v',
+                style: AppText.display(
+                  30,
+                  color: selected ? Colors.white : AppColors.ink,
+                ),
+              ),
             ),
             const SizedBox(height: 2),
-            Text(label, style: AppText.body(11.5, weight: FontWeight.w700, color: selected ? Colors.white : style.fg, height: 1.2)),
+            Text(
+              label,
+              style: AppText.body(
+                11.5,
+                weight: FontWeight.w700,
+                color: selected ? Colors.white : style.fg,
+                height: 1.2,
+              ),
+            ),
           ],
         ),
       ),
@@ -237,7 +288,9 @@ class _MatchCard extends StatelessWidget {
 
     return Panel(
       padding: const EdgeInsets.all(14),
-      borderColor: statut == PresenceStatus.aVerifier ? AppColors.saffron : AppColors.line,
+      borderColor: statut == PresenceStatus.aVerifier
+          ? AppColors.saffron
+          : AppColors.line,
       child: Column(
         children: [
           Row(
@@ -248,21 +301,44 @@ class _MatchCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(e.nomComplet, style: AppText.body(15, weight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(
+                      e.nomComplet,
+                      style: AppText.body(15, weight: FontWeight.w700),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     const SizedBox(height: 3),
                     if (match.distance != null && conf != null) ...[
                       Row(
                         children: [
-                          Expanded(child: SlimProgress(value: conf / 100, color: style.fg, height: 5)),
+                          Expanded(
+                            child: SlimProgress(
+                              value: conf / 100,
+                              color: style.fg,
+                              height: 5,
+                            ),
+                          ),
                           const SizedBox(width: 8),
-                          Text('$conf%', style: AppText.mono(11.5, color: AppColors.ink, weight: FontWeight.w700)),
+                          Text(
+                            '$conf%',
+                            style: AppText.mono(
+                              11.5,
+                              color: AppColors.ink,
+                              weight: FontWeight.w700,
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 3),
-                      Text('d = ${match.distance!.toStringAsFixed(2)} · ${e.matricule}', style: AppText.mono(10.5, color: AppColors.inkMuted)),
+                      Text(
+                        'd = ${match.distance!.toStringAsFixed(2)} · ${e.matricule}',
+                        style: AppText.mono(10.5, color: AppColors.inkMuted),
+                      ),
                     ] else
                       Text(
-                        enrole ? 'Aucun visage correspondant' : 'Non enrôlé · aucune empreinte',
+                        enrole
+                            ? 'Aucun visage correspondant'
+                            : 'Non enrôlé · aucune empreinte',
                         style: AppText.body(12, color: AppColors.inkSoft),
                       ),
                   ],
@@ -296,7 +372,8 @@ class _MatchCard extends StatelessWidget {
                 ),
               ],
             ),
-          ] else if (statut == PresenceStatus.nonReconnu || statut == PresenceStatus.absent) ...[
+          ] else if (statut == PresenceStatus.nonReconnu ||
+              statut == PresenceStatus.absent) ...[
             const SizedBox(height: 10),
             Align(
               alignment: Alignment.centerRight,
@@ -341,12 +418,14 @@ class _FaceThumb extends StatelessWidget {
           Positioned.fill(
             child: Padding(
               padding: const EdgeInsets.all(4),
-              child: InitialsAvatar(initiales: etudiant.initiales, index: etudiant.avatarIndex, size: 44),
+              child: InitialsAvatar(
+                initiales: etudiant.initiales,
+                index: etudiant.avatarIndex,
+                size: 44,
+              ),
             ),
           ),
-          Positioned.fill(
-            child: CustomPaint(painter: _BracketPainter(color)),
-          ),
+          Positioned.fill(child: CustomPaint(painter: _BracketPainter(color))),
         ],
       ),
     );
@@ -378,7 +457,8 @@ class _BracketPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _BracketPainter oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(covariant _BracketPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 class _MiniButton extends StatelessWidget {
@@ -416,7 +496,11 @@ class _MiniButton extends StatelessWidget {
                 child: Text(
                   label,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.body(13, weight: FontWeight.w800, color: filled ? Colors.white : color),
+                  style: AppText.body(
+                    13,
+                    weight: FontWeight.w800,
+                    color: filled ? Colors.white : color,
+                  ),
                 ),
               ),
             ],

@@ -24,10 +24,10 @@ class ApiAuthRepository implements AuthRepository {
     required ApiClient api,
     required SecureStore store,
     required TokenProvider tokenProvider,
-  })  : _firebase = firebase,
-        _api = api,
-        _store = store,
-        _tokenProvider = tokenProvider;
+  }) : _firebase = firebase,
+       _api = api,
+       _store = store,
+       _tokenProvider = tokenProvider;
 
   final FirebaseAuthService _firebase;
   final ApiClient _api;

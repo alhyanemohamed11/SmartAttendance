@@ -18,7 +18,8 @@ class SplashScreen extends ConsumerStatefulWidget {
   ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerProviderStateMixin {
+class _SplashScreenState extends ConsumerState<SplashScreen>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1700),
@@ -30,9 +31,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
     // Le splash reste visible au moins 2,4 s (animation), puis la garde du
     // routeur prend le relais.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(authControllerProvider).restore(
-            minDuration: const Duration(milliseconds: 2400),
-          );
+      ref
+          .read(authControllerProvider)
+          .restore(minDuration: const Duration(milliseconds: 2400));
     });
   }
 
@@ -42,8 +43,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
     super.dispose();
   }
 
-  Animation<double> _interval(double a, double b, [Curve curve = Curves.easeOut]) =>
-      CurvedAnimation(parent: _c, curve: Interval(a, b, curve: curve));
+  Animation<double> _interval(
+    double a,
+    double b, [
+    Curve curve = Curves.easeOut,
+  ]) => CurvedAnimation(
+    parent: _c,
+    curve: Interval(a, b, curve: curve),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +62,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
             child: FadeTransition(
               opacity: _interval(0.2, 1),
               child: CustomPaint(
-                painter: ZelligePainter(color: AppColors.majorelle.fade(0.07), cell: 58),
+                painter: ZelligePainter(
+                  color: AppColors.majorelle.fade(0.07),
+                  cell: 58,
+                ),
               ),
             ),
           ),
@@ -66,7 +76,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
                 ScaleTransition(
                   scale: _interval(0, 0.55, Curves.easeOutBack),
                   child: RotationTransition(
-                    turns: Tween<double>(begin: -0.125, end: 0).animate(_interval(0, 0.6, Curves.easeOutCubic)),
+                    turns: Tween<double>(
+                      begin: -0.125,
+                      end: 0,
+                    ).animate(_interval(0, 0.6, Curves.easeOutCubic)),
                     child: const LogoMark(size: 104),
                   ),
                 ),
@@ -74,8 +87,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
                 FadeTransition(
                   opacity: _interval(0.35, 0.75),
                   child: SlideTransition(
-                    position: Tween<Offset>(begin: const Offset(0, 0.4), end: Offset.zero)
-                        .animate(_interval(0.35, 0.8, Curves.easeOutCubic)),
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.4),
+                      end: Offset.zero,
+                    ).animate(_interval(0.35, 0.8, Curves.easeOutCubic)),
                     child: Text('SmartAttendance', style: AppText.display(36)),
                   ),
                 ),

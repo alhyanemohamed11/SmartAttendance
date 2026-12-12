@@ -15,11 +15,11 @@ class EnrolementGroupe {
   });
 
   factory EnrolementGroupe.fromJson(Map<String, dynamic> j) => EnrolementGroupe(
-        groupeId: jsonStr(j['groupe_id']),
-        groupe: jsonStr(j['groupe']),
-        enroles: jsonInt(j['enroles']),
-        total: jsonInt(j['total']),
-      );
+    groupeId: jsonStr(j['groupe_id']),
+    groupe: jsonStr(j['groupe']),
+    enroles: jsonInt(j['enroles']),
+    total: jsonInt(j['total']),
+  );
 
   final String groupeId;
   final String groupe;
@@ -42,19 +42,19 @@ class DashboardStats {
 
   /// `DashboardOut` : `GET /api/admin/dashboard`.
   factory DashboardStats.fromJson(Map<String, dynamic> j) => DashboardStats(
-        tauxGlobal: jsonDouble(j['taux_global']),
-        tauxSemaine: [
-          for (final e in (j['taux_semaine'] as List? ?? const <Object?>[]))
-            jsonDouble(e),
-        ],
-        etudiants: jsonInt(j['etudiants']),
-        professeurs: jsonInt(j['professeurs']),
-        seancesSemaine: jsonInt(j['seances_semaine']),
-        reclamationsEnAttente: jsonInt(j['reclamations_en_attente']),
-        groupes: jsonList(j['groupes'], GroupeStat.fromJson),
-        enrolement: jsonList(j['enrolement'], EnrolementGroupe.fromJson),
-        journal: jsonList(j['journal'], JournalEntry.fromJson),
-      );
+    tauxGlobal: jsonDouble(j['taux_global']),
+    tauxSemaine: [
+      for (final e in (j['taux_semaine'] as List? ?? const <Object?>[]))
+        jsonDouble(e),
+    ],
+    etudiants: jsonInt(j['etudiants']),
+    professeurs: jsonInt(j['professeurs']),
+    seancesSemaine: jsonInt(j['seances_semaine']),
+    reclamationsEnAttente: jsonInt(j['reclamations_en_attente']),
+    groupes: jsonList(j['groupes'], GroupeStat.fromJson),
+    enrolement: jsonList(j['enrolement'], EnrolementGroupe.fromJson),
+    journal: jsonList(j['journal'], JournalEntry.fromJson),
+  );
 
   final double tauxGlobal;
   final List<double> tauxSemaine;
@@ -142,7 +142,9 @@ class FakeAdminRepository implements AdminRepository {
   @override
   Future<DashboardStats> dashboard() async {
     await Future<void>.delayed(
-      latence == Duration.zero ? Duration.zero : const Duration(milliseconds: 700),
+      latence == Duration.zero
+          ? Duration.zero
+          : const Duration(milliseconds: 700),
     );
     final enroles = MockData.etudiantsEnroles();
     final total = MockData.etudiants.length;
@@ -199,7 +201,9 @@ class FakeAdminRepository implements AdminRepository {
     final q = recherche?.trim().toLowerCase() ?? '';
     return [
       for (final e in MockData.etudiants)
-        if ((groupeId == null || e.groupeId.isEmpty || e.groupeId == groupeId) &&
+        if ((groupeId == null ||
+                e.groupeId.isEmpty ||
+                e.groupeId == groupeId) &&
             (enrole == null || enroles.contains(e.id) == enrole) &&
             (q.isEmpty ||
                 e.nomComplet.toLowerCase().contains(q) ||
@@ -209,7 +213,9 @@ class FakeAdminRepository implements AdminRepository {
   }
 
   @override
-  Future<List<Reclamation>> listeReclamations({ReclamationStatut? statut}) async {
+  Future<List<Reclamation>> listeReclamations({
+    ReclamationStatut? statut,
+  }) async {
     await _attendre();
     return [
       for (final r in _reclamations)

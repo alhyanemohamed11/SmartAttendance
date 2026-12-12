@@ -111,7 +111,10 @@ class _NavButton extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: AppColors.terracotta,
                         shape: BoxShape.circle,
-                        border: Border.all(color: selected ? AppColors.saffron : AppColors.ink, width: 1.5),
+                        border: Border.all(
+                          color: selected ? AppColors.saffron : AppColors.ink,
+                          width: 1.5,
+                        ),
                       ),
                     ),
                   ),
@@ -128,7 +131,11 @@ class _NavButton extends StatelessWidget {
                         child: Text(
                           item.label,
                           maxLines: 1,
-                          style: AppText.body(10.5, weight: FontWeight.w800, color: AppColors.ink),
+                          style: AppText.body(
+                            10.5,
+                            weight: FontWeight.w800,
+                            color: AppColors.ink,
+                          ),
                         ),
                       ),
                     )

@@ -67,7 +67,8 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
       _submitted = true;
       _error = null;
     });
-    final invalide = validerObligatoire(_prenom.text) != null ||
+    final invalide =
+        validerObligatoire(_prenom.text) != null ||
         validerObligatoire(_nom.text) != null ||
         validerEmail(_email.text) != null ||
         validerMotDePasseInitial(_motDePasse.text) != null ||
@@ -78,15 +79,21 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
 
     setState(() => _loading = true);
     try {
-      final resultat = await ref.read(gestionRepositoryProvider).creerUtilisateur(
+      final resultat = await ref
+          .read(gestionRepositoryProvider)
+          .creerUtilisateur(
             UtilisateurCreate(
               email: _email.text,
               prenom: _prenom.text,
               nom: _nom.text,
               role: _role,
-              motDePasseInitial: _motDePasse.text.isEmpty ? null : _motDePasse.text,
+              motDePasseInitial: _motDePasse.text.isEmpty
+                  ? null
+                  : _motDePasse.text,
               departement: _etudiant ? null : _departement,
-              matricule: _etudiant ? _matricule.text.trim().toUpperCase() : null,
+              matricule: _etudiant
+                  ? _matricule.text.trim().toUpperCase()
+                  : null,
               groupeId: _etudiant ? _groupeId : null,
               actif: _actif,
             ),
@@ -101,7 +108,8 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     } on GestionException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Une erreur est survenue. Réessayez.');
+      if (mounted)
+        setState(() => _error = 'Une erreur est survenue. Réessayez.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -131,7 +139,11 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
             child: SelectableText(
               motDePasse,
               textAlign: TextAlign.center,
-              style: AppText.mono(18, color: AppColors.ink, weight: FontWeight.w700),
+              style: AppText.mono(
+                18,
+                color: AppColors.ink,
+                weight: FontWeight.w700,
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -144,7 +156,10 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
             },
           ),
           const SizedBox(height: 10),
-          PrimaryButton(label: 'Terminé', onPressed: () => Navigator.of(ctx).pop()),
+          PrimaryButton(
+            label: 'Terminé',
+            onPressed: () => Navigator.of(ctx).pop(),
+          ),
         ],
       ),
     );
@@ -169,7 +184,11 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
           spacing: 8,
           children: [
             for (final r in Role.values)
-              FilterPill(label: r.label, selected: _role == r, onTap: () => setState(() => _role = r)),
+              FilterPill(
+                label: r.label,
+                selected: _role == r,
+                onTap: () => setState(() => _role = r),
+              ),
           ],
         ),
         const SizedBox(height: 20),
@@ -243,7 +262,9 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                     labelOf: (g) => g.libelle,
                     selectedId: _groupeId,
                     onSelected: (g) => setState(() => _groupeId = g.id),
-                    errorText: _submitted && _groupeId == null ? 'Choisissez un groupe.' : null,
+                    errorText: _submitted && _groupeId == null
+                        ? 'Choisissez un groupe.'
+                        : null,
                   ),
           ),
         ] else ...[
@@ -254,7 +275,9 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
             labelOf: (d) => d,
             selectedId: _departement,
             onSelected: (d) => setState(() => _departement = d),
-            errorText: _submitted && _departement == null ? 'Choisissez un service.' : null,
+            errorText: _submitted && _departement == null
+                ? 'Choisissez un service.'
+                : null,
           ),
         ],
         const SizedBox(height: 20),
@@ -264,7 +287,9 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
           hint: '8 caractères minimum, sinon généré',
           icon: Icons.lock_outline_rounded,
           obscure: true,
-          errorText: _submitted ? validerMotDePasseInitial(_motDePasse.text) : null,
+          errorText: _submitted
+              ? validerMotDePasseInitial(_motDePasse.text)
+              : null,
           onChanged: _maj,
         ),
         const SizedBox(height: 20),
@@ -276,12 +301,22 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Compte actif', style: AppText.body(15, weight: FontWeight.w700)),
-                    Text('Peut se connecter immédiatement', style: AppText.body(12.5, color: AppColors.inkSoft)),
+                    Text(
+                      'Compte actif',
+                      style: AppText.body(15, weight: FontWeight.w700),
+                    ),
+                    Text(
+                      'Peut se connecter immédiatement',
+                      style: AppText.body(12.5, color: AppColors.inkSoft),
+                    ),
                   ],
                 ),
               ),
-              Switch(value: _actif, activeTrackColor: AppColors.majorelle, onChanged: (v) => setState(() => _actif = v)),
+              Switch(
+                value: _actif,
+                activeTrackColor: AppColors.majorelle,
+                onChanged: (v) => setState(() => _actif = v),
+              ),
             ],
           ),
         ),

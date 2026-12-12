@@ -99,3 +99,34 @@ flutter test
 ```
 
 Pour un code bien formaté avant de pousser sur Git : `dart format lib test`
+
+---
+
+## 6. Repositories API et mode `USE_MOCK` (étape F5)
+
+Chaque espace a un **contrat** (`ProfRepository`, `EtudiantRepository`, `AdminRepository`,
+`GestionRepository`, `AuthRepository`) avec deux implémentations :
+
+| Mode | Implémentation | Données |
+|---|---|---|
+| `USE_MOCK=true` (défaut) | `Fake…Repository` | en mémoire, mêmes règles et mêmes codes d'erreur que le serveur |
+| `USE_MOCK=false` | `Api…Repository` | FastAPI (`CONTRAT_API.md`) via `ApiClient` (jeton Bearer Firebase) |
+
+Le choix se fait dans un seul provider par espace (`profRepositoryProvider`, etc.) :
+les écrans ne savent pas quelle implémentation répond. Toute erreur serveur `{code, message}`
+est levée sous forme d'`ApiException`.
+
+Providers asynchrones prêts à être consommés par les écrans (F6 à F8) :
+`seancesParDateProvider`, `seanceProvider`, `appelProvider` (professeur) ·
+`accueilEtudiantProvider`, `mesAbsencesProvider`, `mesReclamationsProvider`,
+`mesNotificationsProvider` (étudiant) · `comptesProvider`, `etudiantsProvider`,
+`reclamationsListeProvider`, `journalProvider`, `parametresProvider` (admin).
+
+> Les anciennes méthodes synchrones de la maquette (`absences()`, `seancesPour()`…) restent
+> pour que les écrans actuels fonctionnent en mode fictif ; elles sont refusées par les
+> repositories API et disparaîtront quand F6, F7 et F8 auront branché les écrans.
+
+```bash
+flutter run --dart-define=USE_MOCK=false --dart-define=API_BASE_URL=http://10.0.2.2:8000
+flutter test
+```

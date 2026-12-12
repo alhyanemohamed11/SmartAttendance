@@ -74,7 +74,9 @@ class FakeProfRepository implements ProfRepository {
   @override
   Future<List<Seance>> seancesDuJour() async {
     await _attendre(
-      latence == Duration.zero ? Duration.zero : const Duration(milliseconds: 650),
+      latence == Duration.zero
+          ? Duration.zero
+          : const Duration(milliseconds: 650),
     );
     return [for (final s in MockData.seancesDuJour()) _appliquer(s)];
   }
@@ -88,12 +90,11 @@ class FakeProfRepository implements ProfRepository {
   @override
   Future<List<Seance>> historique() async {
     await _attendre(
-      latence == Duration.zero ? Duration.zero : const Duration(milliseconds: 500),
+      latence == Duration.zero
+          ? Duration.zero
+          : const Duration(milliseconds: 500),
     );
-    return [
-      ...MockData.historique(),
-      ..._validees.values,
-    ];
+    return [...MockData.historique(), ..._validees.values];
   }
 
   @override
@@ -137,8 +138,7 @@ class FakeProfRepository implements ProfRepository {
     if (!requete.estDefinitif) {
       throw const ApiException(
         code: 'statut_non_final',
-        message:
-            'Tranchez les étudiants « à vérifier » et « non reconnus » avant de valider.',
+        message: 'Tranchez les étudiants « à vérifier » et « non reconnus » avant de valider.',
         statusCode: 422,
       );
     }
@@ -155,8 +155,9 @@ class FakeProfRepository implements ProfRepository {
         statusCode: 422,
       );
     }
-    final presents =
-        requete.statuts.where((s) => s.statut == PresenceStatus.present).length;
+    final presents = requete.statuts
+        .where((s) => s.statut == PresenceStatus.present)
+        .length;
     final absents = requete.statuts.length - presents;
     final validee = seance.copyWith(
       validee: true,
@@ -202,22 +203,23 @@ class FakeProfRepository implements ProfRepository {
       ApiException(code: 'introuvable', message: message, statusCode: 404);
 
   ApiException _dejaValidee() => const ApiException(
-        code: 'seance_deja_validee',
-        message: 'L\u2019appel de cette séance est déjà validé.',
-        statusCode: 409,
-      );
+    code: 'seance_deja_validee',
+    message: 'L\u2019appel de cette séance est déjà validé.',
+    statusCode: 409,
+  );
 
   ApiException _horsGroupe() => const ApiException(
-        code: 'etudiant_hors_groupe',
-        message: 'Un étudiant ne fait pas partie du groupe de la séance.',
-        statusCode: 422,
-      );
+    code: 'etudiant_hors_groupe',
+    message: 'Un étudiant ne fait pas partie du groupe de la séance.',
+    statusCode: 422,
+  );
 
   // ------------------------------------------------------------- Maquette
 
   @override
-  List<Seance> seancesPour(DateTime jour) =>
-      [for (final s in MockData.seancesPour(jour)) _appliquer(s)];
+  List<Seance> seancesPour(DateTime jour) => [
+    for (final s in MockData.seancesPour(jour)) _appliquer(s),
+  ];
 
   @override
   Seance? seance(String id) {

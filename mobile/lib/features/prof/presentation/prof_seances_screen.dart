@@ -36,7 +36,9 @@ class _ProfSeancesScreenState extends ConsumerState<ProfSeancesScreen> {
   Widget build(BuildContext context) {
     final repo = ref.watch(profRepositoryProvider);
     final validations = ref.watch(validationsProvider);
-    final seances = [for (final s in repo.seancesPour(_jour)) avecValidation(s, validations)];
+    final seances = [
+      for (final s in repo.seancesPour(_jour)) avecValidation(s, validations),
+    ];
     final now = DateTime.now();
 
     return Scaffold(
@@ -47,7 +49,10 @@ class _ProfSeancesScreenState extends ConsumerState<ProfSeancesScreen> {
           children: [
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 20),
-              child: PageTitle(eyebrow: 'Emploi du temps', title: 'Mes séances'),
+              child: PageTitle(
+                eyebrow: 'Emploi du temps',
+                title: 'Mes séances',
+              ),
             ),
             const SizedBox(height: 20),
             SizedBox(
@@ -72,21 +77,42 @@ class _ProfSeancesScreenState extends ConsumerState<ProfSeancesScreen> {
                       decoration: BoxDecoration(
                         color: selected ? AppColors.majorelle : AppColors.paper,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: selected ? AppColors.majorelle : AppColors.line),
+                        border: Border.all(
+                          color: selected
+                              ? AppColors.majorelle
+                              : AppColors.line,
+                        ),
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(jourCourt(d), style: AppText.body(12, weight: FontWeight.w700, color: selected ? Colors.white70 : AppColors.inkMuted)),
+                          Text(
+                            jourCourt(d),
+                            style: AppText.body(
+                              12,
+                              weight: FontWeight.w700,
+                              color: selected
+                                  ? Colors.white70
+                                  : AppColors.inkMuted,
+                            ),
+                          ),
                           const SizedBox(height: 4),
-                          Text('${d.day}', style: AppText.display(22, color: selected ? Colors.white : AppColors.ink)),
+                          Text(
+                            '${d.day}',
+                            style: AppText.display(
+                              22,
+                              color: selected ? Colors.white : AppColors.ink,
+                            ),
+                          ),
                           const SizedBox(height: 4),
                           Container(
                             width: 5,
                             height: 5,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: isToday ? AppColors.saffron : Colors.transparent,
+                              color: isToday
+                                  ? AppColors.saffron
+                                  : Colors.transparent,
                             ),
                           ),
                         ],
@@ -102,8 +128,11 @@ class _ProfSeancesScreenState extends ConsumerState<ProfSeancesScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SectionTitle(
-                    MockData.memeJour(_jour, now) ? 'Aujourd\'hui' : jourLong(_jour),
-                    action: '${seances.length} séance${seances.length > 1 ? 's' : ''}',
+                    MockData.memeJour(_jour, now)
+                        ? 'Aujourd\'hui'
+                        : jourLong(_jour),
+                    action:
+                        '${seances.length} séance${seances.length > 1 ? 's' : ''}',
                   ),
                   if (seances.isEmpty)
                     const EmptyState(
@@ -115,7 +144,10 @@ class _ProfSeancesScreenState extends ConsumerState<ProfSeancesScreen> {
                     for (final s in seances)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),
-                        child: SessionTicket(seance: s, onTap: () => ouvrirSeance(context, ref, s)),
+                        child: SessionTicket(
+                          seance: s,
+                          onTap: () => ouvrirSeance(context, ref, s),
+                        ),
                       ),
                 ],
               ),

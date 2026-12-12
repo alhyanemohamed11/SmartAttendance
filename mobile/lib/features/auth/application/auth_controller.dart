@@ -20,8 +20,9 @@ enum AuthStatus {
   unauthenticated,
 }
 
-final firebaseAuthServiceProvider =
-    Provider<FirebaseAuthService>((ref) => FirebaseAuthService());
+final firebaseAuthServiceProvider = Provider<FirebaseAuthService>(
+  (ref) => FirebaseAuthService(),
+);
 
 /// Mode `USE_MOCK=true` : authentification fictive isolée.
 /// Sinon : Firebase Auth + `POST /api/session`.
@@ -96,8 +97,9 @@ class AuthController extends ChangeNotifier {
     _restoring = false;
     _user = user;
     _sessionMessage = message;
-    _status =
-        user == null ? AuthStatus.unauthenticated : AuthStatus.authenticated;
+    _status = user == null
+        ? AuthStatus.unauthenticated
+        : AuthStatus.authenticated;
     _notify();
   }
 
@@ -108,7 +110,11 @@ class AuthController extends ChangeNotifier {
     required String password,
     Role? role,
   }) async {
-    final user = await _repo.login(email: email, password: password, role: role);
+    final user = await _repo.login(
+      email: email,
+      password: password,
+      role: role,
+    );
     _user = user;
     _sessionMessage = null;
     _status = AuthStatus.authenticated;

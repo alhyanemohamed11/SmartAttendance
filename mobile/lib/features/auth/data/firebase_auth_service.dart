@@ -31,10 +31,10 @@ class FirebaseAuthService {
   }) async {
     final current = _firebaseAuth.currentUser;
     if (current != null) return current;
-    return _firebaseAuth
-        .authStateChanges()
-        .first
-        .timeout(timeout, onTimeout: () => null);
+    return _firebaseAuth.authStateChanges().first.timeout(
+      timeout,
+      onTimeout: () => null,
+    );
   }
 
   /// Connexion email + mot de passe. Lève [AuthException] en cas d'échec.

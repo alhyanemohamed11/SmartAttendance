@@ -7,11 +7,7 @@ import '../theme/app_colors.dart';
 /// Motif zellige marocain (étoiles à 8 branches + losanges),
 /// signature visuelle de l'application.
 class ZelligePainter extends CustomPainter {
-  ZelligePainter({
-    required this.color,
-    this.cell = 44,
-    this.strokeWidth = 1,
-  });
+  ZelligePainter({required this.color, this.cell = 44, this.strokeWidth = 1});
 
   final Color color;
   final double cell;
@@ -76,10 +72,7 @@ class LogoMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size.square(size),
-      painter: _LogoPainter(),
-    );
+    return CustomPaint(size: Size.square(size), painter: _LogoPainter());
   }
 }
 
@@ -87,12 +80,17 @@ class _LogoPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final rr = RRect.fromRectAndRadius(rect, Radius.circular(size.width * 0.26));
+    final rr = RRect.fromRectAndRadius(
+      rect,
+      Radius.circular(size.width * 0.26),
+    );
     canvas.drawRRect(rr, Paint()..color = AppColors.majorelle);
     canvas.save();
     canvas.clipRRect(rr);
-    ZelligePainter(color: Colors.white.fade(0.09), cell: size.width * 0.5)
-        .paint(canvas, size);
+    ZelligePainter(
+      color: Colors.white.fade(0.09),
+      cell: size.width * 0.5,
+    ).paint(canvas, size);
     canvas.restore();
 
     final c = rect.center;
@@ -188,12 +186,7 @@ class CornerFramePainter extends CustomPainter {
   final double length;
   final double radius;
 
-  static void drawCorners(
-    Canvas canvas,
-    Rect r,
-    Paint p,
-    double len,
-  ) {
+  static void drawCorners(Canvas canvas, Rect r, Paint p, double len) {
     final l = math.min(len, math.min(r.width, r.height) / 2.5);
     canvas.drawLine(r.topLeft, r.topLeft + Offset(l, 0), p);
     canvas.drawLine(r.topLeft, r.topLeft + Offset(0, l), p);

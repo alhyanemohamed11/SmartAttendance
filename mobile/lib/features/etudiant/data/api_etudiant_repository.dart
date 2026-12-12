@@ -22,18 +22,18 @@ class ApiEtudiantRepository implements EtudiantRepository {
 
   @override
   Future<List<Absence>> mesAbsences({AbsenceStatut? statut}) async => apiList(
-        await _api.get(
-          '/api/absences',
-          query: {'statut': statut?.api, 'limit': _limite},
-        ),
-        Absence.fromJson,
-      );
+    await _api.get(
+      '/api/absences',
+      query: {'statut': statut?.api, 'limit': _limite},
+    ),
+    Absence.fromJson,
+  );
 
   @override
   Future<List<Reclamation>> mesReclamations() async => apiList(
-        await _api.get('/api/reclamations', query: {'limit': _limite}),
-        Reclamation.fromJson,
-      );
+    await _api.get('/api/reclamations', query: {'limit': _limite}),
+    Reclamation.fromJson,
+  );
 
   @override
   Future<Reclamation> deposerReclamation(ReclamationCreate requete) async =>
@@ -45,17 +45,13 @@ class ApiEtudiantRepository implements EtudiantRepository {
   @override
   Future<List<AppNotification>> mesNotifications({
     bool nonLuesSeulement = false,
-  }) async =>
-      apiList(
-        await _api.get(
-          '/api/notifications',
-          query: {
-            'non_lues': nonLuesSeulement ? true : null,
-            'limit': _limite,
-          },
-        ),
-        AppNotification.fromJson,
-      );
+  }) async => apiList(
+    await _api.get(
+      '/api/notifications',
+      query: {'non_lues': nonLuesSeulement ? true : null, 'limit': _limite},
+    ),
+    AppNotification.fromJson,
+  );
 
   @override
   Future<void> marquerLue(String id) async {
@@ -70,19 +66,21 @@ class ApiEtudiantRepository implements EtudiantRepository {
   // ------------------------------------------- Maquette (non disponible)
 
   static UnsupportedError _maquette(String ecran) => UnsupportedError(
-        'Cet écran de la maquette n\u2019est pas encore connecté à l\u2019API '
-        '($ecran). Utiliser USE_MOCK=true ou attendre son branchement.',
-      );
+    'Cet écran de la maquette n\u2019est pas encore connecté à l\u2019API '
+    '($ecran). Utiliser USE_MOCK=true ou attendre son branchement.',
+  );
 
   /// Les statistiques par module viennent de l'accueil.
   @override
-  Future<List<ModuleStat>> statsModules() async => (await accueil()).statsModules;
+  Future<List<ModuleStat>> statsModules() async =>
+      (await accueil()).statsModules;
 
   @override
   List<Absence> absences() => throw _maquette('F7 : absences');
 
   @override
-  List<AppNotification> notifications() => throw _maquette('F7 : notifications');
+  List<AppNotification> notifications() =>
+      throw _maquette('F7 : notifications');
 
   @override
   List<JourEtat> semaine() => throw _maquette('F7 : accueil');

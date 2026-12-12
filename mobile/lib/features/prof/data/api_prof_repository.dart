@@ -12,7 +12,7 @@ import 'prof_repository.dart';
 /// toute erreur `{code, message}` est levée sous forme d'[ApiException].
 class ApiProfRepository implements ProfRepository {
   ApiProfRepository(this._api, {DateTime Function()? maintenant})
-      : _maintenant = maintenant ?? DateTime.now;
+    : _maintenant = maintenant ?? DateTime.now;
 
   final ApiClient _api;
   final DateTime Function() _maintenant;
@@ -24,39 +24,40 @@ class ApiProfRepository implements ProfRepository {
 
   @override
   Future<List<Seance>> seancesParDate(DateTime jour) async => apiList(
-        await _api.get(
-          '/api/seances',
-          query: {'date': apiDate(jour), 'limit': _limite},
-        ),
-        Seance.fromJson,
-      );
+    await _api.get(
+      '/api/seances',
+      query: {'date': apiDate(jour), 'limit': _limite},
+    ),
+    Seance.fromJson,
+  );
 
   @override
   Future<List<Seance>> historique() async => apiList(
-        await _api.get(
-          '/api/seances',
-          query: {'statut': 'validee', 'limit': _limite},
-        ),
-        Seance.fromJson,
-      );
+    await _api.get(
+      '/api/seances',
+      query: {'statut': 'validee', 'limit': _limite},
+    ),
+    Seance.fromJson,
+  );
 
   @override
   Future<Seance> seanceParId(String id) async =>
       apiParse(await _api.get('/api/seances/$id'), Seance.fromJson);
 
   @override
-  Future<AppelData> appel(String seanceId) async =>
-      apiParse(await _api.get('/api/seances/$seanceId/appel'), AppelData.fromJson);
+  Future<AppelData> appel(String seanceId) async => apiParse(
+    await _api.get('/api/seances/$seanceId/appel'),
+    AppelData.fromJson,
+  );
 
   @override
   Future<AppelData> enregistrerBrouillon(
     String seanceId,
     BrouillonAppel brouillon,
-  ) async =>
-      apiParse(
-        await _api.put('/api/seances/$seanceId/appel', body: brouillon.toJson()),
-        AppelData.fromJson,
-      );
+  ) async => apiParse(
+    await _api.put('/api/seances/$seanceId/appel', body: brouillon.toJson()),
+    AppelData.fromJson,
+  );
 
   @override
   Future<ValiderResultat> validerAppel(ValiderRequest requete) async {
@@ -64,8 +65,7 @@ class ApiProfRepository implements ProfRepository {
     if (!requete.estDefinitif) {
       throw const ApiException(
         code: 'statut_non_final',
-        message:
-            'Tranchez les étudiants « à vérifier » et « non reconnus » avant de valider.',
+        message: 'Tranchez les étudiants « à vérifier » et « non reconnus » avant de valider.',
         statusCode: 422,
       );
     }
@@ -78,9 +78,9 @@ class ApiProfRepository implements ProfRepository {
   // ------------------------------------------- Maquette (non disponible)
 
   static UnsupportedError _maquette(String ecran) => UnsupportedError(
-        'Cet écran de la maquette n\u2019est pas encore connecté à l\u2019API '
-        '($ecran). Utiliser USE_MOCK=true ou attendre son branchement.',
-      );
+    'Cet écran de la maquette n\u2019est pas encore connecté à l\u2019API '
+    '($ecran). Utiliser USE_MOCK=true ou attendre son branchement.',
+  );
 
   @override
   List<Seance> seancesPour(DateTime jour) => throw _maquette('F6 : séances');

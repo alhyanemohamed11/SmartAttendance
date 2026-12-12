@@ -18,58 +18,58 @@ enum Role { admin, professeur, etudiant }
 
 extension RoleX on Role {
   String get label => switch (this) {
-        Role.admin => 'Administrateur',
-        Role.professeur => 'Professeur',
-        Role.etudiant => 'Étudiant',
-      };
+    Role.admin => 'Administrateur',
+    Role.professeur => 'Professeur',
+    Role.etudiant => 'Étudiant',
+  };
 
   /// Préfixe des routes de l'espace du rôle.
   String get home => switch (this) {
-        Role.admin => '/admin',
-        Role.professeur => '/prof',
-        Role.etudiant => '/etudiant',
-      };
+    Role.admin => '/admin',
+    Role.professeur => '/prof',
+    Role.etudiant => '/etudiant',
+  };
 
   /// Code échangé avec l'API.
   String get api => switch (this) {
-        Role.admin => 'admin',
-        Role.professeur => 'professeur',
-        Role.etudiant => 'etudiant',
-      };
+    Role.admin => 'admin',
+    Role.professeur => 'professeur',
+    Role.etudiant => 'etudiant',
+  };
 }
 
 /// Rôle strict : un rôle inconnu est refusé (jamais de repli permissif).
 Role parseRole(String? code) => switch (code) {
-      'admin' => Role.admin,
-      'professeur' => Role.professeur,
-      'etudiant' => Role.etudiant,
-      _ => throw FormatException('Rôle inconnu : $code'),
-    };
+  'admin' => Role.admin,
+  'professeur' => Role.professeur,
+  'etudiant' => Role.etudiant,
+  _ => throw FormatException('Rôle inconnu : $code'),
+};
 
 enum AppelMode { manuel, visage, voix, combine }
 
 extension AppelModeX on AppelMode {
   String get label => switch (this) {
-        AppelMode.manuel => 'Manuel',
-        AppelMode.visage => 'Visage',
-        AppelMode.voix => 'Voix',
-        AppelMode.combine => 'Combiné',
-      };
+    AppelMode.manuel => 'Manuel',
+    AppelMode.visage => 'Visage',
+    AppelMode.voix => 'Voix',
+    AppelMode.combine => 'Combiné',
+  };
 
   String get api => switch (this) {
-        AppelMode.manuel => 'manuel',
-        AppelMode.visage => 'visage',
-        AppelMode.voix => 'voix',
-        AppelMode.combine => 'combine',
-      };
+    AppelMode.manuel => 'manuel',
+    AppelMode.visage => 'visage',
+    AppelMode.voix => 'voix',
+    AppelMode.combine => 'combine',
+  };
 }
 
 AppelMode parseAppelMode(String? code) => switch (code) {
-      'visage' => AppelMode.visage,
-      'voix' => AppelMode.voix,
-      'combine' => AppelMode.combine,
-      _ => AppelMode.manuel,
-    };
+  'visage' => AppelMode.visage,
+  'voix' => AppelMode.voix,
+  'combine' => AppelMode.combine,
+  _ => AppelMode.manuel,
+};
 
 AppelMode? parseAppelModeOrNull(Object? code) =>
     code is String ? parseAppelMode(code) : null;
@@ -79,51 +79,51 @@ enum PresenceStatus { present, aVerifier, nonReconnu, absent }
 
 extension PresenceStatusX on PresenceStatus {
   String get api => switch (this) {
-        PresenceStatus.present => 'present',
-        PresenceStatus.aVerifier => 'a_verifier',
-        PresenceStatus.nonReconnu => 'non_reconnu',
-        PresenceStatus.absent => 'absent',
-      };
+    PresenceStatus.present => 'present',
+    PresenceStatus.aVerifier => 'a_verifier',
+    PresenceStatus.nonReconnu => 'non_reconnu',
+    PresenceStatus.absent => 'absent',
+  };
 }
 
 PresenceStatus parsePresenceStatus(String? code) => switch (code) {
-      'present' => PresenceStatus.present,
-      'a_verifier' => PresenceStatus.aVerifier,
-      'non_reconnu' => PresenceStatus.nonReconnu,
-      _ => PresenceStatus.absent,
-    };
+  'present' => PresenceStatus.present,
+  'a_verifier' => PresenceStatus.aVerifier,
+  'non_reconnu' => PresenceStatus.nonReconnu,
+  _ => PresenceStatus.absent,
+};
 
 enum AbsenceStatut { nonJustifiee, enReclamation, justifiee }
 
 extension AbsenceStatutX on AbsenceStatut {
   String get api => switch (this) {
-        AbsenceStatut.nonJustifiee => 'non_justifiee',
-        AbsenceStatut.enReclamation => 'en_reclamation',
-        AbsenceStatut.justifiee => 'justifiee',
-      };
+    AbsenceStatut.nonJustifiee => 'non_justifiee',
+    AbsenceStatut.enReclamation => 'en_reclamation',
+    AbsenceStatut.justifiee => 'justifiee',
+  };
 }
 
 AbsenceStatut parseAbsenceStatut(String? code) => switch (code) {
-      'en_reclamation' => AbsenceStatut.enReclamation,
-      'justifiee' => AbsenceStatut.justifiee,
-      _ => AbsenceStatut.nonJustifiee,
-    };
+  'en_reclamation' => AbsenceStatut.enReclamation,
+  'justifiee' => AbsenceStatut.justifiee,
+  _ => AbsenceStatut.nonJustifiee,
+};
 
 enum ReclamationStatut { enAttente, acceptee, refusee }
 
 extension ReclamationStatutX on ReclamationStatut {
   String get api => switch (this) {
-        ReclamationStatut.enAttente => 'en_attente',
-        ReclamationStatut.acceptee => 'acceptee',
-        ReclamationStatut.refusee => 'refusee',
-      };
+    ReclamationStatut.enAttente => 'en_attente',
+    ReclamationStatut.acceptee => 'acceptee',
+    ReclamationStatut.refusee => 'refusee',
+  };
 }
 
 ReclamationStatut parseReclamationStatut(String? code) => switch (code) {
-      'acceptee' => ReclamationStatut.acceptee,
-      'refusee' => ReclamationStatut.refusee,
-      _ => ReclamationStatut.enAttente,
-    };
+  'acceptee' => ReclamationStatut.acceptee,
+  'refusee' => ReclamationStatut.refusee,
+  _ => ReclamationStatut.enAttente,
+};
 
 enum NotifType { absence, reclamation, rappel, systeme }
 
@@ -132,11 +132,11 @@ extension NotifTypeX on NotifType {
 }
 
 NotifType parseNotifType(String? code) => switch (code) {
-      'absence' => NotifType.absence,
-      'reclamation' => NotifType.reclamation,
-      'rappel' => NotifType.rappel,
-      _ => NotifType.systeme,
-    };
+  'absence' => NotifType.absence,
+  'reclamation' => NotifType.reclamation,
+  'rappel' => NotifType.rappel,
+  _ => NotifType.systeme,
+};
 
 enum JournalType { validation, enrolement, compte, reclamation }
 
@@ -145,32 +145,32 @@ extension JournalTypeX on JournalType {
 }
 
 JournalType parseJournalType(String? code) => switch (code) {
-      'validation' => JournalType.validation,
-      'enrolement' => JournalType.enrolement,
-      'reclamation' => JournalType.reclamation,
-      _ => JournalType.compte,
-    };
+  'validation' => JournalType.validation,
+  'enrolement' => JournalType.enrolement,
+  'reclamation' => JournalType.reclamation,
+  _ => JournalType.compte,
+};
 
 /// Jour de la semaine de l'étudiant (pastilles de l'accueil).
 enum JourEtat { present, absent, aujourdhui, aVenir, libre }
 
 extension JourEtatX on JourEtat {
   String get api => switch (this) {
-        JourEtat.present => 'present',
-        JourEtat.absent => 'absent',
-        JourEtat.aujourdhui => 'aujourdhui',
-        JourEtat.aVenir => 'a_venir',
-        JourEtat.libre => 'libre',
-      };
+    JourEtat.present => 'present',
+    JourEtat.absent => 'absent',
+    JourEtat.aujourdhui => 'aujourdhui',
+    JourEtat.aVenir => 'a_venir',
+    JourEtat.libre => 'libre',
+  };
 }
 
 JourEtat parseJourEtat(String? code) => switch (code) {
-      'present' => JourEtat.present,
-      'absent' => JourEtat.absent,
-      'aujourdhui' => JourEtat.aujourdhui,
-      'a_venir' => JourEtat.aVenir,
-      _ => JourEtat.libre,
-    };
+  'present' => JourEtat.present,
+  'absent' => JourEtat.absent,
+  'aujourdhui' => JourEtat.aujourdhui,
+  'a_venir' => JourEtat.aVenir,
+  _ => JourEtat.libre,
+};
 
 /// Motifs de réclamation : code API ↔ libellé affiché dans l'app.
 const Map<String, String> motifsReclamation = {
@@ -212,20 +212,20 @@ class AppUser {
 
   /// `UtilisateurOut` (CONTRAT_API.md §4.1).
   factory AppUser.fromJson(Map<String, dynamic> j) => AppUser(
-        id: j['id'] as String,
-        prenom: jsonStr(j['prenom']),
-        nom: jsonStr(j['nom']),
-        email: jsonStr(j['email']),
-        role: parseRole(j['role'] as String?),
-        detail: jsonStr(j['detail']),
-        actif: jsonBool(j['actif'], true),
-        avatarIndex: jsonInt(j['avatar_index']),
-        departement: jsonStrOrNull(j['departement']),
-        groupeId: jsonStrOrNull(j['groupe_id']),
-        matricule: jsonStrOrNull(j['matricule']),
-        enroleVisage: jsonBoolOrNull(j['enrole_visage']),
-        enroleVoix: jsonBoolOrNull(j['enrole_voix']),
-      );
+    id: j['id'] as String,
+    prenom: jsonStr(j['prenom']),
+    nom: jsonStr(j['nom']),
+    email: jsonStr(j['email']),
+    role: parseRole(j['role'] as String?),
+    detail: jsonStr(j['detail']),
+    actif: jsonBool(j['actif'], true),
+    avatarIndex: jsonInt(j['avatar_index']),
+    departement: jsonStrOrNull(j['departement']),
+    groupeId: jsonStrOrNull(j['groupe_id']),
+    matricule: jsonStrOrNull(j['matricule']),
+    enroleVisage: jsonBoolOrNull(j['enrole_visage']),
+    enroleVoix: jsonBoolOrNull(j['enrole_voix']),
+  );
 
   final String id;
   final String prenom;
@@ -260,22 +260,21 @@ class AppUser {
     String? matricule,
     bool? enroleVisage,
     bool? enroleVoix,
-  }) =>
-      AppUser(
-        id: id,
-        prenom: prenom ?? this.prenom,
-        nom: nom ?? this.nom,
-        email: email,
-        role: role,
-        detail: detail ?? this.detail,
-        actif: actif ?? this.actif,
-        avatarIndex: avatarIndex,
-        departement: departement ?? this.departement,
-        groupeId: groupeId ?? this.groupeId,
-        matricule: matricule ?? this.matricule,
-        enroleVisage: enroleVisage ?? this.enroleVisage,
-        enroleVoix: enroleVoix ?? this.enroleVoix,
-      );
+  }) => AppUser(
+    id: id,
+    prenom: prenom ?? this.prenom,
+    nom: nom ?? this.nom,
+    email: email,
+    role: role,
+    detail: detail ?? this.detail,
+    actif: actif ?? this.actif,
+    avatarIndex: avatarIndex,
+    departement: departement ?? this.departement,
+    groupeId: groupeId ?? this.groupeId,
+    matricule: matricule ?? this.matricule,
+    enroleVisage: enroleVisage ?? this.enroleVisage,
+    enroleVoix: enroleVoix ?? this.enroleVoix,
+  );
 }
 
 class Etudiant {
@@ -294,16 +293,16 @@ class Etudiant {
   /// `EtudiantOut`, ou l'étudiant imbriqué d'une réclamation / absence
   /// (certains champs absents : valeurs par défaut).
   factory Etudiant.fromJson(Map<String, dynamic> j) => Etudiant(
-        id: j['id'] as String,
-        prenom: jsonStr(j['prenom']),
-        nom: jsonStr(j['nom']),
-        matricule: jsonStr(j['matricule']),
-        groupe: jsonStr(j['groupe']),
-        avatarIndex: jsonInt(j['avatar_index']),
-        groupeId: jsonStr(j['groupe_id']),
-        enroleVisage: jsonBool(j['enrole_visage']),
-        enroleVoix: jsonBool(j['enrole_voix']),
-      );
+    id: j['id'] as String,
+    prenom: jsonStr(j['prenom']),
+    nom: jsonStr(j['nom']),
+    matricule: jsonStr(j['matricule']),
+    groupe: jsonStr(j['groupe']),
+    avatarIndex: jsonInt(j['avatar_index']),
+    groupeId: jsonStr(j['groupe_id']),
+    enroleVisage: jsonBool(j['enrole_visage']),
+    enroleVoix: jsonBool(j['enrole_voix']),
+  );
 
   final String id;
   final String prenom;
@@ -319,16 +318,16 @@ class Etudiant {
   String get initiales => _initiales(prenom, nom);
 
   Etudiant copyWith({bool? enroleVisage, bool? enroleVoix}) => Etudiant(
-        id: id,
-        prenom: prenom,
-        nom: nom,
-        matricule: matricule,
-        groupe: groupe,
-        avatarIndex: avatarIndex,
-        groupeId: groupeId,
-        enroleVisage: enroleVisage ?? this.enroleVisage,
-        enroleVoix: enroleVoix ?? this.enroleVoix,
-      );
+    id: id,
+    prenom: prenom,
+    nom: nom,
+    matricule: matricule,
+    groupe: groupe,
+    avatarIndex: avatarIndex,
+    groupeId: groupeId,
+    enroleVisage: enroleVisage ?? this.enroleVisage,
+    enroleVoix: enroleVoix ?? this.enroleVoix,
+  );
 }
 
 String _initiales(String prenom, String nom) {
@@ -343,10 +342,10 @@ class Filiere {
   const Filiere({required this.id, required this.code, required this.libelle});
 
   factory Filiere.fromJson(Map<String, dynamic> j) => Filiere(
-        id: j['id'] as String,
-        code: jsonStr(j['code']),
-        libelle: jsonStr(j['libelle']),
-      );
+    id: j['id'] as String,
+    code: jsonStr(j['code']),
+    libelle: jsonStr(j['libelle']),
+  );
 
   final String id;
   final String code;
@@ -365,14 +364,14 @@ class Groupe {
   });
 
   factory Groupe.fromJson(Map<String, dynamic> j) => Groupe(
-        id: j['id'] as String,
-        code: jsonStr(j['code']),
-        libelle: jsonStr(j['libelle']),
-        filiereId: jsonStr(j['filiere_id']),
-        filiere: jsonStr(j['filiere']),
-        anneeUniversitaire: jsonStr(j['annee_universitaire']),
-        effectif: jsonInt(j['effectif']),
-      );
+    id: j['id'] as String,
+    code: jsonStr(j['code']),
+    libelle: jsonStr(j['libelle']),
+    filiereId: jsonStr(j['filiere_id']),
+    filiere: jsonStr(j['filiere']),
+    anneeUniversitaire: jsonStr(j['annee_universitaire']),
+    effectif: jsonInt(j['effectif']),
+  );
 
   final String id;
   final String code;
@@ -397,13 +396,13 @@ class ModuleInfo {
 
   /// `ModuleOut`.
   factory ModuleInfo.fromJson(Map<String, dynamic> j) => ModuleInfo(
-        id: j['id'] as String,
-        code: jsonStr(j['code']),
-        libelle: jsonStr(j['libelle']),
-        filiere: jsonStr(j['filiere']),
-        filiereId: jsonStr(j['filiere_id']),
-        heures: jsonInt(j['heures']),
-      );
+    id: j['id'] as String,
+    code: jsonStr(j['code']),
+    libelle: jsonStr(j['libelle']),
+    filiere: jsonStr(j['filiere']),
+    filiereId: jsonStr(j['filiere_id']),
+    heures: jsonInt(j['heures']),
+  );
 
   final String code;
   final String libelle;
@@ -426,14 +425,14 @@ class Affectation {
 
   /// `AffectationOut`.
   factory Affectation.fromJson(Map<String, dynamic> j) => Affectation(
-        id: jsonStr(j['id']),
-        prof: jsonStr(j['professeur']),
-        module: jsonStr(j['module']),
-        groupe: jsonStr(j['groupe']),
-        professeurId: jsonStr(j['professeur_id']),
-        moduleId: jsonStr(j['module_id']),
-        groupeId: jsonStr(j['groupe_id']),
-      );
+    id: jsonStr(j['id']),
+    prof: jsonStr(j['professeur']),
+    module: jsonStr(j['module']),
+    groupe: jsonStr(j['groupe']),
+    professeurId: jsonStr(j['professeur_id']),
+    moduleId: jsonStr(j['module_id']),
+    groupeId: jsonStr(j['groupe_id']),
+  );
 
   final String prof;
   final String module;
@@ -466,21 +465,21 @@ class Seance {
 
   /// `SeanceOut` (CONTRAT_API.md §4.3).
   factory Seance.fromJson(Map<String, dynamic> j) => Seance(
-        id: j['id'] as String,
-        module: jsonStr(j['module']),
-        groupe: jsonStr(j['groupe']),
-        salle: jsonStr(j['salle']),
-        debut: jsonDate(j['debut']),
-        fin: jsonDate(j['fin']),
-        effectif: jsonInt(j['effectif']),
-        presents: jsonIntOrNull(j['presents']),
-        mode: parseAppelModeOrNull(j['mode']),
-        validee: jsonBool(j['validee']),
-        moduleId: jsonStr(j['module_id']),
-        groupeId: jsonStr(j['groupe_id']),
-        professeurId: jsonStr(j['professeur_id']),
-        professeur: jsonStr(j['professeur']),
-      );
+    id: j['id'] as String,
+    module: jsonStr(j['module']),
+    groupe: jsonStr(j['groupe']),
+    salle: jsonStr(j['salle']),
+    debut: jsonDate(j['debut']),
+    fin: jsonDate(j['fin']),
+    effectif: jsonInt(j['effectif']),
+    presents: jsonIntOrNull(j['presents']),
+    mode: parseAppelModeOrNull(j['mode']),
+    validee: jsonBool(j['validee']),
+    moduleId: jsonStr(j['module_id']),
+    groupeId: jsonStr(j['groupe_id']),
+    professeurId: jsonStr(j['professeur_id']),
+    professeur: jsonStr(j['professeur']),
+  );
 
   final String id;
   final String module;
@@ -504,21 +503,21 @@ class Seance {
   }
 
   Seance copyWith({int? presents, AppelMode? mode, bool? validee}) => Seance(
-        id: id,
-        module: module,
-        groupe: groupe,
-        salle: salle,
-        debut: debut,
-        fin: fin,
-        effectif: effectif,
-        presents: presents ?? this.presents,
-        mode: mode ?? this.mode,
-        validee: validee ?? this.validee,
-        moduleId: moduleId,
-        groupeId: groupeId,
-        professeurId: professeurId,
-        professeur: professeur,
-      );
+    id: id,
+    module: module,
+    groupe: groupe,
+    salle: salle,
+    debut: debut,
+    fin: fin,
+    effectif: effectif,
+    presents: presents ?? this.presents,
+    mode: mode ?? this.mode,
+    validee: validee ?? this.validee,
+    moduleId: moduleId,
+    groupeId: groupeId,
+    professeurId: professeurId,
+    professeur: professeur,
+  );
 }
 
 /// Résultat du moteur de reconnaissance faciale pour un étudiant.
@@ -561,21 +560,21 @@ class Absence {
   /// `AbsenceOut` (CONTRAT_API.md §4.6). `etudiant` n'est présent que dans
   /// les réponses destinées à un professeur ou à un admin.
   factory Absence.fromJson(Map<String, dynamic> j) => Absence(
-        id: j['id'] as String,
-        module: jsonStr(j['module']),
-        prof: jsonStr(j['professeur']),
-        salle: jsonStr(j['salle']),
-        debut: jsonDate(j['debut']),
-        fin: jsonDate(j['fin']),
-        mode: parseAppelMode(j['mode'] as String?),
-        statut: parseAbsenceStatut(j['statut'] as String?),
-        seanceId: jsonStr(j['seance_id']),
-        score: jsonDoubleOrNull(j['score']),
-        reclamationId: jsonStrOrNull(j['reclamation_id']),
-        etudiant: j['etudiant'] == null
-            ? null
-            : Etudiant.fromJson(j['etudiant'] as Map<String, dynamic>),
-      );
+    id: j['id'] as String,
+    module: jsonStr(j['module']),
+    prof: jsonStr(j['professeur']),
+    salle: jsonStr(j['salle']),
+    debut: jsonDate(j['debut']),
+    fin: jsonDate(j['fin']),
+    mode: parseAppelMode(j['mode'] as String?),
+    statut: parseAbsenceStatut(j['statut'] as String?),
+    seanceId: jsonStr(j['seance_id']),
+    score: jsonDoubleOrNull(j['score']),
+    reclamationId: jsonStrOrNull(j['reclamation_id']),
+    etudiant: j['etudiant'] == null
+        ? null
+        : Etudiant.fromJson(j['etudiant'] as Map<String, dynamic>),
+  );
 
   final String id;
   final String module;
@@ -593,19 +592,19 @@ class Absence {
   final Etudiant? etudiant;
 
   Absence copyWith({AbsenceStatut? statut, String? reclamationId}) => Absence(
-        id: id,
-        module: module,
-        prof: prof,
-        salle: salle,
-        debut: debut,
-        fin: fin,
-        mode: mode,
-        statut: statut ?? this.statut,
-        seanceId: seanceId,
-        score: score,
-        reclamationId: reclamationId ?? this.reclamationId,
-        etudiant: etudiant,
-      );
+    id: id,
+    module: module,
+    prof: prof,
+    salle: salle,
+    debut: debut,
+    fin: fin,
+    mode: mode,
+    statut: statut ?? this.statut,
+    seanceId: seanceId,
+    score: score,
+    reclamationId: reclamationId ?? this.reclamationId,
+    etudiant: etudiant,
+  );
 }
 
 class Reclamation {
@@ -629,21 +628,21 @@ class Reclamation {
   /// `ReclamationOut` (CONTRAT_API.md §4.7). Le code du motif est converti
   /// en libellé affichable ; le code d'origine reste dans [motifCode].
   factory Reclamation.fromJson(Map<String, dynamic> j) => Reclamation(
-        id: j['id'] as String,
-        etudiant: Etudiant.fromJson(j['etudiant'] as Map<String, dynamic>),
-        module: jsonStr(j['module']),
-        dateAbsence: jsonDate(j['date_absence']),
-        motif: motifLabel(j['motif'] as String?),
-        motifCode: jsonStr(j['motif']),
-        description: jsonStr(j['description']),
-        creeLe: jsonDate(j['cree_le']),
-        statut: parseReclamationStatut(j['statut'] as String?),
-        reponse: jsonStrOrNull(j['reponse']),
-        justificatif: jsonStrOrNull(j['justificatif']),
-        mode: parseAppelMode(j['mode'] as String?),
-        distance: jsonDoubleOrNull(j['distance']),
-        absenceId: jsonStr(j['absence_id']),
-      );
+    id: j['id'] as String,
+    etudiant: Etudiant.fromJson(j['etudiant'] as Map<String, dynamic>),
+    module: jsonStr(j['module']),
+    dateAbsence: jsonDate(j['date_absence']),
+    motif: motifLabel(j['motif'] as String?),
+    motifCode: jsonStr(j['motif']),
+    description: jsonStr(j['description']),
+    creeLe: jsonDate(j['cree_le']),
+    statut: parseReclamationStatut(j['statut'] as String?),
+    reponse: jsonStrOrNull(j['reponse']),
+    justificatif: jsonStrOrNull(j['justificatif']),
+    mode: parseAppelMode(j['mode'] as String?),
+    distance: jsonDoubleOrNull(j['distance']),
+    absenceId: jsonStr(j['absence_id']),
+  );
 
   final String id;
   final Etudiant etudiant;
@@ -697,13 +696,13 @@ class AppNotification {
 
   /// `NotificationOut`.
   factory AppNotification.fromJson(Map<String, dynamic> j) => AppNotification(
-        id: j['id'] as String,
-        type: parseNotifType(j['type'] as String?),
-        titre: jsonStr(j['titre']),
-        message: jsonStr(j['message']),
-        date: jsonDate(j['date']),
-        lue: jsonBool(j['lue']),
-      );
+    id: j['id'] as String,
+    type: parseNotifType(j['type'] as String?),
+    titre: jsonStr(j['titre']),
+    message: jsonStr(j['message']),
+    date: jsonDate(j['date']),
+    lue: jsonBool(j['lue']),
+  );
 
   final String id;
   final NotifType type;
@@ -713,13 +712,13 @@ class AppNotification {
   final bool lue;
 
   AppNotification copyWith({bool? lue}) => AppNotification(
-        id: id,
-        type: type,
-        titre: titre,
-        message: message,
-        date: date,
-        lue: lue ?? this.lue,
-      );
+    id: id,
+    type: type,
+    titre: titre,
+    message: message,
+    date: date,
+    lue: lue ?? this.lue,
+  );
 }
 
 class ModuleStat {
@@ -733,12 +732,12 @@ class ModuleStat {
 
   /// Élément de `AccueilEtudiantOut.stats_modules`.
   factory ModuleStat.fromJson(Map<String, dynamic> j) => ModuleStat(
-        moduleId: jsonStr(j['module_id']),
-        module: jsonStr(j['module']),
-        absences: jsonInt(j['absences']),
-        seances: jsonInt(j['seances']),
-        seuil: jsonInt(j['seuil'], 4),
-      );
+    moduleId: jsonStr(j['module_id']),
+    module: jsonStr(j['module']),
+    absences: jsonInt(j['absences']),
+    seances: jsonInt(j['seances']),
+    seuil: jsonInt(j['seuil'], 4),
+  );
 
   final String module;
   final int absences;
@@ -762,11 +761,11 @@ class GroupeStat {
 
   /// Élément de `DashboardOut.groupes`.
   factory GroupeStat.fromJson(Map<String, dynamic> j) => GroupeStat(
-        libelle: jsonStr(j['libelle']),
-        filiere: jsonStr(j['filiere']),
-        effectif: jsonInt(j['effectif']),
-        taux: jsonDouble(j['taux']),
-      );
+    libelle: jsonStr(j['libelle']),
+    filiere: jsonStr(j['filiere']),
+    effectif: jsonInt(j['effectif']),
+    taux: jsonDouble(j['taux']),
+  );
 
   final String libelle;
   final String filiere;
@@ -783,10 +782,10 @@ class JournalEntry {
 
   /// `JournalOut`.
   factory JournalEntry.fromJson(Map<String, dynamic> j) => JournalEntry(
-        type: parseJournalType(j['type'] as String?),
-        texte: jsonStr(j['texte']),
-        date: jsonDate(j['date']),
-      );
+    type: parseJournalType(j['type'] as String?),
+    texte: jsonStr(j['texte']),
+    date: jsonDate(j['date']),
+  );
 
   final JournalType type;
   final String texte;

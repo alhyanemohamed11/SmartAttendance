@@ -83,7 +83,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final emailError = email.isEmpty
         ? 'L\u2019email est requis.'
         : (_emailRe.hasMatch(email) ? null : 'Adresse email invalide.');
-    final passwordError = password.isEmpty ? 'Le mot de passe est requis.' : null;
+    final passwordError = password.isEmpty
+        ? 'Le mot de passe est requis.'
+        : null;
 
     setState(() {
       _emailError = emailError;
@@ -98,7 +100,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     setState(() => _loading = true);
     try {
-      await ref.read(authControllerProvider).login(
+      await ref
+          .read(authControllerProvider)
+          .login(
             email: email,
             password: password,
             role: AppConfig.useMock ? _role : null,
@@ -109,7 +113,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
       HapticFeedback.heavyImpact();
-      if (mounted) setState(() => _error = 'Une erreur est survenue. Réessayez.');
+      if (mounted)
+        setState(() => _error = 'Une erreur est survenue. Réessayez.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -122,159 +127,187 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // ---------- En-tête Majorelle
-            ClipRRect(
-              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
-              child: Stack(
-                children: [
-                  const Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [AppColors.majorelle, AppColors.majorelleDeep],
+        body: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // ---------- En-tête Majorelle
+              ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(36),
+                ),
+                child: Stack(
+                  children: [
+                    const Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              AppColors.majorelle,
+                              AppColors.majorelleDeep,
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  Positioned.fill(
-                    child: CustomPaint(
-                      painter: ZelligePainter(color: Colors.white.fade(0.08), cell: 52),
-                    ),
-                  ),
-                  Positioned(
-                    right: -60,
-                    bottom: -70,
-                    child: Container(
-                      width: 200,
-                      height: 200,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.saffron.fade(0.18),
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: ZelligePainter(
+                          color: Colors.white.fade(0.08),
+                          cell: 52,
+                        ),
                       ),
                     ),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(24, top + 28, 24, 34),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const LogoMark(size: 44),
-                            const SizedBox(width: 12),
-                            Text('SmartAttendance', style: AppText.body(16, weight: FontWeight.w800, color: Colors.white)),
-                          ],
+                    Positioned(
+                      right: -60,
+                      bottom: -70,
+                      child: Container(
+                        width: 200,
+                        height: 200,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppColors.saffron.fade(0.18),
                         ),
-                        const SizedBox(height: 44),
-                        Text('Bon retour.', style: AppText.display(42, color: Colors.white)),
-                        const SizedBox(height: 10),
-                        Text(
-                          'Connectez-vous pour gérer vos présences.',
-                          style: AppText.body(15, color: Colors.white.fade(0.78)),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-
-            // ---------- Formulaire
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (AppConfig.useMock) ...[
-                    Text('ESPACE (DÉMO)', style: AppText.eyebrow()),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        for (final r in Role.values) ...[
-                          if (r != Role.values.first) const SizedBox(width: 8),
-                          Expanded(
-                            child: _RoleTile(
-                              role: r,
-                              selected: _role == r,
-                              onTap: () => _selectRole(r),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(24, top + 28, 24, 34),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const LogoMark(size: 44),
+                              const SizedBox(width: 12),
+                              Text(
+                                'SmartAttendance',
+                                style: AppText.body(
+                                  16,
+                                  weight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 44),
+                          Text(
+                            'Bon retour.',
+                            style: AppText.display(42, color: Colors.white),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'Connectez-vous pour gérer vos présences.',
+                            style: AppText.body(
+                              15,
+                              color: Colors.white.fade(0.78),
                             ),
                           ),
                         ],
-                      ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // ---------- Formulaire
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (AppConfig.useMock) ...[
+                      Text('ESPACE (DÉMO)', style: AppText.eyebrow()),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          for (final r in Role.values) ...[
+                            if (r != Role.values.first)
+                              const SizedBox(width: 8),
+                            Expanded(
+                              child: _RoleTile(
+                                role: r,
+                                selected: _role == r,
+                                onTap: () => _selectRole(r),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 22),
+                    ],
+                    if (banner != null) ...[
+                      _MessageBanner(text: banner, isError: _error != null),
+                      const SizedBox(height: 16),
+                    ],
+                    AppTextField(
+                      label: 'Email universitaire',
+                      controller: _email,
+                      icon: Icons.alternate_email_rounded,
+                      keyboardType: TextInputType.emailAddress,
+                      errorText: _emailError,
+                    ),
+                    const SizedBox(height: 16),
+                    AppTextField(
+                      label: 'Mot de passe',
+                      controller: _password,
+                      icon: Icons.lock_outline_rounded,
+                      obscure: _obscure,
+                      errorText: _passwordError,
+                      suffix: IconButton(
+                        icon: Icon(
+                          _obscure
+                              ? Icons.visibility_rounded
+                              : Icons.visibility_off_rounded,
+                          color: AppColors.inkMuted,
+                        ),
+                        onPressed: () => setState(() => _obscure = !_obscure),
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => showToast(
+                          context,
+                          'Contactez l\u2019administration pour réinitialiser votre mot de passe.',
+                          icon: Icons.mail_outline_rounded,
+                        ),
+                        child: const Text('Mot de passe oublié ?'),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    PrimaryButton(
+                      label: 'Se connecter',
+                      icon: Icons.arrow_forward_rounded,
+                      loading: _loading,
+                      onPressed: _submit,
                     ),
                     const SizedBox(height: 22),
-                  ],
-                  if (banner != null) ...[
-                    _MessageBanner(text: banner, isError: _error != null),
-                    const SizedBox(height: 16),
-                  ],
-                  AppTextField(
-                    label: 'Email universitaire',
-                    controller: _email,
-                    icon: Icons.alternate_email_rounded,
-                    keyboardType: TextInputType.emailAddress,
-                    errorText: _emailError,
-                  ),
-                  const SizedBox(height: 16),
-                  AppTextField(
-                    label: 'Mot de passe',
-                    controller: _password,
-                    icon: Icons.lock_outline_rounded,
-                    obscure: _obscure,
-                    errorText: _passwordError,
-                    suffix: IconButton(
-                      icon: Icon(
-                        _obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded,
-                        color: AppColors.inkMuted,
-                      ),
-                      onPressed: () => setState(() => _obscure = !_obscure),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.shield_outlined,
+                          size: 16,
+                          color: AppColors.inkMuted,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          AppConfig.useMock
+                              ? 'Mode démonstration · données fictives'
+                              : 'Connexion chiffrée · Firebase Authentication',
+                          style: AppText.mono(11, color: AppColors.inkMuted),
+                        ),
+                      ],
                     ),
-                  ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: () => showToast(
-                        context,
-                        'Contactez l\u2019administration pour réinitialiser votre mot de passe.',
-                        icon: Icons.mail_outline_rounded,
-                      ),
-                      child: const Text('Mot de passe oublié ?'),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  PrimaryButton(
-                    label: 'Se connecter',
-                    icon: Icons.arrow_forward_rounded,
-                    loading: _loading,
-                    onPressed: _submit,
-                  ),
-                  const SizedBox(height: 22),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.shield_outlined, size: 16, color: AppColors.inkMuted),
-                      const SizedBox(width: 6),
-                      Text(
-                        AppConfig.useMock
-                            ? 'Mode démonstration · données fictives'
-                            : 'Connexion chiffrée · Firebase Authentication',
-                        style: AppText.mono(11, color: AppColors.inkMuted),
-                      ),
-                    ],
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
     );
   }
 }
@@ -297,10 +330,17 @@ class _MessageBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(isError ? Icons.error_outline_rounded : Icons.info_outline_rounded, color: color, size: 20),
+          Icon(
+            isError ? Icons.error_outline_rounded : Icons.info_outline_rounded,
+            color: color,
+            size: 20,
+          ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(text, style: AppText.body(13.5, weight: FontWeight.w600, color: color)),
+            child: Text(
+              text,
+              style: AppText.body(13.5, weight: FontWeight.w600, color: color),
+            ),
           ),
         ],
       ),
@@ -309,23 +349,27 @@ class _MessageBanner extends StatelessWidget {
 }
 
 class _RoleTile extends StatelessWidget {
-  const _RoleTile({required this.role, required this.selected, required this.onTap});
+  const _RoleTile({
+    required this.role,
+    required this.selected,
+    required this.onTap,
+  });
 
   final Role role;
   final bool selected;
   final VoidCallback onTap;
 
   IconData get _icon => switch (role) {
-        Role.admin => Icons.admin_panel_settings_rounded,
-        Role.professeur => Icons.co_present_rounded,
-        Role.etudiant => Icons.school_rounded,
-      };
+    Role.admin => Icons.admin_panel_settings_rounded,
+    Role.professeur => Icons.co_present_rounded,
+    Role.etudiant => Icons.school_rounded,
+  };
 
   String get _label => switch (role) {
-        Role.admin => 'Admin',
-        Role.professeur => 'Professeur',
-        Role.etudiant => 'Étudiant',
-      };
+    Role.admin => 'Admin',
+    Role.professeur => 'Professeur',
+    Role.etudiant => 'Étudiant',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -342,11 +386,18 @@ class _RoleTile extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Icon(_icon, color: selected ? AppColors.saffron : AppColors.inkSoft),
+            Icon(
+              _icon,
+              color: selected ? AppColors.saffron : AppColors.inkSoft,
+            ),
             const SizedBox(height: 6),
             Text(
               _label,
-              style: AppText.body(12.5, weight: FontWeight.w700, color: selected ? AppColors.paper : AppColors.ink),
+              style: AppText.body(
+                12.5,
+                weight: FontWeight.w700,
+                color: selected ? AppColors.paper : AppColors.ink,
+              ),
             ),
           ],
         ),
