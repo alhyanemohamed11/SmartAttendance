@@ -61,22 +61,29 @@ Pour que l'émulateur Android ou un téléphone joigne le serveur, ajoutez
 > Le mobile en `USE_MOCK=false` envoie de vrais jetons Firebase : il faut
 > alors le mode Firebase ci-dessous.
 
-## Mode Firebase (réel)
+## Mode Firebase (réel ou émulateurs)
 
-1. Console Firebase → Paramètres du projet → Comptes de service → générer une
-   clé privée (JSON). **Ne jamais la versionner** (le `.gitignore` racine
-   ignore déjà `*firebase*adminsdk*.json`).
-2. Dans `.env` :
+Guide complet : `../docs/SETUP_FIREBASE.md` (projet réel, ou émulateurs
+locaux sans compte Google).
+
+1. Dans `.env` :
    ```
    AUTH_MODE=firebase
    DATA_BACKEND=firestore
    FIREBASE_CREDENTIALS=/chemin/vers/projet-firebase-adminsdk.json
    ```
+   ou, avec les émulateurs, `FIREBASE_CREDENTIALS=` vide et
+   `FIRESTORE_EMULATOR_HOST=127.0.0.1:8085`,
+   `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`.
+2. Données de démonstration : `python -m scripts.seed --mot-de-passe '…'`.
 3. Chaque compte Firebase Auth doit avoir son document `utilisateurs/{uid}`
-   (sinon 403 `profil_introuvable`).
+   (sinon 403 `profil_introuvable`) : créer les comptes par l'API, pas dans
+   la console.
 
-En production (`APP_ENV=production`), les modes `dev` et `memoire` sont
-refusés au démarrage.
+La clé du compte de service ne doit **jamais** être versionnée (le
+`.gitignore` racine ignore `*firebase*adminsdk*.json`). En production
+(`APP_ENV=production`), les modes `dev` et `memoire` ainsi que les émulateurs
+sont refusés au démarrage.
 
 ## Tests
 
@@ -157,6 +164,10 @@ existe, qu'aucune route n'est hors contrat, et que chaque rôle est accepté
 ou refusé (403) exactement comme prévu. Si le contrat change, ce test indique
 les routes à mettre à jour.
 
+`tests/test_emulateurs.py` vérifie les règles Firestore, le script de
+données et l'API en mode Firebase sur les émulateurs (ignoré sans eux, voir
+`docs/SETUP_FIREBASE.md`).
+
 `tests/test_metier.py` teste les règles métier de bout en bout (horloge figée
 au mercredi 9 décembre 2026) ; `tests/test_firestore_depot.py` rejoue un
 parcours sur un faux client Firestore.
@@ -177,7 +188,8 @@ app/
   routers/           routes HTTP (une par section du contrat)
   services/          interfaces (interfaces.py), registre, et
     metier/          services métier (P3)
-tests/               pytest (sans réseau ni Firebase)
+scripts/seed.py      données de démonstration dans Firebase (Auth + Firestore)
+tests/               pytest (sans réseau ni Firebase ; test_emulateurs.py avec)
 ```
 
 ## Ajouter une route protégée

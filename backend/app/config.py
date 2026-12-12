@@ -37,6 +37,11 @@ class Settings(BaseSettings):
     app_timezone: str = "Africa/Casablanca"
     log_level: str = "INFO"
 
+    # Émulateurs Firebase (développement) : ex. 127.0.0.1:8085 et 127.0.0.1:9099.
+    firestore_emulator_host: str | None = None
+    firebase_auth_emulator_host: str | None = None
+    google_cloud_project: str = "demo-smartattendance"
+
     # Paramètres par défaut, utilisés tant que `parametres/application`
     # n'existe pas en base (CONTRAT_FIRESTORE.md §2.14).
     seuil_bas: float = 0.90
@@ -54,7 +59,8 @@ class Settings(BaseSettings):
             return [o.strip() for o in v.split(",") if o.strip()]
         return v
 
-    @field_validator("firebase_credentials", mode="before")
+    @field_validator("firebase_credentials", "firestore_emulator_host", "firebase_auth_emulator_host",
+                     mode="before")
     @classmethod
     def _vide_vers_none(cls, v: object) -> object:
         return v or None
@@ -66,7 +72,13 @@ class Settings(BaseSettings):
                 raise ValueError("AUTH_MODE=dev est interdit en production.")
             if self.data_backend is DataBackend.memoire:
                 raise ValueError("DATA_BACKEND=memoire est interdit en production.")
+            if self.utilise_emulateurs:
+                raise ValueError("Les émulateurs Firebase sont interdits en production.")
         return self
+
+    @property
+    def utilise_emulateurs(self) -> bool:
+        return bool(self.firestore_emulator_host or self.firebase_auth_emulator_host)
 
     @property
     def parametres_defaut(self) -> dict[str, float | int]:
