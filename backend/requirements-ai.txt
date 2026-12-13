@@ -1,0 +1,61 @@
+
+# SmartAttendance - AI/ML dependencies
+# Python 3.11 / 3.12 - CPU
+
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# ==========================================
+# P1 - Face detection and preprocessing
+# ==========================================
+opencv-python==4.11.0.86
+facenet-pytorch==2.6.0
+Pillow==10.2.0
+
+# ==========================================
+# P2 - Face embeddings and enrollment
+# ==========================================
+torch==2.2.2+cpu
+torchvision==0.17.2+cpu
+
+# Model: InceptionResnetV1 (VGGFace2)
+# Embedding: 512 dimensions
+
+# ==========================================
+# P3 - Face recognition and comparison
+# ==========================================
+numpy==1.26.4
+scipy==1.13.1
+scikit-learn==1.5.2
+
+# Euclidean distance
+# Hungarian algorithm
+# Threshold calibration
+
+# ==========================================
+# P4 - Speaker recognition and AI fusion
+# ==========================================
+torchaudio==2.2.2+cpu
+speechbrain==1.0.3
+huggingface-hub==0.25.2
+soundfile==0.12.1
+librosa==0.10.2.post1
+silero-vad==5.1.2
+
+# Model: speechbrain/spkrec-ecapa-voxceleb
+# Voice embedding: 192 dimensions
+# Cosine similarity
+
+# ==========================================
+# Backend integration
+# ==========================================
+fastapi
+uvicorn
+python-multipart
+firebase-admin
+pydantic
+
+# ==========================================
+# Testing
+# ==========================================
+pytest
+httpx
