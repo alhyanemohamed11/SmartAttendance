@@ -1,18 +1,34 @@
+
 # SmartAttendance — Répartition des tâches IA
 
-## 1. Personne 1 — Détection et prétraitement des visages
+## 1. Personne 1 — Traitement vidéo, détection et prétraitement des visages
 
 **Technologies :** OpenCV et MTCNN (`facenet-pytorch`).
 
-- Installer et configurer OpenCV et `facenet-pytorch`.
-- Récupérer les images envoyées par FastAPI.
-- Détecter, localiser, recadrer et aligner les visages.
-- Vérifier la qualité des visages détectés.
-- Pour l'enrôlement, vérifier que chaque photo contient exactement un visage.
-- Pour l'appel facial, détecter tous les visages présents dans chaque photo.
-- Gérer les images invalides et les cas où aucun visage n'est détecté.
+### Traitement vidéo
 
-**Livrable :** un module Python retournant les visages détectés, recadrés et alignés.
+- Installer et configurer OpenCV et `facenet-pytorch`.
+- Récupérer la vidéo de la salle envoyée par FastAPI.
+- Vérifier que la vidéo est valide et exploitable.
+- Lire la vidéo avec OpenCV VideoCapture.
+- Extraire des images (frames) à intervalles réguliers.
+- Limiter le nombre de frames pour éviter les traitements inutiles.
+- Éliminer les frames floues ou de qualité insuffisante.
+- Gérer les vidéos corrompues, vides ou non supportées.
+
+### Détection et prétraitement facial
+
+- Détecter tous les visages présents dans chaque frame avec MTCNN.
+- Localiser, recadrer et préparer chaque visage.
+- Vérifier la qualité des visages détectés.
+- Convertir les visages au format attendu par FaceNet.
+- Associer chaque visage à l'index de sa frame.
+- Gérer les frames dans lesquelles aucun visage n'est détecté.
+- Pour l'enrôlement, conserver le traitement des photos individuelles.
+- Vérifier que chaque photo d'enrôlement contient exactement un visage.
+- Appliquer le même prétraitement facial aux photos et aux frames vidéo.
+
+**Livrable :** un module Python capable de recevoir une vidéo, d'en extraire des frames et de retourner les visages détectés et préparés pour FaceNet. Le module doit également accepter les photos individuelles d'enrôlement.
 
 ## 2. Personne 2 — Extraction des embeddings et enrôlement facial
 
@@ -26,7 +42,8 @@
 - Associer les embeddings à l'identifiant de l'étudiant.
 - Enregistrer les embeddings de référence de manière sécurisée dans Firestore via le backend FastAPI, après vérification du consentement.
 - Utiliser le même modèle et le même prétraitement pour l'enrôlement et l'appel facial.
-- Générer les embeddings temporaires des visages détectés pendant l'appel, sans les enregistrer dans Firestore.
+- Générer les embeddings temporaires des visages détectés dans les frames de la vidéo.
+- Ne pas enregistrer les embeddings temporaires dans Firestore.
 
 **Livrable :** un module d'extraction des embeddings et d'enrôlement facial permettant de stocker les références biométriques des étudiants.
 
@@ -39,7 +56,9 @@
 - Comparer les embeddings à l'aide de la distance euclidienne.
 - Déterminer et calibrer les seuils de reconnaissance à partir de tests.
 - Identifier les étudiants reconnus et les visages inconnus.
-- Éviter les doublons et fusionner les résultats de plusieurs photos.
+- Éviter d'attribuer plusieurs visages au même étudiant dans une même frame.
+- Fusionner les résultats obtenus à partir des différentes frames de la vidéo.
+- Éviter de compter plusieurs fois un étudiant apparaissant dans plusieurs frames.
 - Classer les résultats : présence proposée, à vérifier ou non reconnu.
 - Ne pas déclarer automatiquement absent un étudiant non reconnu.
 - Retourner les résultats conformément au contrat API.
@@ -53,13 +72,14 @@
 
 ### Intégration faciale (prioritaire)
 
-- Intégrer les modules de détection, d'extraction et de comparaison dans FastAPI.
+- Intégrer les modules de traitement vidéo, de détection, d'extraction et de comparaison dans FastAPI.
 - Charger les modèles IA au démarrage du serveur.
 - Remplacer le service `IAIndisponible` par un service IA opérationnel.
 - Connecter `POST /api/enrolement/visage` au processus d'enrôlement facial.
-- Connecter `POST /api/reconnaissance` au processus de reconnaissance faciale.
+- Connecter `POST /api/reconnaissance` au processus de reconnaissance à partir d'une vidéo.
 - Vérifier les autorisations, notamment l'accès du professeur à sa séance.
-- Respecter les contrats API et Firestore et transmettre les propositions de reconnaissance au client mobile.
+- Respecter les contrats API et Firestore.
+- Transmettre les propositions de reconnaissance au client mobile.
 
 ### Reconnaissance vocale et mode combiné (après stabilisation du facial)
 
@@ -76,30 +96,72 @@
 
 ### Enrôlement — Administrateur
 
-Création du compte → Capture des photos avec consentement → FastAPI → MTCNN → FaceNet → Enregistrement des embeddings de référence dans Firestore.
+Création du compte
+→ Capture des photos individuelles avec consentement
+→ FastAPI
+→ MTCNN
+→ FaceNet
+→ Enregistrement des embeddings de référence dans Firestore.
 
 ### Appel facial — Professeur
 
-Capture des photos de la salle → FastAPI → MTCNN → FaceNet → Embeddings temporaires → Comparaison avec les références Firestore du groupe → Propositions → Validation du professeur → Enregistrement des présences et absences.
+Sélection de la séance
+→ Enregistrement d'une courte vidéo de la salle
+→ Envoi de la vidéo à FastAPI
+→ Extraction des frames avec OpenCV
+→ Détection et préparation des visages avec MTCNN
+→ Extraction des embeddings avec FaceNet
+→ Comparaison avec les références Firestore du groupe
+→ Fusion des résultats des différentes frames
+→ Propositions de présence
+→ Validation du professeur
+→ Enregistrement des présences et absences.
 
-Les photos ne sont pas destinées à être conservées. Seuls les embeddings de référence issus de l'enrôlement sont persistés ; les embeddings de l'appel restent temporaires.
+Les vidéos, frames et photos ne sont pas destinées à être conservées.
+Seuls les embeddings de référence issus de l'enrôlement sont persistés.
+Les embeddings générés pendant l'appel restent temporaires.
 
-## 6. Tâches complémentaires — Responsable non attribué
+## 6. Enchaînement des responsabilités
 
-Ces tâches doivent être attribuées ultérieurement par l'équipe. Elles ne sont affectées à aucune des quatre personnes dans cette répartition.
+| Responsable | Entrée | Sortie |
+|---|---|---|
+| Personne 1 | Vidéo ou photo d'enrôlement | Visages préparés |
+| Personne 2 | Visages préparés | Embeddings de 512 dimensions |
+| Personne 3 | Embeddings temporaires et références | Propositions de reconnaissance |
+| Personne 4 | Modules IA et requêtes API | Intégration FastAPI, voix et fusion |
 
-| Tâche | Responsable | État identifié |
-| --- | --- | --- |
-| Suppression des photos temporaires | Non attribué | Manquant |
-| Mise à jour du statut d'enrôlement | Non attribué | Manquant |
-| Connexion des résultats IA aux écrans Flutter | Non attribué | Incomplet |
-| Validation réelle de l'appel facial | Non attribué | Incomplet |
-| Tests complets des deux parcours | Non attribué | Incomplet |
+## 7. Tâches complémentaires — Responsable non attribué
 
-### Détails des tâches
+Ces tâches doivent être attribuées collectivement.
 
-- [ ] **Suppression des photos temporaires :** garantir le nettoyage côté mobile et serveur après traitement, y compris en cas d'erreur ; ne pas persister les photos ni les embeddings temporaires de l'appel.
-- [ ] **Mise à jour du statut d'enrôlement :** mettre à jour `enrole_visage`, `enrole_visage_le` et les informations de consentement conformément au contrat Firestore, après enregistrement réussi des références.
-- [ ] **Connexion des résultats IA aux écrans Flutter :** activer le parcours caméra réel, afficher les réponses de FastAPI dans `results_screen.dart`, actualiser l'état d'enrôlement et gérer les erreurs.
-- [ ] **Validation réelle de l'appel facial :** permettre au professeur de vérifier et corriger la liste complète des étudiants, puis appeler `POST /api/absences/valider` pour persister les résultats définitifs. Conserver l'appel manuel comme solution de secours.
-- [ ] **Tests complets des deux parcours :** vérifier l'enrôlement (Flutter → FastAPI → IA → Firestore) et l'appel facial (Flutter → FastAPI → IA → comparaison → validation → Firestore), notamment les erreurs, les autorisations, la persistance et l'absence de conservation des données temporaires.
+| Tâche | Responsable |
+|---|---|
+| Capture vidéo et envoi depuis Flutter | Non attribué |
+| Adaptation du contrat API et des interfaces backend | Non attribué |
+| Suppression des médias temporaires | Non attribué |
+| Mise à jour du statut d'enrôlement | Non attribué |
+| Connexion des résultats IA aux écrans Flutter | Non attribué |
+| Validation réelle de l'appel facial | Non attribué |
+| Tests complets des deux parcours | Non attribué |
+
+### Détails
+
+- [ ] Remplacer la capture de photos de la salle par la capture vidéo.
+- [ ] Adapter le transport multipart/form-data entre Flutter et FastAPI.
+- [ ] Supprimer les vidéos, frames, photos et embeddings temporaires après traitement, y compris en cas d'erreur.
+- [ ] Mettre à jour `enrole_visage`, `enrole_visage_le` et les informations de consentement après un enrôlement réussi.
+- [ ] Afficher les résultats réels de FastAPI dans `results_screen.dart`.
+- [ ] Permettre au professeur de corriger et valider la liste complète des étudiants.
+- [ ] Persister les résultats définitifs via `POST /api/absences/valider`.
+- [ ] Tester les parcours complets, les autorisations et la gestion des erreurs.
+
+## 8. Règles communes
+
+- Aucun entraînement de modèle depuis zéro.
+- Les traitements IA sont exécutés côté serveur.
+- Les données biométriques doivent être protégées.
+- Le consentement doit être vérifié avant le traitement biométrique.
+- Les résultats IA restent des propositions.
+- La validation finale appartient au professeur.
+- L'appel manuel reste disponible.
+- La reconnaissance faciale est prioritaire sur la voix et le mode combiné.

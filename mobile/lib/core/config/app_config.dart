@@ -4,10 +4,10 @@ import 'server_config.dart';
 class AppConfig {
   const AppConfig._();
 
-  // Mode fictif ou réel.
+  // Mode réel par défaut.
   static const bool useMock = bool.fromEnvironment(
     'USE_MOCK',
-    defaultValue: true,
+    defaultValue: false,
   );
 
   // Adresse dynamique du serveur FastAPI.

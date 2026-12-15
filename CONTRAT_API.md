@@ -1,53 +1,110 @@
-# Contrat API – SmartAttendance
 
-Backend FastAPI. Préfixe `/api`. Documentation générée : `/docs` et `/openapi.json`
-(désactivables en production avec `ENABLE_DOCS=false`).
-Modèle de données : voir `CONTRAT_FIRESTORE.md`.
+# Contrat API — SmartAttendance
+
+Backend FastAPI.
+
+Préfixe : /api
+
+Documentation interactive :
+
+- /docs
+- /openapi.json
+
+Modèle de données : CONTRAT_FIRESTORE.md.
+
+Contrat des modules IA : CONTRAT_IA.md.
 
 ## 1. Conventions générales
 
 | Sujet | Règle |
 |---|---|
-| Authentification | `Authorization: Bearer <ID token Firebase>` sur toutes les routes sauf `GET /health` |
-| Identité | Le mobile se connecte avec Firebase Auth (email + mot de passe), récupère l'ID token et l'envoie à l'API. FastAPI le vérifie avec le Firebase Admin SDK, puis lit `utilisateurs/{uid}` (rôle, `actif`) |
-| Rôles | `A` = admin, `P` = professeur, `E` = étudiant |
-| Format | JSON UTF-8, champs `snake_case`. Dates en ISO 8601 UTC (`2026-12-11T08:30:00Z`) |
-| Pagination | listes = tableaux JSON ; paramètres `limit` (défaut 100, max 500) et `offset` (défaut 0) |
-| Délais client | 15 s pour la connexion ; 30 s pour les endpoints IA |
-| Fichiers (IA) | photos JPEG/PNG ≤ 8 Mo, 1 à 5 par requête ; audios wav/m4a/mp3/ogg/aac ≤ 10 Mo. Traités en mémoire, jamais conservés |
-| Embeddings | jamais présents dans une réponse |
+| Authentification | Firebase ID Token |
+| En-tête | Authorization: Bearer TOKEN |
+| Rôles | Admin, Professeur, Étudiant |
+| Format | JSON UTF-8 |
+| Nommage | snake_case |
+| Dates | ISO 8601 UTC |
+| Pagination | limit et offset |
+| Limit par défaut | 100 |
+| Limit maximum | 500 |
+| Offset par défaut | 0 |
+| Connexion | 15 secondes |
+| Traitement IA | 30 secondes initialement, à ajuster après mesure |
+| Médias | multipart/form-data |
+| Embeddings | Jamais retournés au client |
 
-### 1.1 Format d'erreur uniforme
+Toutes les routes sont protégées sauf GET /health.
 
-Toutes les erreurs (y compris validation Pydantic, 404 et 500) renvoient exactement deux clés :
+Les jetons sont vérifiés avec Firebase Admin SDK.
+
+Le profil utilisateur est chargé depuis utilisateurs/{uid}.
+
+### 1.1 Rôles
+
+- A : administrateur.
+- P : professeur.
+- E : étudiant.
+
+### 1.2 Format des erreurs
 
 ```json
-{ "code": "seance_deja_validee", "message": "L'appel de cette séance est déjà validé." }
+{
+  "code": "seance_deja_validee",
+  "message": "L'appel de cette séance est déjà validé."
+}
 ```
 
-| HTTP | `code` | Cas |
-|---|---|---|
-| 400 | `requete_invalide` | corps ou paramètre illisible |
-| 401 | `non_authentifie` | en-tête Bearer absent |
-| 401 | `token_invalide` / `token_expire` | jeton refusé par Firebase |
-| 403 | `compte_desactive` | `actif=false` |
-| 403 | `profil_introuvable` | UID Firebase sans document `utilisateurs` |
-| 403 | `acces_refuse` | rôle insuffisant ou ressource d'un autre utilisateur |
-| 404 | `introuvable` | ressource inexistante |
-| 409 | `conflit` (générique), `email_existant`, `matricule_existant`, `code_existant`, `affectation_existante`, `affectation_inexistante`, `conflit_horaire`, `seance_deja_validee`, `reclamation_existante`, `reclamation_deja_traitee`, `absence_non_reclamable`, `ressource_referencee` | règles d'intégrité |
-| 413 | `fichier_trop_volumineux` | taille dépassée |
-| 415 | `type_media_invalide` | format de fichier refusé |
-| 422 | `validation_echouee` | champ invalide ; `appel_incomplet`, `statut_non_final`, `etudiant_hors_groupe`, `consentement_requis`, `aucun_visage`, `plusieurs_visages`, `audio_invalide` |
-| 500 | `erreur_interne` | erreur serveur (détail uniquement dans les logs) |
-| 503 | `service_ia_indisponible` | moteur IA indisponible → **le mobile bascule vers l'appel manuel** |
+Toutes les erreurs doivent respecter ce format.
 
-## 2. Règles métier transverses
+| HTTP | Code |
+|---|---|
+| 400 | requete_invalide |
+| 401 | non_authentifie |
+| 401 | token_invalide |
+| 401 | token_expire |
+| 403 | compte_desactive |
+| 403 | profil_introuvable |
+| 403 | acces_refuse |
+| 404 | introuvable |
+| 409 | conflit |
+| 409 | email_existant |
+| 409 | matricule_existant |
+| 409 | code_existant |
+| 409 | affectation_existante |
+| 409 | affectation_inexistante |
+| 409 | conflit_horaire |
+| 409 | seance_deja_validee |
+| 409 | reclamation_existante |
+| 409 | reclamation_deja_traitee |
+| 409 | absence_non_reclamable |
+| 409 | ressource_referencee |
+| 413 | fichier_trop_volumineux |
+| 415 | type_media_invalide |
+| 422 | validation_echouee |
+| 422 | appel_incomplet |
+| 422 | statut_non_final |
+| 422 | etudiant_hors_groupe |
+| 422 | consentement_requis |
+| 422 | aucun_visage |
+| 422 | plusieurs_visages |
+| 422 | audio_invalide |
+| 422 | video_invalide |
+| 500 | erreur_interne |
+| 503 | service_ia_indisponible |
 
-1. **L'IA ne valide jamais seule une absence.** Les routes `/api/reconnaissance*` ne font que *proposer* ; seul `POST /api/absences/valider`, appelé par le professeur propriétaire de la séance, crée les absences.
-2. **L'appel manuel reste toujours disponible** : aucune route d'appel manuel ne dépend du service IA.
-3. **Un professeur n'accède qu'à ses séances** ; **un étudiant qu'à ses propres absences, réclamations et notifications**.
-4. **Les embeddings ne sont jamais renvoyés** : les schémas de réponse sont explicites (aucun `dict` brut Firestore n'est retourné).
-5. **Actions sensibles journalisées** : création / désactivation de compte, modification du référentiel, validation d'appel, enrôlement, traitement de réclamation, modification des paramètres, ouverture de session.
+Les détails internes des erreurs 500 restent dans les logs.
+
+## 2. Règles métier
+
+1. L'IA propose les présences.
+2. Le professeur valide définitivement l'appel.
+3. L'IA ne valide jamais automatiquement une absence.
+4. L'appel manuel reste disponible.
+5. Un professeur accède uniquement à ses séances.
+6. Un étudiant accède uniquement à ses propres données.
+7. Les embeddings ne sont jamais retournés au client.
+8. Les actions sensibles sont journalisées.
+9. Les médias biométriques ne sont pas conservés durablement.
 
 ## 3. Routes
 
@@ -55,387 +112,1013 @@ Toutes les erreurs (y compris validation Pydantic, 404 et 500) renvoient exactem
 
 | Méthode | Chemin | Rôles | Description |
 |---|---|---|---|
-| GET | `/health` | public | `{ "status": "ok" }` |
-| POST | `/api/session` | A P E | Vérifie le jeton, renvoie le profil (`UtilisateurOut`). Appelé juste après la connexion Firebase |
-| GET | `/api/me` | A P E | Profil courant (restauration de session au démarrage) |
+| GET | /health | Public | Disponibilité |
+| POST | /api/session | A P E | Ouverture de session |
+| GET | /api/me | A P E | Profil courant |
 
 ### 3.2 Utilisateurs
 
 | Méthode | Chemin | Rôles | Description |
 |---|---|---|---|
-| GET | `/api/utilisateurs?role=&q=&groupe_id=&actif=` | A | Liste |
-| POST | `/api/utilisateurs` | A | Crée le compte Firebase + profil (+ étudiant / professeur) |
-| GET | `/api/utilisateurs/{id}` | A | Détail |
-| PATCH | `/api/utilisateurs/{id}` | A | Modifie nom, prénom, `actif`, département, groupe, matricule |
-| DELETE | `/api/utilisateurs/{id}` | A | Désactivation logique (204) |
-| GET | `/api/etudiants?groupe_id=&q=&enrole=` | A, P (ses groupes) | Liste des étudiants avec statut d'enrôlement |
+| GET | /api/utilisateurs | A | Liste |
+| POST | /api/utilisateurs | A | Création |
+| GET | /api/utilisateurs/{id} | A | Détail |
+| PATCH | /api/utilisateurs/{id} | A | Modification |
+| DELETE | /api/utilisateurs/{id} | A | Désactivation |
+| GET | /api/etudiants | A P | Liste des étudiants |
+
+Filtres utilisateurs :
+
+- role
+- q
+- groupe_id
+- actif
+
+Filtres étudiants :
+
+- groupe_id
+- q
+- enrole
+
+Le professeur accède uniquement aux étudiants
+de ses groupes.
 
 ### 3.3 Référentiel
 
 | Méthode | Chemin | Rôles | Description |
 |---|---|---|---|
-| GET | `/api/filieres` | A P E | Liste |
-| POST | `/api/filieres` | A | Crée |
-| PATCH / DELETE | `/api/filieres/{id}` | A | Modifie / supprime (409 si référencée) |
-| GET | `/api/groupes?filiere_id=` | A P E | Liste |
-| POST | `/api/groupes` | A | Crée |
-| PATCH / DELETE | `/api/groupes/{id}` | A | |
-| GET | `/api/modules?filiere_id=` | A P E | Liste |
-| POST | `/api/modules` | A | Crée |
-| PATCH / DELETE | `/api/modules/{id}` | A | |
-| GET | `/api/affectations?professeur_id=&groupe_id=` | A, P (les siennes) | Liste |
-| POST | `/api/affectations` | A | Crée (professeur + module + groupe) |
-| DELETE | `/api/affectations/{id}` | A | Supprime (409 si des séances existent) |
+| GET | /api/filieres | A P E | Liste |
+| POST | /api/filieres | A | Création |
+| PATCH / DELETE | /api/filieres/{id} | A | Gestion |
+| GET | /api/groupes | A P E | Liste |
+| POST | /api/groupes | A | Création |
+| PATCH / DELETE | /api/groupes/{id} | A | Gestion |
+| GET | /api/modules | A P E | Liste |
+| POST | /api/modules | A | Création |
+| PATCH / DELETE | /api/modules/{id} | A | Gestion |
+| GET | /api/affectations | A P | Liste |
+| POST | /api/affectations | A | Création |
+| DELETE | /api/affectations/{id} | A | Suppression |
+
+Filtres :
+
+- Groupes : filiere_id.
+- Modules : filiere_id.
+- Affectations : professeur_id, groupe_id.
+
+Les codes sont uniques et immuables.
+
+La suppression d'une ressource référencée est refusée.
 
 ### 3.4 Séances et appel
 
 | Méthode | Chemin | Rôles | Description |
 |---|---|---|---|
-| GET | `/api/seances?date=&du=&au=&statut=&professeur_id=&groupe_id=` | A P E | P : les siennes ; E : celles de son groupe ; A : toutes. `date=YYYY-MM-DD` (fuseau métier). `statut=validee` = historique |
-| POST | `/api/seances` | A, P | Crée une séance (voir §4.5) |
-| GET | `/api/seances/{id}` | A, P (propriétaire), E (son groupe) | Détail |
-| PATCH | `/api/seances/{id}` | A, P (propriétaire) | Modifie salle / horaires (409 si validée) |
-| DELETE | `/api/seances/{id}` | A, P (propriétaire) | Supprime (409 si validée) |
-| GET | `/api/seances/{id}/appel` | P (propriétaire) | Liste d'appel : séance + étudiants + brouillon éventuel |
-| PUT | `/api/seances/{id}/appel` | P (propriétaire) | Enregistre le brouillon de l'appel (manuel ou issu de l'IA) |
-| POST | `/api/absences/valider` | P (propriétaire) | **Valide l'appel** : crée les absences, clôt la séance, notifie, journalise |
+| GET | /api/seances | A P E | Liste |
+| POST | /api/seances | A P | Création |
+| GET | /api/seances/{id} | A P E | Détail |
+| PATCH | /api/seances/{id} | A P | Modification |
+| DELETE | /api/seances/{id} | A P | Suppression |
+| GET | /api/seances/{id}/appel | P | Liste d'appel |
+| PUT | /api/seances/{id}/appel | P | Brouillon |
+| POST | /api/absences/valider | P | Validation |
 
-### 3.5 Absences, accueil étudiant
+Filtres séances :
 
-| Méthode | Chemin | Rôles | Description |
-|---|---|---|---|
-| GET | `/api/absences?seance_id=&etudiant_id=&statut=` | E (les siennes), P (ses séances), A | Liste |
-| GET | `/api/absences/{id}` | E (la sienne), P (sa séance), A | Détail |
-| GET | `/api/me/accueil` | E | Données de l'accueil étudiant (assiduité, série, semaine, stats par module, prochaine séance) |
+- date
+- du
+- au
+- statut
+- professeur_id
+- groupe_id
+
+Le professeur accède à ses séances.
+
+L'étudiant accède aux séances de son groupe.
+
+Une séance validée ne peut plus être modifiée.
+
+### 3.5 Absences
+
+| Méthode | Chemin | Rôles |
+|---|---|---|
+| GET | /api/absences | A P E |
+| GET | /api/absences/{id} | A P E |
+| GET | /api/me/accueil | E |
+
+Filtres absences :
+
+- seance_id
+- etudiant_id
+- statut
 
 ### 3.6 Réclamations
 
-| Méthode | Chemin | Rôles | Description |
+| Méthode | Chemin | Rôles |
+|---|---|---|
+| POST | /api/reclamations | E |
+| GET | /api/reclamations | A P E |
+| GET | /api/reclamations/{id} | A P E |
+| POST | /api/reclamations/{id}/traiter | A |
+
+Filtre : statut.
+
+Le professeur possède un accès en lecture seule
+aux réclamations concernant ses séances.
+
+### 3.7 Notifications et administration
+
+| Méthode | Chemin | Rôles |
+|---|---|---|
+| GET | /api/notifications | A P E |
+| POST | /api/notifications/{id}/lire | A P E |
+| POST | /api/notifications/lire-tout | A P E |
+| GET | /api/admin/dashboard | A |
+| GET | /api/admin/journaux | A |
+| GET | /api/parametres | A P |
+| PUT | /api/parametres | A |
+
+Filtres :
+
+- Notifications : non_lues.
+- Journaux : type.
+
+### 3.8 Intelligence artificielle
+
+| Méthode | Chemin | Rôles | Sortie |
 |---|---|---|---|
-| POST | `/api/reclamations` | E | Dépose une réclamation sur une de ses absences non justifiées |
-| GET | `/api/reclamations?statut=` | A (toutes), E (les siennes), P (lecture seule, ses séances) | Liste |
-| GET | `/api/reclamations/{id}` | idem | Détail (`id` = `absence_id`) |
-| POST | `/api/reclamations/{id}/traiter` | A | Accepte ou refuse |
-
-### 3.7 Notifications, tableau de bord, paramètres
-
-| Méthode | Chemin | Rôles | Description |
-|---|---|---|---|
-| GET | `/api/notifications?non_lues=true` | A P E | Notifications de l'utilisateur courant |
-| POST | `/api/notifications/{id}/lire` | A P E | Marque une notification lue (204) |
-| POST | `/api/notifications/lire-tout` | A P E | Tout marquer lu (204) |
-| GET | `/api/admin/dashboard` | A | Statistiques globales |
-| GET | `/api/admin/journaux?type=` | A | Journal d'activité |
-| GET | `/api/parametres` | A, P | Seuils et réglages |
-| PUT | `/api/parametres` | A | Modifie les réglages (journalisé) |
-
-### 3.8 IA (contrat figé, implémentations factices au départ)
-
-| Méthode | Chemin | Rôles | Entrée | Sortie |
-|---|---|---|---|---|
-| POST | `/api/enrolement/visage` | A | multipart | `EnrolementOut` |
-| POST | `/api/enrolement/voix` | A | multipart | `EnrolementOut` |
-| POST | `/api/reconnaissance` | P | multipart | `ReconnaissanceOut` |
-| POST | `/api/reconnaissance/voix` | P | multipart | `ReconnaissanceOut` |
-| POST | `/api/reconnaissance/combinee` | P | multipart | `ReconnaissanceOut` |
+| POST | /api/enrolement/visage | A | EnrolementOut |
+| POST | /api/enrolement/voix | A | EnrolementOut |
+| POST | /api/reconnaissance | P | ReconnaissanceOut |
+| POST | /api/reconnaissance/voix | P | ReconnaissanceOut |
+| POST | /api/reconnaissance/combinee | P | ReconnaissanceOut |
 
 ## 4. Schémas JSON
 
-### 4.1 Utilisateurs
+### 4.1 UtilisateurOut
 
-`UtilisateurOut`
 ```json
 {
-  "id": "uid123", "email": "y.elidrissi@fstg.ac.ma",
-  "prenom": "Yasmine", "nom": "El Idrissi",
-  "role": "etudiant", "actif": true,
-  "detail": "SIT2 – G1 · SIT24-001",
-  "departement": null, "avatar_index": 0,
-  "groupe_id": "sit2-g1", "matricule": "SIT24-001",
-  "enrole_visage": true, "enrole_voix": false
+  "id": "uid123",
+  "email": "y.elidrissi@fstg.ac.ma",
+  "prenom": "Yasmine",
+  "nom": "El Idrissi",
+  "role": "etudiant",
+  "actif": true,
+  "detail": "SIT2 - G1",
+  "departement": null,
+  "avatar_index": 0,
+  "groupe_id": "sit2-g1",
+  "matricule": "SIT24-001",
+  "enrole_visage": true,
+  "enrole_voix": false
 }
 ```
-`detail` = « groupe · matricule » pour un étudiant, département pour un professeur / admin. `groupe_id`, `matricule`, `enrole_*` valent `null` hors étudiants.
 
-`UtilisateurCreate` (POST)
+Les champs groupe_id, matricule et enrole_* valent null
+pour les utilisateurs qui ne sont pas étudiants.
+
+### 4.2 UtilisateurCreate
+
 ```json
 {
-  "email": "prenom.nom@fstg.ac.ma", "prenom": "Prénom", "nom": "Nom",
+  "email": "prenom.nom@fstg.ac.ma",
+  "prenom": "Prenom",
+  "nom": "Nom",
   "role": "etudiant",
-  "mot_de_passe_initial": "optionnel, 8 caractères minimum",
-  "departement": "requis pour professeur / admin",
-  "matricule": "requis pour étudiant", "groupe_id": "requis pour étudiant",
+  "mot_de_passe_initial": "MotDePasseTest",
+  "matricule": "SIT24-002",
+  "groupe_id": "sit2-g1",
   "actif": true
 }
 ```
-Réponse 201 : `UtilisateurOut` + `"mot_de_passe_temporaire"` (présent **uniquement** si le mot de passe a été généré ; affiché une seule fois, jamais stocké).
 
-`UtilisateurUpdate` (PATCH) : `prenom?`, `nom?`, `actif?`, `departement?`, `groupe_id?`, `matricule?` (l'email n'est pas modifiable).
+Le département est obligatoire pour les professeurs
+et les administrateurs.
 
-`EtudiantOut`
-```json
-{ "id": "uid123", "prenom": "Yasmine", "nom": "El Idrissi", "matricule": "SIT24-001",
-  "groupe_id": "sit2-g1", "groupe": "SIT2 – G1", "avatar_index": 0,
-  "enrole_visage": true, "enrole_voix": false }
-```
+Le matricule et le groupe sont obligatoires
+pour les étudiants.
 
-### 4.2 Référentiel
+Le mot de passe initial est facultatif.
 
-```json
-// FiliereOut
-{ "id": "sit", "code": "SIT", "libelle": "Sécurité IT" }
-// GroupeOut
-{ "id": "sit2-g1", "code": "SIT2-G1", "libelle": "SIT2 – G1", "filiere_id": "sit",
-  "filiere": "Sécurité IT", "annee_universitaire": "2026/2027", "effectif": 24 }
-// ModuleOut
-{ "id": "sit201", "code": "SIT201", "libelle": "Cryptographie", "filiere_id": "sit",
-  "filiere": "Sécurité IT", "heures": 42 }
-// AffectationOut
-{ "id": "p1__sit201__sit2-g1", "professeur_id": "p1", "professeur": "Pr. K. Benjelloun",
-  "module_id": "sit201", "module": "Cryptographie", "groupe_id": "sit2-g1", "groupe": "SIT2 – G1" }
-```
-Création : `FiliereCreate {code, libelle}`, `GroupeCreate {code, libelle, filiere_id, annee_universitaire}`, `ModuleCreate {code, libelle, filiere_id, heures}`, `AffectationCreate {professeur_id, module_id, groupe_id}`. Le `code` n'est pas modifiable.
+S'il est fourni, il doit contenir au moins huit caractères.
 
-### 4.3 Séances
+Si le serveur génère le mot de passe, la réponse 201
+contient mot_de_passe_temporaire.
 
-`SeanceOut`
+Ce mot de passe est affiché une seule fois.
+
+### 4.3 UtilisateurUpdate
+
+Champs modifiables :
+
+- prenom
+- nom
+- actif
+- departement
+- groupe_id
+- matricule
+
+L'email n'est pas modifiable.
+
+### 4.4 EtudiantOut
+
 ```json
 {
-  "id": "s1", "module_id": "sit203", "module": "Programmation mobile",
-  "groupe_id": "sit2-g1", "groupe": "SIT2 – G1",
-  "professeur_id": "p1", "professeur": "Pr. K. Benjelloun",
-  "salle": "Salle B12",
-  "debut": "2026-12-11T08:30:00Z", "fin": "2026-12-11T10:15:00Z",
-  "effectif": 24, "presents": 22, "mode": "manuel", "validee": true
+  "id": "uid123",
+  "prenom": "Yasmine",
+  "nom": "El Idrissi",
+  "matricule": "SIT24-001",
+  "groupe_id": "sit2-g1",
+  "groupe": "SIT2 - G1",
+  "avatar_index": 0,
+  "enrole_visage": true,
+  "enrole_voix": false
 }
 ```
-`presents` et `mode` valent `null` tant que la séance n'est pas validée.
 
-### 4.4 Appel
+### 4.5 FiliereOut
 
-`GET /api/seances/{id}/appel` → `AppelOut`
 ```json
 {
-  "seance": { "...": "SeanceOut" },
+  "id": "sit",
+  "code": "SIT",
+  "libelle": "Securite IT"
+}
+```
+
+FiliereCreate :
+
+- code
+- libelle
+
+### 4.6 GroupeOut
+
+```json
+{
+  "id": "sit2-g1",
+  "code": "SIT2-G1",
+  "libelle": "SIT2 - G1",
+  "filiere_id": "sit",
+  "filiere": "Securite IT",
+  "annee_universitaire": "2026/2027",
+  "effectif": 24
+}
+```
+
+GroupeCreate :
+
+- code
+- libelle
+- filiere_id
+- annee_universitaire
+
+### 4.7 ModuleOut
+
+```json
+{
+  "id": "sit201",
+  "code": "SIT201",
+  "libelle": "Cryptographie",
+  "filiere_id": "sit",
+  "filiere": "Securite IT",
+  "heures": 42
+}
+```
+
+ModuleCreate :
+
+- code
+- libelle
+- filiere_id
+- heures
+
+### 4.8 AffectationOut
+
+```json
+{
+  "id": "p1__sit201__sit2-g1",
+  "professeur_id": "p1",
+  "professeur": "Pr. Benjelloun",
+  "module_id": "sit201",
+  "module": "Cryptographie",
+  "groupe_id": "sit2-g1",
+  "groupe": "SIT2 - G1"
+}
+```
+
+AffectationCreate :
+
+- professeur_id
+- module_id
+- groupe_id
+
+### 4.9 SeanceOut
+
+```json
+{
+  "id": "s1",
+  "module_id": "sit203",
+  "module": "Programmation mobile",
+  "groupe_id": "sit2-g1",
+  "groupe": "SIT2 - G1",
+  "professeur_id": "p1",
+  "professeur": "Pr. Benjelloun",
+  "salle": "Salle B12",
+  "debut": "2026-12-11T08:30:00Z",
+  "fin": "2026-12-11T10:15:00Z",
+  "effectif": 24,
+  "presents": 22,
+  "mode": "manuel",
+  "validee": true
+}
+```
+
+Les champs presents et mode valent null
+tant que la séance n'est pas validée.
+
+### 4.10 SeanceCreate
+
+```json
+{
+  "module_id": "sit203",
+  "groupe_id": "sit2-g1",
+  "professeur_id": "p1",
+  "salle": "Salle B12",
+  "debut": "2026-12-11T08:30:00Z",
+  "fin": "2026-12-11T10:15:00Z"
+}
+```
+
+Règles :
+
+- professeur_id obligatoire pour l'administrateur.
+- Pour un professeur, utiliser son propre identifiant.
+- Affectation valide obligatoire.
+- Heure de fin supérieure à l'heure de début.
+- Durée maximale de six heures.
+- Même jour métier.
+- Aucun conflit horaire.
+
+### 4.11 AppelOut
+
+GET /api/seances/{id}/appel
+
+```json
+{
+  "seance": {
+    "...": "SeanceOut"
+  },
   "mode": "visage",
   "etudiants": [
-    { "id": "uid123", "prenom": "Yasmine", "nom": "El Idrissi", "matricule": "SIT24-001",
-      "avatar_index": 0, "enrole_visage": true, "enrole_voix": false, "statut": "absent" }
+    {
+      "id": "uid123",
+      "prenom": "Yasmine",
+      "nom": "El Idrissi",
+      "matricule": "SIT24-001",
+      "avatar_index": 0,
+      "enrole_visage": true,
+      "enrole_voix": false,
+      "statut": "absent"
+    }
   ]
 }
 ```
-`statut` = valeur du brouillon, ou `absent` par défaut.
 
-`PUT /api/seances/{id}/appel` (brouillon) → corps puis réponse `AppelOut`
-```json
-{ "mode": "manuel",
-  "statuts": [ { "etudiant_id": "uid123", "statut": "present" } ] }
-```
-Statuts acceptés dans un brouillon : `present`, `absent`, `a_verifier`, `non_reconnu`.
+Sans brouillon, l'appel manuel utilise absent par défaut.
 
-`POST /api/absences/valider` → corps `ValiderRequest`
+Les propositions IA utilisent leurs propres statuts.
+
+### 4.12 Brouillon d'appel
+
+PUT /api/seances/{id}/appel
+
 ```json
 {
-  "seance_id": "s2", "mode": "visage",
+  "mode": "visage",
   "statuts": [
-    { "etudiant_id": "uid123", "statut": "present", "score": 0.52 },
-    { "etudiant_id": "uid456", "statut": "absent", "score": null }
+    {
+      "etudiant_id": "uid123",
+      "statut": "present"
+    },
+    {
+      "etudiant_id": "uid456",
+      "statut": "a_verifier"
+    }
   ]
 }
 ```
-- `statuts` doit contenir **exactement** les étudiants du groupe (sinon 422 `appel_incomplet` / `etudiant_hors_groupe`).
-- Seuls `present` et `absent` sont acceptés (sinon 422 `statut_non_final`) : le professeur tranche tous les cas `a_verifier` et `non_reconnu`.
-- `score` est optionnel (conservé sur l'absence pour la réclamation).
 
-Réponse 200 `ValiderOut`
-```json
-{ "seance": { "...": "SeanceOut" }, "presents": 22, "absents": 2,
-  "absences_creees": 2, "notifications_envoyees": 2 }
-```
-Séance déjà validée → 409 `seance_deja_validee`.
+Statuts autorisés :
 
-### 4.5 Création de séance
+- present
+- absent
+- a_verifier
+- non_reconnu
 
-`SeanceCreate` (POST /api/seances)
-```json
-{ "module_id": "sit202", "groupe_id": "sit2-g2", "professeur_id": "p3",
-  "salle": "Amphi 3",
-  "debut": "2026-12-14T14:30:00Z", "fin": "2026-12-14T16:15:00Z" }
-```
-- `professeur_id` : obligatoire pour un admin, ignoré pour un professeur (utilisé : lui-même).
-- Il faut une affectation `(professeur, module, groupe)` (sinon 409 `affectation_inexistante`).
-- `fin > debut`, durée ≤ 6 h, même jour métier (sinon 422 `validation_echouee`).
-- Chevauchement du professeur ou du groupe → 409 `conflit_horaire`.
+Le brouillon doit être fusionné avec les données existantes.
 
-### 4.6 Absences et accueil étudiant
+### 4.13 ValiderRequest
 
-`AbsenceOut`
+POST /api/absences/valider
+
 ```json
 {
-  "id": "s2__uid123", "seance_id": "s2",
-  "module": "Cryptographie", "professeur": "Pr. K. Benjelloun", "salle": "Salle B12",
-  "debut": "2026-12-05T10:30:00Z", "fin": "2026-12-05T12:15:00Z",
-  "mode": "visage", "statut": "non_justifiee", "score": 1.18,
-  "reclamation_id": null,
-  "etudiant": { "id": "uid123", "prenom": "Yasmine", "nom": "El Idrissi", "matricule": "SIT24-001" }
+  "seance_id": "s2",
+  "mode": "visage",
+  "statuts": [
+    {
+      "etudiant_id": "uid123",
+      "statut": "present",
+      "score": 0.52
+    },
+    {
+      "etudiant_id": "uid456",
+      "statut": "absent",
+      "score": null
+    }
+  ]
 }
 ```
-`etudiant` n'est renvoyé qu'aux rôles `A` et `P`.
 
-`GET /api/me/accueil` → `AccueilEtudiantOut`
+Règles :
+
+- Tous les étudiants actifs du groupe doivent être inclus.
+- Aucun étudiant extérieur au groupe.
+- Aucun doublon.
+- Seuls present et absent sont acceptés.
+- Le score est facultatif.
+- Le professeur tranche les statuts incertains.
+
+### 4.14 ValiderOut
+
 ```json
 {
-  "groupe": "SIT2 – G1",
-  "assiduite": 0.88, "absences": 6, "seances": 54, "serie": 6,
-  "semaine": ["present", "present", "absent", "aujourdhui", "a_venir", "libre"],
-  "prochaine_seance": { "...": "SeanceOut ou null" },
+  "seance": {
+    "...": "SeanceOut"
+  },
+  "presents": 22,
+  "absents": 2,
+  "absences_creees": 2,
+  "notifications_envoyees": 2
+}
+```
+
+### 4.15 AbsenceOut
+
+```json
+{
+  "id": "s2__uid123",
+  "seance_id": "s2",
+  "module": "Cryptographie",
+  "professeur": "Pr. Benjelloun",
+  "salle": "Salle B12",
+  "debut": "2026-12-05T10:30:00Z",
+  "fin": "2026-12-05T12:15:00Z",
+  "mode": "visage",
+  "statut": "non_justifiee",
+  "score": 1.18,
+  "reclamation_id": null,
+  "etudiant": {
+    "id": "uid123",
+    "prenom": "Yasmine",
+    "nom": "El Idrissi",
+    "matricule": "SIT24-001"
+  }
+}
+```
+
+Le bloc etudiant est retourné uniquement
+aux administrateurs et professeurs autorisés.
+
+### 4.16 AccueilEtudiantOut
+
+```json
+{
+  "groupe": "SIT2 - G1",
+  "assiduite": 0.88,
+  "absences": 6,
+  "seances": 54,
+  "serie": 6,
+  "semaine": [
+    "present",
+    "present",
+    "absent",
+    "aujourdhui",
+    "a_venir",
+    "libre"
+  ],
+  "prochaine_seance": null,
   "stats_modules": [
-    { "module_id": "sit204", "module": "Conduite de projet", "absences": 3, "seances": 12, "seuil": 4 }
+    {
+      "module_id": "sit204",
+      "module": "Conduite de projet",
+      "absences": 3,
+      "seances": 12,
+      "seuil": 4
+    }
   ],
   "non_lues": 2
 }
 ```
-- `assiduite = 1 - absences / seances` (séances validées du groupe).
-- `semaine` : 6 entrées, lundi à samedi.
-- `serie` : nombre de séances validées consécutives (les plus récentes) sans absence.
 
-### 4.7 Réclamations
+La semaine contient six entrées, du lundi au samedi.
 
-`ReclamationCreate` (POST, rôle E)
-```json
-{ "absence_id": "s2__uid123", "motif": "erreur_reconnaissance",
-  "description": "J'étais au deuxième rang.", "justificatif_nom": null }
-```
-Conditions : l'absence appartient à l'étudiant et est `non_justifiee` (sinon 403 / 409 `absence_non_reclamable`) ; une seule réclamation par absence (409 `reclamation_existante`). Effet : l'absence passe à `en_reclamation`, les admins sont notifiés.
+La série représente les séances validées consécutives
+sans absence selon les règles métier.
 
-`ReclamationOut`
+### 4.17 ReclamationCreate
+
 ```json
 {
-  "id": "s2__uid123", "absence_id": "s2__uid123",
-  "etudiant": { "id": "uid123", "prenom": "Yasmine", "nom": "El Idrissi",
-                "matricule": "SIT24-001", "groupe": "SIT2 – G1", "avatar_index": 0 },
-  "module": "Cryptographie", "date_absence": "2026-12-05T10:30:00Z",
-  "motif": "erreur_reconnaissance", "description": "…", "cree_le": "2026-12-06T09:00:00Z",
-  "statut": "en_attente", "reponse": null, "justificatif": null,
-  "mode": "visage", "distance": 1.18
+  "absence_id": "s2__uid123",
+  "motif": "erreur_reconnaissance",
+  "description": "J'etais present.",
+  "justificatif_nom": null
 }
 ```
-`distance` = score IA de l'absence (`null` en appel manuel).
 
-`TraiterRequest` (POST /api/reclamations/{id}/traiter, rôle A)
+Conditions :
+
+- L'absence appartient à l'étudiant.
+- L'absence est non_justifiee.
+- Une seule réclamation par absence.
+
+### 4.18 ReclamationOut
+
 ```json
-{ "decision": "acceptee", "reponse": "Certificat valide, absence justifiée." }
+{
+  "id": "s2__uid123",
+  "absence_id": "s2__uid123",
+  "etudiant": {
+    "id": "uid123",
+    "prenom": "Yasmine",
+    "nom": "El Idrissi",
+    "matricule": "SIT24-001",
+    "groupe": "SIT2 - G1",
+    "avatar_index": 0
+  },
+  "module": "Cryptographie",
+  "date_absence": "2026-12-05T10:30:00Z",
+  "motif": "erreur_reconnaissance",
+  "description": "J'etais present.",
+  "cree_le": "2026-12-06T09:00:00Z",
+  "statut": "en_attente",
+  "reponse": null,
+  "justificatif": null,
+  "mode": "visage",
+  "distance": 1.18
+}
 ```
-`reponse` optionnelle (≤ 500 car.). Si `acceptee` → absence `justifiee` ; si `refusee` → absence `non_justifiee`. L'étudiant est notifié. Déjà traitée → 409 `reclamation_deja_traitee`.
 
-### 4.8 Notifications, journal, tableau de bord, paramètres
+### 4.19 TraiterRequest
 
 ```json
-// NotificationOut
-{ "id": "n1", "type": "absence", "titre": "Absence enregistrée",
-  "message": "Conduite de projet · validée par Pr. H. Ouali",
-  "date": "2026-12-09T12:20:00Z", "lue": false }
+{
+  "decision": "acceptee",
+  "reponse": "Absence justifiee."
+}
+```
 
-// JournalOut
-{ "type": "validation", "texte": "Pr. Benjelloun a validé l'appel · Programmation mobile",
-  "date": "2026-12-11T09:42:00Z" }
+Décisions :
 
-// DashboardOut
+- acceptee
+- refusee
+
+La réponse est facultative, maximum 500 caractères.
+
+### 4.20 NotificationOut
+
+```json
+{
+  "id": "n1",
+  "type": "absence",
+  "titre": "Absence enregistree",
+  "message": "Cryptographie",
+  "date": "2026-12-09T12:20:00Z",
+  "lue": false
+}
+```
+
+### 4.21 JournalOut
+
+```json
+{
+  "type": "validation",
+  "texte": "Le professeur a valide l'appel.",
+  "date": "2026-12-11T09:42:00Z"
+}
+```
+
+### 4.22 DashboardOut
+
+```json
 {
   "taux_global": 0.88,
-  "taux_semaine": [0.93, 0.89, 0.95, 0.86, 0.91, 0.78],
-  "etudiants": 312, "professeurs": 24, "seances_semaine": 86,
+  "taux_semaine": [
+    0.93,
+    0.89,
+    0.95,
+    0.86,
+    0.91,
+    0.78
+  ],
+  "etudiants": 312,
+  "professeurs": 24,
+  "seances_semaine": 86,
   "reclamations_en_attente": 3,
-  "groupes": [ { "libelle": "SIT2 – G1", "filiere": "Sécurité IT", "effectif": 24, "taux": 0.91 } ],
-  "enrolement": [ { "groupe_id": "sit2-g1", "groupe": "SIT2 – G1", "enroles": 21, "total": 24 } ],
-  "journal": [ { "type": "validation", "texte": "…", "date": "…" } ]
+  "groupes": [
+    {
+      "libelle": "SIT2 - G1",
+      "filiere": "Securite IT",
+      "effectif": 24,
+      "taux": 0.91
+    }
+  ],
+  "enrolement": [
+    {
+      "groupe_id": "sit2-g1",
+      "groupe": "SIT2 - G1",
+      "enroles": 21,
+      "total": 24
+    }
+  ],
+  "journal": [
+    {
+      "type": "validation",
+      "texte": "Appel valide",
+      "date": "2026-12-11T09:42:00Z"
+    }
+  ]
 }
-
-// ParametresOut = ParametresIn (PUT)
-{ "seuil_bas": 0.90, "seuil_haut": 1.10,
-  "voix_seuil_present": 0.75, "voix_seuil_verifier": 0.55,
-  "poids_visage": 0.6, "poids_voix": 0.4, "seuil_absences": 4 }
 ```
-Contraintes : `0.5 ≤ seuil_bas < seuil_haut ≤ 1.5` ; `voix_seuil_verifier < voix_seuil_present` ; `poids_visage + poids_voix = 1`.
 
-## 5. Contrat IA (figé)
+### 4.23 ParametresOut / ParametresIn
 
-Les cinq endpoints existent dès maintenant avec des **implémentations factices** (`backend/app/ia/`). Les 4 personnes IA remplacent les modules sans changer ce contrat (voir `GUIDE_IA.md`).
-
-### 5.1 Enrôlement
-
-`POST /api/enrolement/visage` — `multipart/form-data`, rôle A
-
-| Champ | Type | Règle |
-|---|---|---|
-| `etudiant_id` | texte | requis |
-| `consentement` | texte `true` | requis, sinon 422 `consentement_requis` |
-| `photos` | fichier ×1 à 5 | un seul visage par photo (sinon 422 `aucun_visage` / `plusieurs_visages`) |
-
-`POST /api/enrolement/voix` — `multipart/form-data`, rôle A : `etudiant_id`, `consentement`, `audios` (fichier ×1 à 5).
-
-Réponse `EnrolementOut`
 ```json
-{ "etudiant_id": "uid123", "modalite": "visage", "enrole": true,
-  "nb_echantillons": 1, "qualite": 0.97 }
+{
+  "seuil_bas": 0.90,
+  "seuil_haut": 1.10,
+  "voix_seuil_present": 0.75,
+  "voix_seuil_verifier": 0.55,
+  "poids_visage": 0.6,
+  "poids_voix": 0.4,
+  "seuil_absences": 4
+}
 ```
 
-### 5.2 Reconnaissance
+Contraintes :
 
-| Route | Champs multipart | Métrique |
+- 0.5 <= seuil_bas < seuil_haut <= 1.5.
+- voix_seuil_verifier < voix_seuil_present.
+- poids_visage + poids_voix = 1.
+
+## 5. Contrat IA
+
+Les endpoints IA doivent respecter les schémas communs.
+
+Tant que les moteurs réels ne sont pas disponibles,
+les services peuvent retourner HTTP 503.
+
+### 5.1 Enrôlement facial
+
+POST /api/enrolement/visage
+
+Rôle : A.
+
+Content-Type : multipart/form-data.
+
+| Champ | Type | Contrainte |
 |---|---|---|
-| `POST /api/reconnaissance` | `seance_id`, `photos` ×1 à 5 | `distance_euclidienne` (plus petit = meilleur) |
-| `POST /api/reconnaissance/voix` | `seance_id`, `audios` ×1 à 10 | `similarite_cosinus` (plus grand = meilleur) |
-| `POST /api/reconnaissance/combinee` | `seance_id`, `photos` ×1 à 5, `audios` ×1 à 10 | `confiance_fusion` (0 à 1, plus grand = meilleur) |
+| etudiant_id | Texte | Obligatoire |
+| consentement | Texte | true |
+| photos | Fichiers | 1 à 5 photos |
 
-Réponse `ReconnaissanceOut`
+Contraintes :
+
+- JPEG ou PNG.
+- 8 Mo maximum par photo.
+- Exactement un visage par photo.
+- Consentement biométrique obligatoire.
+
+Les photos sont utilisées pour générer
+l'embedding de référence.
+
+### 5.2 Enrôlement vocal
+
+POST /api/enrolement/voix
+
+Rôle : A.
+
+| Champ | Type | Contrainte |
+|---|---|---|
+| etudiant_id | Texte | Obligatoire |
+| consentement | Texte | true |
+| audios | Fichiers | 1 à 5 |
+
+Formats :
+
+- WAV
+- M4A
+- MP3
+- OGG
+- AAC
+
+Taille maximale : 10 Mo par fichier.
+
+### 5.3 EnrolementOut
+
+```json
+{
+  "etudiant_id": "uid123",
+  "modalite": "visage",
+  "enrole": true,
+  "nb_echantillons": 3,
+  "qualite": 0.97
+}
+```
+
+Modalités :
+
+- visage
+- voix
+
+### 5.4 Reconnaissance faciale par vidéo
+
+POST /api/reconnaissance
+
+Rôle : P.
+
+Content-Type : multipart/form-data.
+
+| Champ | Type | Contrainte |
+|---|---|---|
+| seance_id | Texte | Obligatoire |
+| video | Fichier | Une vidéo MP4 |
+
+Contraintes vidéo :
+
+- Format MP4.
+- Durée maximale : 15 secondes.
+- Taille maximale : 30 Mo.
+- Résolution cible : 720p.
+- Audio désactivé en mode facial.
+- Une seule vidéo par requête.
+
+Le serveur doit vérifier le contenu réel du fichier.
+
+Une extension MP4 seule ne suffit pas à prouver
+que la vidéo est valide.
+
+### 5.5 Traitement vidéo
+
+Le backend :
+
+1. Vérifie l'authentification.
+2. Vérifie le rôle professeur.
+3. Vérifie les droits sur la séance.
+4. Vérifie que la séance n'est pas validée.
+5. Vérifie le média reçu.
+6. Transmet la vidéo au module IA.
+7. Extrait les frames avec OpenCV.
+8. Détecte les visages avec MTCNN.
+9. Génère les embeddings avec FaceNet.
+10. Compare les embeddings aux références.
+11. Fusionne les observations multi-frames.
+12. Retourne les propositions.
+
+Paramètres initiaux :
+
+- Une frame par seconde.
+- Maximum 15 frames.
+- Extraction réalisée côté serveur.
+
+### 5.6 Reconnaissance vocale
+
+POST /api/reconnaissance/voix
+
+Rôle : P.
+
+| Champ | Type | Contrainte |
+|---|---|---|
+| seance_id | Texte | Obligatoire |
+| audios | Fichiers | 1 à 10 |
+
+Métrique : similarite_cosinus.
+
+### 5.7 Reconnaissance combinée
+
+POST /api/reconnaissance/combinee
+
+Rôle : P.
+
+| Champ | Type | Contrainte |
+|---|---|---|
+| seance_id | Texte | Obligatoire |
+| video | Fichier | Une vidéo MP4 |
+| audios | Fichiers | 1 à 10 |
+
+La vidéo respecte les contraintes du mode facial.
+
+Les audios respectent les contraintes du mode vocal.
+
+Métrique : confiance_fusion.
+
+### 5.8 ReconnaissanceOut
+
 ```json
 {
   "seance_id": "s2",
   "mode": "visage",
   "metrique": "distance_euclidienne",
-  "seuils": { "bas": 0.90, "haut": 1.10 },
-  "nb_photos": 3,
-  "nb_visages_detectes": 22,
+  "seuils": {
+    "bas": 0.90,
+    "haut": 1.10
+  },
+  "nb_photos": 10,
+  "nb_visages_detectes": 42,
   "resultats": [
-    { "etudiant_id": "uid123", "statut": "present",     "score": 0.52 },
-    { "etudiant_id": "uid456", "statut": "a_verifier",  "score": 1.02 },
-    { "etudiant_id": "uid789", "statut": "non_reconnu", "score": null }
+    {
+      "etudiant_id": "uid123",
+      "statut": "present",
+      "score": 0.52
+    },
+    {
+      "etudiant_id": "uid456",
+      "statut": "a_verifier",
+      "score": 1.02
+    },
+    {
+      "etudiant_id": "uid789",
+      "statut": "non_reconnu",
+      "score": null
+    }
   ]
 }
 ```
 
-Garanties du contrat :
-- `resultats` contient **une entrée par étudiant du groupe de la séance**, jamais d'autre étudiant.
-- `statut` ∈ `present` \| `a_verifier` \| `non_reconnu`. **Jamais `absent`** : l'IA ne décide pas d'une absence.
-- `score` vaut `null` si aucun candidat n'a été trouvé.
-- `seuils` : visage = `{bas, haut}` ; voix = `{present, verifier}` ; combinée = `{present, verifier}`.
-- `mode` : `visage` \| `voix` \| `combine`.
-- Les résultats sont des **propositions** : le professeur les vérifie, puis valide via `POST /api/absences/valider`.
+Le champ nb_photos est conservé pour la compatibilité
+avec les modèles existants.
 
-### 5.3 Indisponibilité
+Pour une reconnaissance vidéo, il représente
+le nombre de frames analysées.
 
-Si le moteur est indisponible (modèle non chargé, erreur interne, `IA_FORCE_UNAVAILABLE=true`) :
+Pour le mode vocal seul, il vaut 0.
 
-```
-HTTP 503
-{ "code": "service_ia_indisponible", "message": "Le service de reconnaissance est indisponible. Utilisez l'appel manuel." }
-```
-Le mobile affiche l'écran « IA indisponible » et propose l'appel manuel.
+nb_visages_detectes représente le nombre total
+d'observations faciales détectées.
 
-## 6. Correspondance avec le mobile
+Ce nombre peut être supérieur au nombre d'étudiants,
+car un même étudiant peut apparaître dans plusieurs frames.
 
-| Modèle Dart | Schéma API |
+### 5.9 Statuts IA
+
+| Statut | Signification |
 |---|---|
-| `AppUser` | `UtilisateurOut` |
-| `Etudiant` | `EtudiantOut` |
-| `Seance` | `SeanceOut` |
-| `FaceMatch` | `ReconnaissanceOut.resultats[]` + `EtudiantOut` (confiance calculée côté mobile à partir de `score`) |
-| `Absence` | `AbsenceOut` |
-| `Reclamation` | `ReclamationOut` |
-| `AppNotification` | `NotificationOut` |
-| `ModuleStat` | `AccueilEtudiantOut.stats_modules[]` |
-| `GroupeStat`, `JournalEntry`, `DashboardStats` | `DashboardOut` |
-| `ModuleInfo` | `ModuleOut` |
-| `Affectation` | `AffectationOut` |
-| `Seuils` | `ParametresOut` |
+| present | Présence proposée |
+| a_verifier | Reconnaissance incertaine |
+| non_reconnu | Identité non confirmée |
+
+Le statut absent ne doit jamais être produit
+automatiquement par le moteur IA.
+
+### 5.10 Métriques
+
+| Mode | Métrique | Interprétation |
+|---|---|---|
+| visage | distance_euclidienne | Plus petit = meilleur |
+| voix | similarite_cosinus | Plus grand = meilleur |
+| combine | confiance_fusion | Plus grand = meilleur |
+
+Pour le visage :
+
+- Distance <= seuil_bas : present.
+- Distance > seuil_bas et <= seuil_haut : a_verifier.
+- Distance > seuil_haut : non_reconnu.
+
+Pour la voix :
+
+- Similarité >= voix_seuil_present : present.
+- Similarité >= voix_seuil_verifier mais inférieure
+  au seuil de présence : a_verifier.
+- Similarité inférieure au seuil de vérification :
+  non_reconnu.
+
+Les seuils sont calibrés à partir des tests.
+
+### 5.11 Garanties
+
+- Une seule proposition par étudiant du groupe.
+- Aucun étudiant extérieur au groupe dans les résultats.
+- Aucun doublon.
+- Aucun embedding retourné.
+- Fusion des observations multi-frames.
+- Aucun étudiant déclaré absent automatiquement.
+- Validation finale obligatoire par le professeur.
+
+### 5.12 Exemple de requête vidéo
+
+```bash
+curl -X POST http://localhost:8000/api/reconnaissance \
+  -H "Authorization: Bearer FIREBASE_ID_TOKEN" \
+  -F "seance_id=s2" \
+  -F "video=@classe.mp4;type=video/mp4"
+```
+
+Sous Windows, utiliser curl.exe et adapter
+la syntaxe de continuation des lignes au terminal.
+
+### 5.13 Gestion des erreurs IA
+
+| Situation | HTTP | Code |
+|---|---|---|
+| Vidéo trop volumineuse | 413 | fichier_trop_volumineux |
+| Format non autorisé | 415 | type_media_invalide |
+| Vidéo corrompue | 422 | video_invalide |
+| Durée excessive | 422 | video_invalide |
+| Consentement absent | 422 | consentement_requis |
+| Aucun visage en enrôlement | 422 | aucun_visage |
+| Plusieurs visages en enrôlement | 422 | plusieurs_visages |
+| Audio invalide | 422 | audio_invalide |
+| Moteur indisponible | 503 | service_ia_indisponible |
+
+Une vidéo valide sans visage exploitable doit produire
+des propositions non_reconnu plutôt que des absences.
+
+En cas d'indisponibilité du moteur,
+le mobile propose l'appel manuel.
+
+## 6. Gestion des médias
+
+Les photos, vidéos, frames et audios sont utilisés
+uniquement pour le traitement nécessaire.
+
+Ils ne doivent pas être conservés durablement.
+
+Les fichiers temporaires nécessaires au décodage
+doivent être supprimés après utilisation.
+
+Le nettoyage doit également être effectué en cas d'erreur.
+
+Firestore conserve les références biométriques autorisées,
+pas les vidéos ni les frames.
+
+## 7. Sécurité
+
+- Vérification des jetons Firebase.
+- Contrôle des rôles.
+- Contrôle de propriété des ressources.
+- Validation des tailles et contenus.
+- Limitation des traitements vidéo.
+- Protection des références biométriques.
+- Consentement obligatoire.
+- HTTPS pour les données réelles.
+- Journalisation sans exposition des données sensibles.
+
+## 8. Compatibilité
+
+L'enrôlement facial conserve le champ photos.
+
+Les endpoints de reconnaissance faciale et combinée
+utilisent désormais le champ video.
+
+Le champ photos n'est plus utilisé pour l'appel facial.
+
+Le schéma ReconnaissanceOut conserve nb_photos
+pour éviter une rupture inutile des modèles existants.
+
+Les routes métier et les collections Firestore
+ne nécessitent pas de changement lié à la vidéo.
+
+## 9. Tests de conformité
+
+Les tests backend doivent vérifier :
+
+- L'existence des routes.
+- Les rôles autorisés.
+- Les schémas de réponse.
+- Le format des erreurs.
+- Les contrôles métier.
+- Les fichiers multipart.
+- Les limites vidéo.
+- Les statuts IA.
+- L'absence d'embeddings dans les réponses.
+- La validation définitive.
+- Le fonctionnement indépendant de l'appel manuel.
+
+## 10. Évolution du contrat
+
+Toute modification doit être validée par l'équipe.
+
+Les changements doivent être synchronisés entre :
+
+- Flutter.
+- FastAPI.
+- Les modules IA.
+- Les tests.
+- La documentation.
+
+Ce contrat décrit le comportement cible.
+
+L'implémentation vidéo et les modules IA doivent être
+préparés, développés et testés avant validation finale.

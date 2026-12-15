@@ -1,211 +1,571 @@
+
 # SmartAttendance — Backend FastAPI
 
-Socle de l'API décrite dans `../CONTRAT_API.md` et `../CONTRAT_FIRESTORE.md`.
+Backend de gestion des présences, des absences,
+des utilisateurs et des traitements IA.
 
-**Déjà en place (P2) :**
-- les **51 opérations** de `CONTRAT_API.md` §3, avec leurs schémas Pydantic
-  (entrées et sorties) et le **contrôle des rôles** sur chaque route ;
-- `GET /health`, `POST /api/session` et `GET /api/me` fonctionnels ;
-- vérification du jeton Firebase, contrôle du compte (actif, profil) ;
-- format d'erreur uniforme `{code, message}` (validation, 404, 500 compris) ;
-- pagination `limit` (défaut 100, max 500) / `offset` sur toutes les listes ;
-- routes IA : contrôle du nombre, de la taille (413) et du type (415) des
-  fichiers, consentement (422) ; répondent 503 `service_ia_indisponible`
-  tant que le moteur IA n'est pas branché ;
-- CORS, journalisation des requêtes (sans jeton ni corps), `/docs` désactivable.
+## 1. Technologies
 
-**Services métier (P3) :** branchés sur toutes les routes hors IA
-(référentiel, comptes, séances, appel et validation, absences, accueil
-étudiant, réclamations, notifications, tableau de bord, paramètres). Ils
-tournent sur Firestore (`DATA_BACKEND=firestore`) ou sur des données de
-démonstration en mémoire (`DATA_BACKEND=memoire`). Détails dans
-« Services métier (P3) » plus bas.
+- Python 3.11 ou 3.12.
+- FastAPI.
+- Uvicorn.
+- Pydantic.
+- Firebase Admin SDK.
+- Cloud Firestore.
+- OpenCV.
+- MTCNN.
+- FaceNet.
+- PyTorch.
+- SpeechBrain.
 
-## Installation
+## 2. Installation
 
-Python 3.11 ou plus récent.
+### Windows PowerShell
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+```
+
+### Windows CMD
+
+```cmd
+cd backend
+python -m venv .venv
+.venv\Scripts\activate.bat
+python -m pip install -r requirements-dev.txt
+```
+
+### Linux
 
 ```bash
 cd backend
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements-dev.txt
-cp .env.example .env
+python -m pip install -r requirements-dev.txt
 ```
 
-## Lancer en local (sans Firebase)
-
-Le fichier `.env` d'exemple utilise `AUTH_MODE=dev` et `DATA_BACKEND=memoire` :
-pas besoin de projet Firebase.
+### Dépendances IA
 
 ```bash
-uvicorn app.main:create_app --factory --reload --port 8000
+python -m pip install -r requirements-ai.txt
 ```
 
-- Documentation interactive : http://localhost:8000/docs
-- En mode `dev`, le jeton est `dev:<uid>`. Comptes de démonstration :
-  `a1` et `a2` (admins), `p1`, `p2`, `p3` (professeurs), `e1` à `e30`
-  (étudiants, `e23` désactivé), `x1` (professeur désactivé).
-- Les données de démonstration sont recréées **à chaque démarrage**, autour
-  de la date du jour : les jours passés sont déjà validés (avec absences,
-  réclamations, notifications), aujourd'hui et les jours suivants restent à
-  faire. Un compte créé par l'API se connecte avec `dev:<uid renvoyé>`.
+Les modèles IA utilisent initialement le CPU.
+
+Réutiliser l'environnement virtuel existant si possible.
+
+## 3. Configuration
+
+Créer .env à partir de .env.example.
+
+### Mode réel
+
+```dotenv
+AUTH_MODE=firebase
+DATA_BACKEND=firestore
+FIREBASE_CREDENTIALS=C:/chemin/firebase-adminsdk.json
+```
+
+Le fichier Firebase Admin doit rester en dehors de Git.
+
+### Mode développement
+
+```dotenv
+AUTH_MODE=dev
+DATA_BACKEND=memoire
+```
+
+Ce mode permet de tester le backend sans Firebase.
+
+Les modes dev et memoire ne doivent pas être utilisés
+en production.
+
+### Mode émulateurs Firebase
+
+Configurer les variables suivantes selon le guide Firebase :
+
+```dotenv
+AUTH_MODE=firebase
+DATA_BACKEND=firestore
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8085
+FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099
+```
+
+Consulter docs/SETUP_FIREBASE.md.
+
+## 4. Lancement
+
+Depuis backend/, environnement virtuel activé :
 
 ```bash
-curl -X POST http://localhost:8000/api/session -H "Authorization: Bearer dev:e1"
+python -m uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000 --reload
 ```
 
-Pour que l'émulateur Android ou un téléphone joigne le serveur, ajoutez
-`--host 0.0.0.0` (le mobile utilise `http://10.0.2.2:8000` par défaut).
+URLs disponibles :
 
-> Le mobile en `USE_MOCK=false` envoie de vrais jetons Firebase : il faut
-> alors le mode Firebase ci-dessous.
+- http://localhost:8000/health
+- http://localhost:8000/docs
+- http://localhost:8000/openapi.json
 
-## Mode Firebase (réel ou émulateurs)
+Le paramètre --host 0.0.0.0 permet au téléphone
+d'accéder au serveur sur le réseau local.
 
-Guide complet : `../docs/SETUP_FIREBASE.md` (projet réel, ou émulateurs
-locaux sans compte Google).
+## 5. Authentification
 
-1. Dans `.env` :
-   ```
-   AUTH_MODE=firebase
-   DATA_BACKEND=firestore
-   FIREBASE_CREDENTIALS=/chemin/vers/projet-firebase-adminsdk.json
-   ```
-   ou, avec les émulateurs, `FIREBASE_CREDENTIALS=` vide et
-   `FIRESTORE_EMULATOR_HOST=127.0.0.1:8085`,
-   `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`.
-2. Données de démonstration : `python -m scripts.seed --mot-de-passe '…'`.
-3. Chaque compte Firebase Auth doit avoir son document `utilisateurs/{uid}`
-   (sinon 403 `profil_introuvable`) : créer les comptes par l'API, pas dans
-   la console.
+Flutter authentifie l'utilisateur avec Firebase Authentication.
 
-La clé du compte de service ne doit **jamais** être versionnée (le
-`.gitignore` racine ignore `*firebase*adminsdk*.json`). En production
-(`APP_ENV=production`), les modes `dev` et `memoire` ainsi que les émulateurs
-sont refusés au démarrage.
+Le client transmet le jeton Firebase :
 
-## Tests
+```http
+Authorization: Bearer FIREBASE_ID_TOKEN
+```
+
+FastAPI :
+
+1. Vérifie le jeton avec Firebase Admin SDK.
+2. Récupère l'identifiant Firebase.
+3. Charge le profil utilisateurs/{uid}.
+4. Vérifie que le compte est actif.
+5. Vérifie le rôle et les autorisations.
+
+Rôles :
+
+- admin
+- professeur
+- etudiant
+
+## 6. Services métier
+
+Les services métier assurent :
+
+- Gestion des utilisateurs.
+- Gestion du référentiel.
+- Gestion des affectations.
+- Gestion des séances.
+- Appel manuel.
+- Sauvegarde des brouillons.
+- Validation définitive.
+- Gestion des absences.
+- Réclamations.
+- Notifications.
+- Tableau de bord.
+- Paramètres.
+- Journalisation.
+
+Les signatures sont définies dans :
+
+app/services/interfaces.py
+
+Les implémentations métier se trouvent dans :
+
+app/services/metier/
+
+## 7. Accès aux données
+
+Les services accèdent aux données à travers un dépôt.
+
+| Dépôt | Utilisation |
+|---|---|
+| MemoireDepot | Développement et tests |
+| FirestoreDepot | Mode réel |
+
+Les dépôts sont définis dans :
+
+app/repositories/depot.py
+
+Les écritures groupées doivent être atomiques.
+
+Les identifiants déterministes évitent les doublons :
+
+- absences/{seance_id}__{etudiant_id}
+- reclamations/{absence_id}
+- affectations/{professeur_id}__{module_id}__{groupe_id}
+
+## 8. Initialisation des données
 
 ```bash
-pytest
+python -m scripts.seed --mot-de-passe "MOT_DE_PASSE_TEST"
 ```
 
-## Services métier (P3)
+Chaque utilisateur Firebase Authentication doit posséder
+un profil correspondant dans Firestore.
 
-Chaque route valide l'entrée, vérifie le rôle puis appelle un service avec
-le **demandeur** (profil authentifié). Les signatures sont dans
-`app/services/interfaces.py`, les implémentations dans `app/services/metier/`.
+Ne pas créer uniquement un compte Authentication
+sans créer son profil.
 
-Les services n'accèdent aux données qu'à travers un **dépôt**
-(`app/repositories/depot.py`) :
+## 9. Structure du backend
 
-| | `MemoireDepot` | `FirestoreDepot` |
+```text
+backend/
+  app/
+    main.py
+    config.py
+    errors.py
+    deps.py
+    firebase.py
+
+    auth/
+      tokens.py
+
+    repositories/
+      depot.py
+      comptes.py
+      profils.py
+      demo.py
+
+    schemas/
+
+    routers/
+      ia.py
+
+    services/
+      interfaces.py
+      registre.py
+      metier/
+
+    ia/
+      __init__.py
+      types.py
+      video.py
+      detection.py
+      embeddings.py
+      enrolement.py
+      reconnaissance.py
+      service.py
+      voix.py
+      fusion.py
+
+  scripts/
+    seed.py
+
+  tests/
+
+  requirements.txt
+  requirements-dev.txt
+  requirements-ai.txt
+  .env.example
+  README.md
+```
+
+Le dossier app/ia/ représente la structure cible
+des modules IA à préparer et à implémenter.
+
+## 10. Endpoints IA
+
+| Méthode | Endpoint | Entrée |
 |---|---|---|
-| Utilisé par | `DATA_BACKEND=memoire`, tests | `DATA_BACKEND=firestore` |
-| Comptes | `MemoireComptes` (UID généré) | `FirebaseComptes` (Firebase Auth) |
+| POST | /api/enrolement/visage | Photos |
+| POST | /api/enrolement/voix | Audios |
+| POST | /api/reconnaissance | Vidéo |
+| POST | /api/reconnaissance/voix | Audios |
+| POST | /api/reconnaissance/combinee | Vidéo et audios |
 
-Écritures groupées (`Lot`) : appliquées toutes ou aucune (batch Firestore).
-Les identifiants déterministes du contrat (`absences/{seance}__{etudiant}`,
-`reclamations/{absence_id}`, `affectations/{p}__{m}__{g}`, `filieres/{slug}`…)
-sont créés avec `create` : un doublon est impossible, même en cas de double clic.
+Les fichiers sont transmis en multipart/form-data.
 
-Règles appliquées (CONTRAT_API.md §2 et CONTRAT_FIRESTORE.md §5) :
-- **droits fins** : un professeur ne voit que ses séances, absences,
-  affectations et les étudiants de ses groupes ; un étudiant que les séances de
-  son groupe et ses propres absences, réclamations et notifications (403
-  `acces_refuse` sinon ; une notification d'un autre est 404) ;
-- **séance** : affectation obligatoire (409 `affectation_inexistante`), durée
-  ≤ 6 h et même jour métier (422), pas de chevauchement pour le professeur ni
-  le groupe (409 `conflit_horaire`), plus modifiable une fois validée (409) ;
-- **appel** : le brouillon se fusionne (une proposition partielle de l'IA
-  n'efface pas le reste) ; la validation exige exactement les étudiants
-  actifs du groupe (422 `appel_incomplet` / `etudiant_hors_groupe`), crée les
-  absences, notifie chaque absent (et envoie un rappel quand le seuil
-  d'absences d'un module est atteint) et journalise, en un seul lot ;
-- **réclamation** : seulement sur sa propre absence `non_justifiee`, une seule
-  par absence ; acceptée → absence `justifiee`, refusée → `non_justifiee` ;
-  admins puis étudiant notifiés ;
-- **comptes** : email et matricule uniques (409), mot de passe temporaire
-  généré si absent (jamais stocké), suppression = désactivation (aussi dans
-  Firebase Auth), un admin ne peut pas se désactiver lui-même ;
-- **référentiel** : codes uniques et immuables, suppression refusée si la
-  donnée est utilisée (409 `ressource_referencee`) ;
-- **journal** : comptes, référentiel, validation d'appel, réclamations
-  traitées, paramètres ;
-- **biométrie** : les services ne lisent jamais les champs `embedding*`
-  (lectures limitées aux champs utiles, vérifié par les tests).
+### Enrôlement facial
 
-Choix de calcul (non précisés par le contrat) :
-- une absence **justifiée** ne compte plus dans l'assiduité, la série et les
-  statistiques par module ;
-- sans séance validée, le taux d'un groupe et le taux global valent 1 ; un jour
-  sans séance validée vaut 0 dans `taux_semaine` (lundi → samedi) ;
-- seuils par défaut lus dans `.env` (`SEUIL_BAS`… `SEUIL_ABSENCES`) tant que
-  l'admin ne les a pas enregistrés.
+Champs :
 
-Garanties déjà assurées par les routes, quel que soit le service :
-- une réponse contenant un champ hors contrat (ex. un embedding) est
-  **bloquée** (500) au lieu d'être envoyée ;
-- `POST /api/absences/valider` refuse `a_verifier` / `non_reconnu`
-  (422 `statut_non_final`) avant d'appeler le service ;
-- un étudiant ne reçoit jamais le bloc `etudiant` d'une absence ;
-- `mot_de_passe_temporaire` n'apparaît que s'il a été généré.
+- etudiant_id
+- consentement
+- photos
 
-Limite connue : en mode Firestore, il n'y a pas de verrou global entre
-plusieurs instances du serveur (les doublons restent impossibles grâce aux
-identifiants déterministes ; deux créations de séance simultanées sur le même
-créneau pourraient passer). Une instance unique suffit pour ce projet.
+Une à cinq photos JPEG ou PNG.
 
-## Tests de conformité au contrat
+Chaque photo doit contenir exactement un visage.
 
-`tests/test_contrat.py` **lit `CONTRAT_API.md`** et vérifie que chaque route
-existe, qu'aucune route n'est hors contrat, et que chaque rôle est accepté
-ou refusé (403) exactement comme prévu. Si le contrat change, ce test indique
-les routes à mettre à jour.
+### Reconnaissance faciale
 
-`tests/test_emulateurs.py` vérifie les règles Firestore, le script de
-données et l'API en mode Firebase sur les émulateurs (ignoré sans eux, voir
-`docs/SETUP_FIREBASE.md`).
+Champs :
 
-`tests/test_metier.py` teste les règles métier de bout en bout (horloge figée
-au mercredi 9 décembre 2026) ; `tests/test_firestore_depot.py` rejoue un
-parcours sur un faux client Firestore.
+- seance_id
+- video
 
-## Structure
+Le professeur doit être propriétaire de la séance.
 
+### Reconnaissance combinée
+
+Champs :
+
+- seance_id
+- video
+- audios
+
+Les enregistrements vocaux sont transmis séparément
+de la vidéo.
+
+## 11. Modules IA
+
+### types.py
+
+Structures de données communes aux modules.
+
+### video.py
+
+- Vérification du contenu vidéo.
+- Lecture avec OpenCV.
+- Extraction des frames.
+- Gestion des fichiers temporaires.
+
+### detection.py
+
+- Détection avec MTCNN.
+- Localisation des visages.
+- Recadrage et alignement.
+- Vérification de la qualité.
+- Prétraitement pour FaceNet.
+
+### embeddings.py
+
+- Chargement du modèle InceptionResnetV1.
+- Génération des embeddings de 512 dimensions.
+- Normalisation des embeddings.
+- Calcul des références biométriques.
+
+### enrolement.py
+
+- Vérification du consentement.
+- Traitement des photos individuelles.
+- Génération de l'embedding de référence.
+- Enregistrement sécurisé dans Firestore.
+- Mise à jour du statut d'enrôlement.
+
+### reconnaissance.py
+
+- Chargement des références du groupe.
+- Comparaison avec la distance euclidienne.
+- Application des seuils.
+- Fusion des observations multi-frames.
+- Suppression des doublons.
+- Génération des propositions.
+
+### service.py
+
+- Orchestration des modules IA.
+- Intégration avec FastAPI.
+- Gestion des erreurs.
+- Construction des réponses.
+
+### voix.py
+
+- Prétraitement audio.
+- Extraction des embeddings vocaux.
+- Reconnaissance du locuteur.
+- Similarité cosinus.
+
+### fusion.py
+
+- Combinaison des résultats faciaux et vocaux.
+
+## 12. Traitement vidéo
+
+Contraintes :
+
+- Format MP4.
+- Une vidéo par requête.
+- Taille maximale : 30 Mo.
+- Durée maximale : 15 secondes.
+- Résolution cible : 720p.
+- Une frame extraite par seconde.
+- Maximum de 15 frames.
+
+Pipeline :
+
+```text
+FastAPI
+   |
+Validation du média
+   |
+OpenCV VideoCapture
+   |
+Extraction des frames
+   |
+MTCNN
+   |
+FaceNet
+   |
+Comparaison
+   |
+Fusion multi-frames
+   |
+ReconnaissanceOut
 ```
-app/
-  main.py            create_app() : configuration, CORS, journalisation, routeurs
-  config.py          variables d'environnement (.env)
-  errors.py          ApiError et gestionnaires {code, message}
-  deps.py            utilisateur_courant, exiger_roles(...)
-  firebase.py        initialisation du Firebase Admin SDK
-  auth/tokens.py     vérification des jetons (Firebase ou dev)
-  repositories/      accès aux données : depot.py (Firestore ou mémoire),
-                     comptes.py (Firebase Auth), profils.py, demo.py
-  schemas/           schémas Pydantic des réponses
-  routers/           routes HTTP (une par section du contrat)
-  services/          interfaces (interfaces.py), registre, et
-    metier/          services métier (P3)
-scripts/seed.py      données de démonstration dans Firebase (Auth + Firestore)
-tests/               pytest (sans réseau ni Firebase ; test_emulateurs.py avec)
+
+Les frames sont traitées côté serveur.
+
+Les fichiers temporaires sont supprimés après traitement,
+y compris lorsqu'une erreur survient.
+
+Les vidéos et les frames ne sont pas enregistrées
+dans Firestore.
+
+Les traitements CPU lourds ne doivent pas bloquer
+la boucle événementielle de FastAPI.
+
+## 13. Embeddings faciaux
+
+Le modèle FaceNet génère des vecteurs de 512 dimensions.
+
+Les embeddings de référence sont enregistrés
+dans les documents étudiants de Firestore.
+
+Les embeddings ne doivent jamais être transmis au mobile.
+
+La distance euclidienne permet de comparer
+les embeddings observés aux références.
+
+Seuils initiaux :
+
+- Distance <= 0.90 : present.
+- Distance > 0.90 et <= 1.10 : a_verifier.
+- Distance > 1.10 : non_reconnu.
+
+Ces seuils doivent être calibrés avec des tests réels.
+
+## 14. Résultats IA
+
+Le moteur retourne une proposition par étudiant du groupe.
+
+Statuts :
+
+- present
+- a_verifier
+- non_reconnu
+
+Un étudiant visible dans plusieurs frames ne doit
+être comptabilisé qu'une seule fois.
+
+L'IA ne valide jamais une absence.
+
+## 15. Validation définitive
+
+Endpoint :
+
+POST /api/absences/valider
+
+La validation doit :
+
+- Vérifier le propriétaire de la séance.
+- Vérifier que la séance n'est pas déjà validée.
+- Vérifier que tous les étudiants du groupe sont présents
+  dans la liste de validation.
+- Accepter uniquement present et absent.
+- Créer les absences.
+- Clôturer la séance.
+- Créer les notifications.
+- Journaliser l'opération.
+
+Les opérations doivent être atomiques.
+
+## 16. Règles métier
+
+- Un professeur accède uniquement à ses séances.
+- Un étudiant accède uniquement à ses propres données.
+- Une affectation valide est obligatoire pour créer une séance.
+- Les conflits horaires sont refusés.
+- Une séance validée ne peut plus être modifiée.
+- Une seule réclamation est autorisée par absence.
+- Les emails et matricules doivent être uniques.
+- La suppression d'un compte correspond à sa désactivation.
+- Les actions sensibles sont journalisées.
+- Les brouillons d'appel sont fusionnés sans effacer
+  les informations non concernées.
+
+## 17. Gestion des erreurs
+
+Format uniforme :
+
+```json
+{
+  "code": "service_ia_indisponible",
+  "message": "Utilisez l'appel manuel."
+}
 ```
 
-## Ajouter une route protégée
+| HTTP | Signification |
+|---|---|
+| 400 | Requête invalide |
+| 401 | Authentification invalide |
+| 403 | Accès refusé |
+| 404 | Ressource introuvable |
+| 409 | Conflit métier |
+| 413 | Fichier trop volumineux |
+| 415 | Type de média invalide |
+| 422 | Validation échouée |
+| 500 | Erreur interne |
+| 503 | Service IA indisponible |
 
-```python
-from typing import Annotated
-from fastapi import APIRouter, Depends
-from app.deps import exiger_roles
-from app.errors import ApiError
-from app.repositories.profils import Profil
-from app.schemas.communs import Role
+Une vidéo corrompue ou trop longue doit produire
+une erreur 422 video_invalide.
 
-router = APIRouter(prefix="/api", tags=["référentiel"])
+Tant que le moteur IA réel n'est pas intégré,
+le service IA retourne une erreur 503.
 
-@router.post("/filieres", status_code=201)
-def creer_filiere(admin: Annotated[Profil, Depends(exiger_roles(Role.admin))]):
-    ...
-    raise ApiError(409, "code_existant", "Ce code existe déjà.")
+L'appel manuel reste disponible.
+
+## 18. Sécurité
+
+- Authentification Firebase obligatoire en mode réel.
+- Contrôle des rôles.
+- Vérification des droits sur les séances.
+- Validation du contenu des médias.
+- Limitation des tailles et durées.
+- Protection des embeddings.
+- Consentement biométrique.
+- Suppression des médias temporaires.
+- Utilisation de HTTPS pour les données réelles.
+- Aucune clé Firebase Admin dans Git.
+
+## 19. Tests
+
+```bash
+python -m pytest
 ```
+
+Tests existants à conserver :
+
+- tests/test_contrat.py
+- tests/test_metier.py
+- tests/test_emulateurs.py
+- tests/test_firestore_depot.py
+
+Les tests du contrat vérifient notamment les routes
+et les autorisations définies dans CONTRAT_API.md.
+
+Tests IA à préparer :
+
+- Validation des fichiers vidéo.
+- Extraction des frames.
+- Détection faciale.
+- Génération des embeddings.
+- Enrôlement.
+- Comparaison.
+- Fusion multi-frames.
+- Gestion des doublons.
+- Gestion des erreurs.
+- Validation finale.
+
+Les tests utilisant les émulateurs Firebase nécessitent
+leur démarrage préalable.
+
+## 20. Limites connues
+
+- Les algorithmes IA restent à implémenter et à tester.
+- La compatibilité des codecs vidéo doit être vérifiée.
+- Les performances CPU doivent être mesurées.
+- Les seuils doivent être calibrés.
+- Les délais de traitement doivent être adaptés aux mesures.
+- Le dépôt Firestore ne possède pas de verrou global
+  entre plusieurs instances du serveur.
+
+## 21. Documentation
+
+- ../CONTRAT_API.md
+- ../CONTRAT_FIRESTORE.md
+- ../CONTRAT_IA.md
+- ../REPARTITION_TACHES_IA.md
+- ../docs/SETUP_FIREBASE.md
+- ../docs/TESTS_MANUELS.md

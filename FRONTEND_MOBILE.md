@@ -1,175 +1,339 @@
-# SmartAttendance — Périmètre de la branche Frontend Mobile
 
-> Branche de travail : `feature/frontend-mobile`  
-> Périmètre : application Flutter située dans `mobile/`.
+# SmartAttendance — Frontend Mobile
 
-## 1. Objectif de la branche
+> Branche initiale : feature/frontend-mobile
+> Branche d'intégration IA : feature/ia-integration
+> Périmètre : dossier mobile/
 
-Cette branche regroupe le travail de la personne responsable du frontend mobile. L'objectif est de faire évoluer la maquette Flutter vers une application connectée aux services réels du projet, tout en conservant le design, la navigation et les fonctionnalités déjà présentes.
+## 1. Objectif
 
-Ce document décrit les tâches à couvrir dans cette branche. Il ne constitue pas une déclaration d'achèvement : chaque étape devra être vérifiée et validée au fur et à mesure du développement.
+Développer une application Flutter connectée aux services
+réels du projet SmartAttendance.
+
+Conserver le design, la navigation et les fonctionnalités
+existantes tout en préparant l'intégration IA.
 
 ## 2. Règles importantes
 
-1. Tu travailles exclusivement dans `mobile/`.
-2. Ne modifie aucun fichier du dossier `backend/`.
-3. Ne développe aucune fonctionnalité IA pour le moment.
-4. Respecte les contrats existants :
-   - `docs/CONTRAT_FIRESTORE.md`
-   - `docs/CONTRAT_API.md`
-5. Ne modifie pas arbitrairement les contrats API ou Firestore.
-6. Ne recommence pas les fonctionnalités déjà développées.
-7. Préserve le design actuel de l'application.
-8. Ne supprime pas les fonctionnalités existantes.
+- Travailler dans le dossier mobile/.
+- Respecter CONTRAT_API.md et CONTRAT_FIRESTORE.md.
+- Respecter CONTRAT_IA.md pour les échanges IA.
+- Ne pas implémenter les algorithmes IA dans Flutter.
+- Ne pas supprimer les fonctionnalités existantes.
+- Préserver le design actuel.
+- Conserver le mode simulation pour les tests.
+- Utiliser le mode réel par défaut.
 
-## 3. État actuel du projet
+## 3. Structure technique
 
-Les étapes précédentes ont permis de mettre en place une première version de l'application Flutter comprenant notamment :
+| Technologie | Utilisation |
+|---|---|
+| Flutter / Dart | Application mobile |
+| Material 3 | Interfaces |
+| go_router | Navigation |
+| Riverpod | Gestion d'état |
+| Dio | Communication HTTP et multipart |
+| Firebase Authentication | Authentification |
+| flutter_secure_storage | Stockage sécurisé |
+| SharedPreferences | Configuration du serveur |
+| camera | Capture des photos et vidéos |
+| record | Enregistrements vocaux |
 
-- Les principales interfaces Flutter.
-- Les dashboards étudiant, professeur et administrateur.
-- Les écrans de gestion des absences.
-- Les écrans de réclamation.
-- Les écrans de gestion des utilisateurs.
-- Les écrans de choix des modes de présence.
-- La navigation initiale avec `go_router`.
-- Les premiers modèles et repositories fictifs (`Fake...Repository`).
-- Les premières dépendances Flutter.
+## 4. Étapes de développement
 
-Les interfaces sont principalement des maquettes. La persistance réelle, l'authentification et la connexion aux services doivent encore être intégrées ou vérifiées.
+| Étape | Description |
+|---|---|
+| F1 | Socle technique, thème et navigation |
+| F2 | Modèles et sérialisation JSON |
+| F3 | Authentification et session réelle |
+| F4 | Interfaces de gestion |
+| F5 | Repositories API et providers |
+| F6 | Espace professeur |
+| F7 | Espace étudiant |
+| F8 | Espace administrateur |
+| F9 | Préparation de l'intégration IA |
+| F10 | Tests et documentation |
 
-## 4. Périmètre de travail Frontend — 10 étapes
+## 5. Interfaces de gestion
 
-Les dix étapes ci-dessous représentent le travail à couvrir et à vérifier dans la branche frontend. Aucun statut « terminé » n'est présumé par ce document.
+### 5.1 Séances
 
-| Étape | Description | Travail attendu |
-|---|---|---|
-| F1 | Socle technique | Vérifier et consolider la structure Flutter, les dépendances, la configuration, le thème et la navigation existante. |
-| F2 | Modèles enrichis et JSON | Vérifier les modèles, les champs nécessaires, la sérialisation et la désérialisation JSON en cohérence avec les contrats. |
-| F3 | Authentification et session réelle | Intégrer le parcours de connexion, la gestion de session, le stockage sécurisé du jeton et la navigation selon le rôle. |
-| F4 | Interfaces de gestion P1 | Compléter les formulaires et écrans de gestion des séances, modules, groupes, filières, affectations et étudiants. |
-| F5 | Repositories API et providers | Remplacer progressivement les repositories fictifs par les repositories API et connecter les providers Riverpod, tout en conservant `USE_MOCK`. |
-| F6 | Espace professeur | Connecter les écrans professeur aux données réelles : séances, appel manuel, validation et historique selon les endpoints disponibles. |
-| F7 | Espace étudiant | Connecter les écrans étudiant aux données réelles : absences, détails, réclamations et notifications selon les endpoints disponibles. |
-| F8 | Espace administrateur | Connecter les écrans administrateur aux opérations de gestion des utilisateurs, groupes, modules, filières, affectations, séances et réclamations. |
-| F9 | Préparation IA côté mobile | Préparer uniquement les éléments mobiles prévus au contrat, notamment caméra, permissions et transmission multipart ; ne pas implémenter de reconnaissance IA. |
-| F10 | Tests et documentation | Ajouter ou compléter les tests Flutter, vérifier les parcours et documenter la configuration et l'utilisation du mobile. |
+- Sélection du module.
+- Sélection du groupe.
+- Sélection de la date.
+- Heure de début et de fin.
+- Salle.
+- Validation des champs.
+- Gestion des erreurs.
 
-## 5. Détail des interfaces de gestion à compléter
-
-### 5.1 Création d'une séance
-
-Prévoir un formulaire permettant de renseigner :
-
-- le module ;
-- le groupe ;
-- la date ;
-- l'heure de début ;
-- l'heure de fin ;
-- la salle.
-
-Le formulaire doit gérer la validation des champs et les états de chargement et d'erreur lors de l'enregistrement.
-
-### 5.2 Gestion des modules
+### 5.2 Modules
 
 - Ajouter un module.
-- Saisir les informations prévues par le contrat.
-- Afficher les modules existants et permettre les opérations prévues par les endpoints disponibles.
+- Consulter les modules.
+- Modifier ou supprimer selon les autorisations.
 
-### 5.3 Gestion des groupes et filières
+### 5.3 Groupes et filières
 
 - Ajouter un groupe.
 - Ajouter une filière.
-- Respecter les relations et identifiants définis dans le contrat Firestore.
+- Respecter les relations Firestore.
 
-### 5.4 Gestion des affectations
+### 5.4 Affectations
 
-Prévoir l'ajout d'une affectation associant :
+Associer :
 
-- un professeur ;
-- un module ;
-- un groupe.
+- Un professeur.
+- Un module.
+- Un groupe.
 
-### 5.5 Gestion des séances côté administrateur
+### 5.5 Gestion administrative des séances
 
-Ajouter une vue permettant à l'administrateur de consulter et gérer les séances selon les opérations disponibles.
+Permettre la consultation, la création et la modification
+des séances selon les opérations autorisées.
 
-`groupes_modules_screen` est actuellement une vue en lecture seule : elle ne remplace pas une interface de gestion des séances ni les formulaires de création et de modification nécessaires.
+### 5.6 Gestion des étudiants
 
-### 5.6 Formulaire étudiant
+Le formulaire user_form_screen doit notamment permettre
+de renseigner le matricule et le groupe.
 
-Compléter `user_form_screen` pour permettre notamment de renseigner le matricule et le groupe de l'étudiant, conformément aux modèles et contrats du projet.
+## 6. Authentification et réseau
 
-## 6. Authentification, réseau et gestion d'état
+- Authentification avec Firebase Authentication.
+- Récupération du jeton Firebase.
+- Transmission du jeton Bearer à FastAPI.
+- Vérification du profil utilisateur.
+- Navigation selon le rôle.
+- Gestion de la restauration de session.
+- Gestion des erreurs réseau.
+- Gestion des délais de connexion et de traitement.
 
-Le frontend doit intégrer les services mobiles prévus par l'architecture du projet :
+Les autorisations sont systématiquement vérifiées
+par le backend.
 
-- `Dio` pour les requêtes HTTP vers FastAPI.
-- Un intercepteur ajoutant `Authorization: Bearer <jeton>` aux requêtes protégées.
-- `flutter_secure_storage` pour stocker le jeton de manière sécurisée.
-- Riverpod pour gérer les états de chargement, de succès et d'erreur.
-- Une gestion cohérente des délais et des erreurs réseau.
-- `go_router` pour la navigation et les redirections selon le rôle.
+## 7. Mode réel et mode simulation
 
-Les contrôles d'accès doivent également être appliqués côté serveur. Le masquage d'un écran dans Flutter ne remplace pas une autorisation backend.
+La configuration se trouve dans :
 
-## 7. Repositories et mode mock
+lib/core/config/app_config.dart
 
-- Examiner les repositories `Fake...Repository` existants avant toute modification.
-- Ne pas supprimer les fonctionnalités actuellement alimentées par les mocks avant d'avoir préparé leur remplacement.
-- Ajouter les repositories connectés à l'API en respectant `docs/CONTRAT_API.md`.
-- Conserver `USE_MOCK` afin de pouvoir utiliser le mode mock pour la démonstration et les tests.
-- Éviter de dupliquer la logique métier dans les widgets.
-- Centraliser les appels réseau dans la couche data prévue par l'architecture.
+Le mode réel est activé par défaut :
 
-## 8. Préparation caméra — sans développement IA
+```dart
+static const bool useMock = bool.fromEnvironment(
+  'USE_MOCK',
+  defaultValue: false,
+);
+```
 
-La préparation mobile peut inclure les éléments suivants, conformément au cahier des charges :
+Lancement réel :
 
-- Intégration de la caméra réelle.
-- Gestion des permissions Android.
-- Possibilité de capturer une à cinq photos.
-- Redimensionnement avec un côté le plus long de 1600 pixels maximum.
-- Compression en JPEG qualité 80.
-- Préparation de l'envoi des fichiers en `multipart/form-data` vers l'API.
-- Gestion des erreurs de permission, de capture et d'envoi.
-- Conservation temporaire des fichiers et suppression après envoi lorsque le flux le permet.
+```bash
+flutter run
+```
 
-**Limite de cette étape :** le frontend prépare la capture et le transfert des médias. La détection des visages, l'extraction des embeddings, la comparaison et la reconnaissance vocale ne font pas partie de cette branche à ce stade.
+Lancement en simulation :
 
-## 9. Tests et critères de vérification
+```bash
+flutter run --dart-define=USE_MOCK=true
+```
 
-Prévoir notamment :
+Les repositories fictifs sont conservés.
 
-- tests des modèles et de la sérialisation JSON ;
-- tests des repositories et des providers ;
-- tests des formulaires et de leurs validations ;
-- tests des états de chargement, succès et erreur ;
-- tests de navigation et de redirection selon le rôle ;
-- tests des parcours étudiant, professeur et administrateur ;
-- tests du mode `USE_MOCK` ;
-- vérification de la compatibilité avec les contrats API et Firestore.
+| Mode | Repository |
+|---|---|
+| Réel | Api...Repository |
+| Simulation | Fake...Repository |
 
-## 10. Conditions de fin de branche
+L'adresse du serveur est configurable depuis Login.
 
-Avant de considérer le travail frontend comme prêt à être intégré :
+## 8. Préparation IA côté mobile
 
-- les dix étapes F1 à F10 ont été examinées et les tâches prévues pour cette branche sont traitées ou explicitement signalées comme bloquées ;
-- les interfaces existantes sont préservées ;
-- les écrans de gestion manquants sont ajoutés ;
-- l'authentification et la session mobile sont intégrées avec les services disponibles ;
-- les repositories et providers utilisent les services réels lorsque les endpoints sont disponibles ;
-- `USE_MOCK` reste utilisable ;
-- les parcours des trois rôles sont vérifiés ;
-- la préparation caméra reste limitée à la capture et au transfert, sans reconnaissance IA ;
-- les tests et la documentation frontend sont mis à jour ;
-- aucun fichier du dossier `backend/` n'a été modifié dans cette branche ;
-- les contrats communs n'ont pas été modifiés sans validation collective.
+### 8.1 Enrôlement facial
 
-## 11. Rappel du périmètre
+L'administrateur doit pouvoir :
 
-Le responsable frontend intervient dans `mobile/`. Le développement des endpoints, des règles métier backend et de la configuration Firestore relève des autres responsabilités de l'équipe. Les intégrations doivent se faire à travers les contrats partagés et les endpoints convenus.
+- Sélectionner un étudiant.
+- Vérifier son consentement biométrique.
+- Capturer une à cinq photos individuelles.
+- Prévisualiser les photos.
+- Supprimer ou reprendre une photo.
+- Envoyer les photos à FastAPI.
+- Consulter le résultat de l'enrôlement.
 
----
+Endpoint :
 
-*SmartAttendance — Frontend Mobile*
+POST /api/enrolement/visage
+
+Champs multipart :
+
+- etudiant_id
+- consentement
+- photos
+
+### 8.2 Reconnaissance faciale par vidéo
+
+Le professeur doit pouvoir :
+
+- Sélectionner une séance.
+- Choisir le mode Visage.
+- Autoriser l'accès à la caméra.
+- Démarrer un enregistrement vidéo.
+- Visualiser la durée.
+- Arrêter l'enregistrement.
+- Prévisualiser la vidéo.
+- Recommencer l'enregistrement.
+- Envoyer la vidéo à FastAPI.
+- Attendre le résultat de l'analyse.
+- Vérifier les propositions de présence.
+
+Contraintes techniques :
+
+- Format MP4.
+- Une vidéo par requête.
+- Durée maximale : 15 secondes.
+- Taille maximale : 30 Mo.
+- Résolution cible : 720p.
+- Audio désactivé en mode facial.
+
+Endpoint :
+
+POST /api/reconnaissance
+
+Champs multipart :
+
+- seance_id
+- video
+
+### 8.3 Reconnaissance vocale
+
+Préparer la capture et la transmission des audios.
+
+Endpoint :
+
+POST /api/reconnaissance/voix
+
+Champs multipart :
+
+- seance_id
+- audios
+
+### 8.4 Mode combiné
+
+Préparer la transmission d'une vidéo et des audios.
+
+Endpoint :
+
+POST /api/reconnaissance/combinee
+
+Champs multipart :
+
+- seance_id
+- video
+- audios
+
+La reconnaissance vocale et combinée seront intégrées
+après la reconnaissance faciale.
+
+## 9. Gestion des résultats IA
+
+Les statuts proposés par le serveur sont :
+
+- present
+- a_verifier
+- non_reconnu
+
+Le professeur peut modifier les propositions.
+
+Les étudiants non reconnus ne doivent pas être
+automatiquement déclarés absents.
+
+Le professeur doit trancher les statuts incertains
+avant la validation définitive.
+
+Endpoint de sauvegarde du brouillon :
+
+PUT /api/seances/{id}/appel
+
+Endpoint de validation définitive :
+
+POST /api/absences/valider
+
+Seuls les statuts present et absent sont acceptés
+lors de la validation finale.
+
+## 10. Gestion des erreurs
+
+Prévoir les situations suivantes :
+
+- Permission caméra refusée.
+- Caméra indisponible.
+- Échec de l'enregistrement.
+- Vidéo invalide.
+- Vidéo trop volumineuse.
+- Erreur réseau.
+- Backend indisponible.
+- Service IA indisponible.
+- Aucun visage détecté.
+
+L'appel manuel doit rester disponible.
+
+## 11. Gestion des médias temporaires
+
+Supprimer les médias temporaires :
+
+- Après un traitement réussi.
+- Après une annulation.
+- Après un nouvel enregistrement.
+- Lorsque le média n'est plus nécessaire.
+
+Ne pas conserver durablement les vidéos biométriques.
+
+## 12. Limites du frontend
+
+Flutter assure :
+
+- La capture des médias.
+- La communication avec FastAPI.
+- L'affichage des propositions.
+- La correction et la validation manuelle.
+
+Le serveur assure :
+
+- L'extraction des frames.
+- La détection des visages.
+- L'extraction des embeddings.
+- La comparaison.
+- La reconnaissance vocale.
+- La fusion des résultats.
+
+## 13. Tests
+
+```bash
+flutter analyze
+flutter test
+```
+
+Vérifier :
+
+- Les modèles JSON.
+- L'authentification.
+- Les repositories API.
+- Les parcours des trois rôles.
+- Le mode réel par défaut.
+- Le mode simulation.
+- Les permissions caméra.
+- La capture vidéo.
+- La transmission multipart.
+- L'affichage des propositions.
+- La validation finale.
+- Le repli vers l'appel manuel.
+
+## 14. Critères de validation
+
+- L'application fonctionne en mode réel.
+- Les fonctionnalités existantes restent disponibles.
+- L'enrôlement facial conserve les photos individuelles.
+- L'appel facial utilise une vidéo.
+- Aucun algorithme IA n'est exécuté dans Flutter.
+- Les résultats sont vérifiés par le professeur.
+- Les tests sont exécutés avant la fusion.

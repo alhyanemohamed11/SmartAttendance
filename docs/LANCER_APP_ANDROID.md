@@ -1,193 +1,423 @@
-# Lancer l'application en mode réel sur Android
 
-Ce guide suppose que Firebase est déjà configuré (`docs/SETUP_FIREBASE.md`,
-partie B) et que le backend tourne en mode Firebase. Ordre conseillé pour un
-nouveau membre de l'équipe :
+# SmartAttendance — Lancer l'application sur Android
 
-1. `docs/SETUP_FIREBASE.md` : accès au projet Firebase, clé du backend, `.env`.
-2. Ce guide : Android Studio, téléphone ou émulateur, lancement de l'app.
-3. `docs/TESTS_MANUELS.md` : vérifier que tout fonctionne.
+Ce guide explique comment lancer SmartAttendance
+sur un téléphone Android ou un émulateur.
 
-> Le mode réel ne fonctionne que sur **Android**. Sur Chrome ou Linux, utiliser
-> le mode simulation (`--dart-define=USE_MOCK=true`).
+Le mode réel est le mode par défaut après application
+de la nouvelle configuration Flutter.
 
-## 1. Installer Android Studio (une seule fois)
+## 1. Prérequis
 
-1. Installer Android Studio (Ubuntu) :
+- Flutter SDK.
+- Android Studio.
+- Android SDK.
+- Android SDK Platform Tools.
+- Python.
+- Backend FastAPI configuré.
+- Accès au projet Firebase.
 
-   ```bash
-   sudo snap install android-studio --classic
-   ```
-
-   Au premier lancement, choisir l'installation **Standard** (SDK Android et
-   émulateur).
-2. **More Actions → SDK Manager → SDK Tools** : cocher **Android SDK
-   Command-line Tools (latest)** → **Apply**.
-3. Accepter les licences, puis vérifier :
-
-   ```bash
-   flutter doctor --android-licenses
-   ```
-
-   ```bash
-   flutter doctor
-   ```
-
-   La ligne **Android toolchain** doit être cochée.
-4. **Settings → Plugins** : installer **Flutter** (Dart s'installe avec), puis
-   redémarrer.
-5. **Settings → Languages & Frameworks → Flutter → Flutter SDK path** : le
-   dossier de Flutter (ex. `/home/<vous>/development/flutter`).
-
-## 2. Ouvrir le projet
-
-1. **File → Open** → choisir le dossier **`SmartAttendance/mobile`** (pas la
-   racine du dépôt).
-2. Cliquer sur **Pub get** si un bandeau le propose (ou `flutter pub get`).
-3. Vérifier que `mobile/android/app/google-services.json` est présent
-   (`docs/SETUP_FIREBASE.md` §B.6). Sans lui, l'app affiche une erreur de
-   configuration Firebase au démarrage.
-
-## 3. Paramètres de lancement (`dart_defines.json`)
+Vérifier :
 
 ```bash
-cd mobile
-cp dart_defines.example.json dart_defines.json
+flutter doctor
 ```
 
-| Clé | Valeur |
-|---|---|
-| `USE_MOCK` | `false` (mode réel) |
-| `API_BASE_URL` | émulateur Android : `http://10.0.2.2:8000` ; vrai téléphone : `http://<IP du PC>:8000` |
-
-L'IP du PC s'obtient avec `hostname -I` (première adresse, ex. `192.168.1.20`).
-`dart_defines.json` est ignoré par Git : chacun a le sien.
-
-> Ces valeurs sont figées **à la compilation** : après une modification,
-> arrêter l'app (■ Stop) puis la relancer (▶ Run). Le *hot reload* ne suffit pas.
-
-Dans Android Studio : menu **main.dart** (en haut) → **Edit
-Configurations…** → **Additional run args** :
-
-```
---dart-define-from-file=dart_defines.json
-```
-
-## 4. Choisir un appareil
-
-### A. Émulateur Android
-
-1. Ubuntu : activer l'accélération (une fois, puis se reconnecter à la
-   session) :
-
-   ```bash
-   sudo apt install qemu-kvm && sudo adduser $USER kvm
-   ```
-
-2. **Device Manager → Create Virtual Device** → Pixel 7 → image **Google
-   Play**, API 34 ou plus récente → **Finish**, puis ▶ pour le démarrer.
-3. `API_BASE_URL` = `http://10.0.2.2:8000`.
-
-### B. Téléphone par câble USB
-
-1. Téléphone : **Paramètres → À propos du téléphone → Informations sur le
-   logiciel** → toucher 7 fois **Numéro de version** (active les options de
-   développement).
-2. **Paramètres → Options de développement → Débogage USB** : activer.
-3. Brancher le câble ; dans la notification USB, choisir **Transfert de
-   fichiers**. Accepter **« Autoriser le débogage USB ? »** (cocher *Toujours
-   autoriser*).
-4. Vérifier :
-
-   ```bash
-   adb devices
-   ```
-
-   Attendu : `<numéro de série>   device`. Le téléphone apparaît alors dans
-   le menu des appareils d'Android Studio (sinon : **Refresh**).
-
-Si `adb devices` reste vide :
-
-- `lsusb` ne montre pas le téléphone → le **câble** ne transmet pas de
-  données (câble de charge seule) ou le port USB : en changer.
-- `lsusb` le montre (Samsung : `04e8`) → règle USB manquante sous Ubuntu :
-
-  ```bash
-  echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="04e8", MODE="0666", GROUP="plugdev"' | sudo tee /etc/udev/rules.d/51-android.rules
-  ```
-
-  ```bash
-  sudo udevadm control --reload-rules && sudo udevadm trigger && adb kill-server && adb devices
-  ```
-
-  (autre marque : remplacer `04e8` par l'identifiant affiché par `lsusb`).
-- Toujours rien : **Options de développement → Révoquer les autorisations de
-  débogage USB**, débrancher, rebrancher, accepter la fenêtre.
-
-### C. Téléphone sans câble (Wi-Fi, Android 11+)
-
-Le téléphone et le PC doivent être sur le **même Wi-Fi**.
-
-- **Depuis Android Studio** : menu des appareils → **Pair Devices Using
-  Wi-Fi** → sur le téléphone, **Options de développement → Débogage sans fil
-  → Associer l'appareil avec un code QR** → scanner.
-- **En ligne de commande** : **Débogage sans fil → Associer l'appareil avec un
-  code d'association**, puis :
-
-  ```bash
-  adb pair <IP du téléphone>:<port d'association>
-  ```
-
-  (saisir le code), puis avec l'adresse affichée sur l'écran principal de
-  *Débogage sans fil* (autre port) :
-
-  ```bash
-  adb connect <IP du téléphone>:<port>
-  ```
-
-L'association se fait une fois ; après une mise en veille ou un redémarrage,
-refaire seulement `adb connect` (le port change).
-
-## 5. Lancer
-
-1. Backend (terminal, dans `backend/`, environnement virtuel activé) :
-
-   ```bash
-   uvicorn app.main:create_app --factory --reload --host 0.0.0.0 --port 8000
-   ```
-
-   `--host 0.0.0.0` est **obligatoire** pour qu'un téléphone ou l'émulateur
-   joigne le PC.
-2. Vrai téléphone : ouvrir dans Chrome **sur le téléphone**
-   `http://<IP du PC>:8000/health` → doit afficher `{"status":"ok"}`. Sinon,
-   voir « Dépannage ».
-3. Android Studio : choisir l'appareil → ▶ **Run**. Le premier build prend
-   plusieurs minutes (téléchargement du NDK et des SDK).
-4. Se connecter avec un compte de démonstration (mot de passe choisi lors du
-   `seed.py`) : `scolarite@fstg.ac.ma` (admin), `k.benjelloun@fstg.ac.ma`
-   (professeur, lundi → vendredi), `h.ouali@fstg.ac.ma` (professeur, samedi),
-   `y.elidrissi@fstg.ac.ma` (étudiante).
-
-Sans Android Studio, la même chose en ligne de commande :
+Accepter les licences Android :
 
 ```bash
+flutter doctor --android-licenses
+```
+
+## 2. Installer Android Studio
+
+Installer Android Studio depuis le site officiel.
+
+Sous Ubuntu, il est également possible d'utiliser :
+
+```bash
+sudo snap install android-studio --classic
+```
+
+Dans Android Studio :
+
+1. Choisir l'installation Standard.
+2. Ouvrir SDK Manager.
+3. Installer Android SDK Command-line Tools.
+4. Installer Android SDK Platform Tools.
+5. Installer le plugin Flutter.
+6. Configurer le chemin du Flutter SDK.
+
+## 3. Configuration Firebase
+
+Consulter SETUP_FIREBASE.md.
+
+Vérifier la présence de :
+
+mobile/android/app/google-services.json
+
+Le backend doit également disposer de sa configuration
+Firebase Admin dans backend/.env.
+
+Le mobile et le backend doivent utiliser
+le même projet Firebase.
+
+## 4. Ouvrir le projet
+
+Dans Android Studio :
+
+File > Open > SmartAttendance/mobile
+
+Ou dans un terminal :
+
+```bash
+cd SmartAttendance/mobile
+flutter pub get
+```
+
+Le dossier mobile contient pubspec.yaml.
+
+## 5. Connecter un téléphone Android
+
+### Connexion USB
+
+1. Ouvrir les paramètres du téléphone.
+2. Accéder aux informations du téléphone.
+3. Appuyer sept fois sur le numéro de build.
+4. Activer les options développeur.
+5. Activer le débogage USB.
+6. Brancher le téléphone au PC.
+7. Accepter l'autorisation de débogage.
+
+Vérifier :
+
+```bash
+adb devices
 flutter devices
 ```
 
+Le téléphone doit apparaître avec le statut device.
+
+### Connexion Wi-Fi
+
+Pour Android 11 ou plus récent :
+
+1. Connecter le téléphone et le PC au même réseau.
+2. Activer le débogage sans fil.
+3. Sélectionner l'association par code.
+
 ```bash
-flutter run -d <id de l'appareil> --dart-define-from-file=dart_defines.json
+adb pair IP_TELEPHONE:PORT_ASSOCIATION
 ```
 
-## Dépannage
+Saisir le code affiché sur le téléphone.
 
-| Symptôme | Solution |
+Puis :
+
+```bash
+adb connect IP_TELEPHONE:PORT_CONNEXION
+```
+
+Vérifier :
+
+```bash
+adb devices
+```
+
+Les ports d'association et de connexion peuvent être différents.
+
+### Émulateur Android
+
+Dans Android Studio :
+
+1. Ouvrir Device Manager.
+2. Créer un appareil virtuel.
+3. Choisir une image Android avec Google Play.
+4. Démarrer l'émulateur.
+
+Sous Ubuntu, si nécessaire :
+
+```bash
+sudo apt install qemu-kvm
+sudo adduser $USER kvm
+```
+
+Se reconnecter à la session après cette configuration.
+
+## 6. Démarrer FastAPI
+
+Ouvrir un premier terminal.
+
+### Windows PowerShell
+
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+python -m uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000 --reload
+```
+
+### Windows CMD
+
+```cmd
+cd backend
+.venv\Scripts\activate.bat
+python -m uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000 --reload
+```
+
+### Linux
+
+```bash
+cd backend
+source .venv/bin/activate
+python -m uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000 --reload
+```
+
+Vérifier dans le navigateur :
+
+http://localhost:8000/health
+
+Réponse attendue :
+
+```json
+{"status": "ok"}
+```
+
+Documentation API :
+
+http://localhost:8000/docs
+
+Garder le terminal backend ouvert.
+
+## 7. Récupérer l'adresse IP du PC
+
+### Windows
+
+```cmd
+ipconfig
+```
+
+### Linux
+
+```bash
+hostname -I
+```
+
+Relever l'adresse IPv4 du réseau utilisé.
+
+Exemple :
+
+192.168.1.105
+
+Depuis le navigateur du téléphone, tester :
+
+http://192.168.1.105:8000/health
+
+Adapter cette adresse à celle du PC.
+
+Si la connexion échoue, vérifier le réseau et le pare-feu.
+
+Ne pas désactiver complètement le pare-feu.
+
+## 8. Lancer Flutter
+
+Ouvrir un deuxième terminal depuis la racine du projet.
+
+```bash
+cd mobile
+flutter pub get
+flutter run
+```
+
+Si plusieurs appareils sont disponibles :
+
+```bash
+flutter devices
+flutter run -d DEVICE_ID
+```
+
+Le mode réel est activé par défaut.
+
+Il n'est plus nécessaire d'utiliser :
+
+--dart-define=USE_MOCK=false
+
+Dans Android Studio, sélectionner l'appareil
+puis cliquer sur Run.
+
+## 9. Configurer le serveur depuis Login
+
+1. Ouvrir SmartAttendance.
+2. Ouvrir la configuration du serveur.
+3. Saisir l'adresse IP du PC.
+4. Saisir le port 8000.
+5. Configurer HTTPS.
+6. Tester la connexion.
+7. Enregistrer.
+8. Revenir à Login.
+
+| Appareil | Adresse |
 |---|---|
-| « Le serveur met trop de temps à répondre » à la connexion | Firebase a accepté la connexion mais le téléphone ne joint pas le backend : `API_BASE_URL` encore à `10.0.2.2` sur un vrai téléphone, backend sans `--host 0.0.0.0`, pare-feu (`sudo ufw allow 8000/tcp`) ou Wi-Fi qui isole les appareils (réseau d'école : utiliser le point d'accès du téléphone, puis refaire `hostname -I`) |
-| Aucune ligne dans le terminal uvicorn quand on se connecte | L'app vise une autre adresse : corriger `dart_defines.json`, puis ■ Stop et ▶ Run |
-| `POST /api/session 401 token_invalide` | `google-services.json` et la clé du backend ne viennent pas du même projet Firebase |
-| `POST /api/session 403 profil_introuvable` | Compte créé à la main dans la console : créer les comptes par l'app (admin) ou `seed.py` |
-| Erreur de configuration Firebase au démarrage de l'app | `google-services.json` absent de `mobile/android/app/` ou package ≠ `com.smartattendance.smart_attendance` ; **Build → Clean Project** puis relancer |
-| Build : `camera_android_camerax … CallbackToFutureAdapter not found` | Corrigé dans `mobile/android/build.gradle.kts` (mettre à jour la branche) ; sinon `flutter clean` puis relancer |
-| Build : `SDK XML versions up to 3…`, `plugins that apply Kotlin Gradle Plugin` | Avertissements sans effet ; mettre à jour *Android SDK Command-line Tools* dans le SDK Manager |
-| L'appareil n'apparaît pas dans Android Studio | `adb devices` (voir §4.B), puis **Refresh** dans le menu des appareils ; vérifier le *Flutter SDK path* (§1.5) |
-| Appel par visage ou voix : « service indisponible » | Normal tant que l'IA n'est pas branchée : l'app propose l'appel manuel |
+| Émulateur Android | 10.0.2.2 |
+| Téléphone physique | Adresse IPv4 du PC |
+
+Le port par défaut est 8000.
+
+L'adresse localhost sur le téléphone désigne
+le téléphone lui-même et non le PC.
+
+La configuration dynamique permet de modifier l'adresse
+du serveur sans recompiler l'application.
+
+Pour les tests locaux, HTTP est réservé au mode debug
+avec des données fictives.
+
+Pour les données réelles, utiliser HTTPS.
+
+## 10. Configuration facultative à la compilation
+
+Le fichier dart_defines.json reste facultatif.
+
+Il peut être utilisé pour définir des valeurs spécifiques
+à la compilation.
+
+```bash
+flutter run --dart-define-from-file=dart_defines.json
+```
+
+Les valeurs définies à la compilation nécessitent
+un redémarrage complet après modification.
+
+Le hot reload ne suffit pas.
+
+## 11. Connexion
+
+Comptes de démonstration :
+
+| Rôle | Email |
+|---|---|
+| Admin | scolarite@fstg.ac.ma |
+| Professeur | k.benjelloun@fstg.ac.ma |
+| Professeur | h.ouali@fstg.ac.ma |
+| Étudiant | y.elidrissi@fstg.ac.ma |
+
+Utiliser le mot de passe choisi lors de l'exécution
+du script seed.py.
+
+## 12. Tester l'appel manuel
+
+1. Se connecter en professeur.
+2. Sélectionner une séance.
+3. Choisir le mode Manuel.
+4. Modifier les statuts.
+5. Valider l'appel.
+
+Ce parcours doit fonctionner indépendamment de l'IA.
+
+## 13. Tester l'appel facial
+
+Après implémentation de la capture vidéo :
+
+1. Se connecter en professeur.
+2. Sélectionner une séance.
+3. Choisir le mode Visage.
+4. Autoriser la caméra.
+5. Enregistrer une courte vidéo.
+6. Arrêter l'enregistrement.
+7. Prévisualiser la vidéo.
+8. Envoyer la vidéo à FastAPI.
+
+Contraintes :
+
+- MP4.
+- 15 secondes maximum.
+- 30 Mo maximum.
+- Résolution cible : 720p.
+
+Tant que le moteur IA n'est pas disponible,
+le backend peut retourner une erreur 503.
+
+Dans ce cas, utiliser l'appel manuel.
+
+Après intégration IA, vérifier les propositions
+avant de valider l'appel.
+
+## 14. Tester le mode simulation
+
+```bash
+flutter run --dart-define=USE_MOCK=true
+```
+
+Sur Chrome :
+
+```bash
+flutter run -d chrome --dart-define=USE_MOCK=true
+```
+
+Ce mode ne nécessite pas de backend ni de Firebase.
+
+## 15. Dépannage
+
+### Téléphone non détecté
+
+```bash
+adb kill-server
+adb start-server
+adb devices
+```
+
+Vérifier :
+
+- Le câble USB.
+- Le débogage USB.
+- L'autorisation de connexion.
+- Les pilotes USB sous Windows.
+
+Sous Linux, utiliser lsusb pour vérifier la détection.
+
+### Backend inaccessible
+
+Vérifier :
+
+- Le backend est démarré.
+- L'adresse IP est correcte.
+- Le port est correct.
+- Le serveur écoute sur 0.0.0.0.
+- Le téléphone peut joindre le PC.
+- Le pare-feu autorise la connexion.
+
+### Erreur token_invalide
+
+Vérifier que Firebase côté mobile et côté backend
+utilisent le même projet.
+
+### Erreur profil_introuvable
+
+Vérifier que l'utilisateur possède un document
+utilisateurs/{uid} dans Firestore.
+
+### Erreur Firebase au démarrage
+
+Vérifier google-services.json et l'identifiant
+de l'application Android.
+
+### Erreur de compilation
+
+```bash
+flutter clean
+flutter pub get
+flutter run
+```
+
+### Service IA indisponible
+
+Utiliser l'appel manuel.
+
+### Erreur de caméra
+
+Vérifier les permissions Android et fermer
+les autres applications utilisant la caméra.
+
+## 16. Tests complémentaires
+
+Consulter TESTS_MANUELS.md pour vérifier
+les parcours complets.

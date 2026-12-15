@@ -5,15 +5,23 @@
 --extra-index-url https://download.pytorch.org/whl/cpu
 
 # ==========================================
-# P1 - Face detection and preprocessing
+# P1 - Video processing and face detection
 # ==========================================
+
 opencv-python==4.11.0.86
 facenet-pytorch==2.6.0
 Pillow==10.2.0
 
+# OpenCV VideoCapture
+# Video decoding
+# Frame extraction
+# MTCNN face detection
+# Face cropping and preprocessing
+
 # ==========================================
 # P2 - Face embeddings and enrollment
 # ==========================================
+
 torch==2.2.2+cpu
 torchvision==0.17.2+cpu
 
@@ -23,17 +31,21 @@ torchvision==0.17.2+cpu
 # ==========================================
 # P3 - Face recognition and comparison
 # ==========================================
+
 numpy==1.26.4
 scipy==1.13.1
 scikit-learn==1.5.2
 
 # Euclidean distance
 # Hungarian algorithm
+# Multi-frame result aggregation
+# Duplicate removal
 # Threshold calibration
 
 # ==========================================
 # P4 - Speaker recognition and AI fusion
 # ==========================================
+
 torchaudio==2.2.2+cpu
 speechbrain==1.0.3
 huggingface-hub==0.25.2
@@ -48,6 +60,7 @@ silero-vad==5.1.2
 # ==========================================
 # Backend integration
 # ==========================================
+
 fastapi
 uvicorn
 python-multipart
@@ -57,5 +70,6 @@ pydantic
 # ==========================================
 # Testing
 # ==========================================
+
 pytest
 httpx
