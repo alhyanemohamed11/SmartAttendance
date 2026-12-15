@@ -1,8 +1,8 @@
 # SmartAttendance — Contrat technique IA
 
-**Version 2.1 — Infrastructure commune et interfaces des modules IA**
+**Version 2.2 — Séparation des services facial et vocal**
 
-Branche : `feature/ia-integration`
+Branche de préparation : `feature/ia-video-preparation` — cible : `feature/ia-integration`
 
 Ce document définit les interfaces communes entre les quatre membres responsables de l'intelligence artificielle.
 
@@ -51,7 +51,7 @@ Structure cible (squelettes fournis, intégration à vérifier) :
 
     backend/
     ├── app/
-    │   ├── ia/
+    │   ├── ai/
     │   │   ├── __init__.py
     │   │   ├── types.py
     │   │   ├── video.py
@@ -59,6 +59,8 @@ Structure cible (squelettes fournis, intégration à vérifier) :
     │   │   ├── embeddings.py
     │   │   ├── enrolement.py
     │   │   ├── reconnaissance.py
+    │   │   ├── service_visage.py
+    │   │   ├── service_voix.py
     │   │   ├── service.py
     │   │   ├── voix.py
     │   │   └── fusion.py
@@ -83,9 +85,11 @@ Structure cible (squelettes fournis, intégration à vérifier) :
 | embeddings.py | Personne 2 |
 | enrolement.py | Personne 2 |
 | reconnaissance.py | Personne 3 |
-| service.py | Personne 4 |
+| service_visage.py | Personne 3 (enrôlement avec Personne 2) |
+| service_voix.py | Personne 4 |
+| service.py | Commun : délégation et raccordement |
 | voix.py | Personne 4 |
-| fusion.py | Personne 4 |
+| fusion.py | Personnes 3 et 4, ultérieurement |
 
 Les noms et signatures des interfaces communes doivent être validés avant le développement parallèle.
 
@@ -395,7 +399,7 @@ Valeurs indicatives :
 - seuil_bas = 0.90
 - seuil_haut = 1.10
 
-Lire les seuils depuis les paramètres métier existants.
+ServiceVisage (personne 3) lit les seuils depuis les paramètres métier existants et les transmet à comparer(). Le module reconnaissance.py reste indépendant de Firestore. Vérifier 0,5 ≤ seuil bas < seuil haut ≤ 1,5. Les valeurs par défaut servent aux tests ; une configuration invalide doit être signalée.
 
 Ces valeurs doivent être calibrées expérimentalement.
 
@@ -424,11 +428,11 @@ Ces valeurs doivent être calibrées expérimentalement.
 
 La reconnaissance ne modifie ni les absences ni le statut de validation de la séance.
 
-## 10. Personne 4 — Intégration FastAPI
+## 10. Personne 3 — Intégration faciale FastAPI
 
-Le module `service.py` orchestre les modules précédents.
+Le module `service_visage.py` contient ServiceVisage et orchestre les modules faciaux. La personne 4 ne développe pas cette partie.
 
-### Enrôlement
+### Enrôlement (avec la personne 2)
 
 1. Vérifier les autorisations.
 2. Vérifier le consentement.
@@ -443,7 +447,7 @@ Le module `service.py` orchestre les modules précédents.
 2. Vérifier que la séance n'est pas déjà validée.
 3. Charger les étudiants actifs du groupe.
 4. Charger les embeddings de référence autorisés.
-5. Appeler le module d'extraction des frames.
+5. Lire les seuils faciaux enregistrés puis appeler le module d'extraction des frames.
 6. Détecter les visages dans les frames.
 7. Extraire les embeddings temporaires.
 8. Comparer et fusionner les résultats.
@@ -461,7 +465,7 @@ Réutiliser :
 - `backend/app/repositories/depot.py`
 - `backend/app/main.py`
 
-Remplacer progressivement `IAIndisponible` par le service opérationnel.
+Le fichier `service.py` contient ServiceIA, façade commune qui délègue à ServiceVisage et ServiceVoix. Le raccordement de cette façade dans main.py et registre.py est collectif. Remplacer progressivement `IAIndisponible` par le service opérationnel, sans rendre le facial dépendant de la disponibilité du vocal ni inversement. Chaque service conserve son erreur 503 tant qu’il est indisponible.
 
 Les fonctionnalités IA non implémentées doivent continuer à retourner HTTP 503.
 
@@ -736,7 +740,7 @@ Réutiliser le service métier existant pour enregistrer les absences, clôturer
 
 ## 16. Reconnaissance vocale
 
-Cette partie reste inchangée.
+Responsable : personne 4 exclusivement pour le vocal. `voix.py` réalise le traitement audio et la comparaison ; `service_voix.py` orchestre l’enrôlement et la reconnaissance vocale dans FastAPI. Le service vérifie les droits, le consentement, la séance, charge les références et les seuils vocaux, persiste les références valides et retourne les réponses API. Il ne dépend pas du moteur facial. Le développement vocal peut commencer en parallèle.
 
 - SpeechBrain ECAPA-TDNN.
 - Modèle speechbrain/spkrec-ecapa-voxceleb.
@@ -767,6 +771,8 @@ Seuils indicatifs :
 Les seuils doivent être calibrés.
 
 ## 17. Mode combiné
+
+Responsabilité collective des personnes 3 et 4 après validation des deux services indépendants. `fusion.py` traite les propositions ; `service.py` orchestre le mode combiné. Cette tâche ne relève pas de la personne 4 seule.
 
 Fusionner les résultats faciaux et vocaux.
 
@@ -842,15 +848,24 @@ Le pipeline de base ne garantit pas la détection de vivacité.
 - Identités ambiguës.
 - Faux positifs et faux négatifs.
 
+### Personne 3 — Tests d’intégration faciale supplémentaires
+
+- Intégration des modules faciaux et lecture des seuils.
+- Autorisations FastAPI, séance d’un autre professeur ou déjà validée.
+- Service facial indisponible et réponses conformes aux schémas.
+
 ### Personne 4
 
-- Intégration des modules.
-- Autorisations FastAPI.
-- Séance appartenant à un autre professeur.
-- Séance déjà validée.
-- Service IA indisponible.
-- Réponses conformes aux schémas.
-- Reconnaissance vocale et fusion.
+- Prétraitement audio, VAD, embeddings 192D et similarité cosinus.
+- Enrôlement vocal, consentement et persistance.
+- Autorisations, séance d’un autre professeur ou déjà validée.
+- Service vocal indisponible, réponses conformes et nettoyage audio.
+
+### Tests collectifs des services
+
+- Délégation de ServiceIA aux deux services.
+- Indépendance des modalités et comportement 503.
+- Fusion après stabilisation des deux pipelines.
 
 ### Tests d'intégration
 
@@ -902,7 +917,7 @@ Ce document décrit une architecture cible et non un moteur IA déjà opération
 
 ## 22. Interfaces complémentaires des modules
 
-Les classes Frame, Visage, Observation et Proposition sont définies uniquement dans `app/ia/types.py`. Les autres modules les importent depuis `.types`. Les annotations NumPy et PyTorch peuvent utiliser `TYPE_CHECKING` et `from __future__ import annotations` afin de ne pas charger les bibliothèques IA lors du démarrage du backend.
+Les classes Frame, Visage, Observation et Proposition sont définies uniquement dans `app/ai/types.py`. Les autres modules les importent depuis `.types`. Les annotations NumPy et PyTorch peuvent utiliser `TYPE_CHECKING` et `from __future__ import annotations` afin de ne pas charger les bibliothèques IA lors du démarrage du backend.
 
 ### Enrôlement — Personne 2
 
@@ -913,11 +928,27 @@ def preparer_reference(photos: list[Fichier]) -> np.ndarray:
     ...
 ```
 
-Cette fonction calcule une référence de 512 dimensions à partir des photos. Elle ne constitue pas à elle seule un enrôlement réussi : les contrôles d'autorisation, de consentement et l'écriture atomique restent obligatoires. La personne 2 réalise la persistance en coordination avec la personne 4.
+Cette fonction calcule une référence de 512 dimensions à partir des photos. Elle ne constitue pas à elle seule un enrôlement réussi : les contrôles d'autorisation, de consentement et l'écriture atomique restent obligatoires. La personne 2 réalise la persistance en coordination avec la personne 3.
 
-### Intégration — Personne 4
+### Intégration des services — Personnes 3 et 4
 
-`service.py` contient la classe `ServiceIA`, implémentation cible du protocole `IAService` de `services/interfaces.py`. Elle expose les cinq méthodes de la section 12. Le squelette retourne HTTP 503 tant que les algorithmes ne sont pas disponibles. `registre.py` conserve `IAIndisponible` par défaut. La personne 4 raccordera le service réel dans `main.py` après validation des modules, sans modifier les responsabilités des autres membres.
+`service_visage.py` expose la classe `ServiceVisage` avec `enroler_visage` et `reconnaitre` (personne 3, enrôlement avec personne 2).
+
+`service_voix.py` expose la classe `ServiceVoix` avec `enroler_voix` et `reconnaitre_voix` (personne 4).
+
+Les quatre méthodes conservent exactement les signatures de la section 12. `service.py` expose `ServiceIA`, façade commune du protocole `IAService` :
+
+```python
+class ServiceIA:
+    def __init__(
+        self,
+        service_visage: ServiceVisage | None = None,
+        service_voix: ServiceVoix | None = None,
+    ):
+        ...
+```
+
+La façade délègue les quatre méthodes à leur service respectif. La cinquième méthode, `reconnaitre_combinee`, retourne HTTP 503 jusqu'à son implémentation collective. Les services non implémentés retournent également HTTP 503. `registre.py` conserve `IAIndisponible` par défaut jusqu'au raccordement validé dans `main.py`. Aucun changement des signatures publiques n'est nécessaire pour cette séparation.
 
 ### Voix — Personne 4
 
@@ -937,7 +968,7 @@ def comparer_voix(
     ...
 ```
 
-### Fusion — Personne 4
+### Fusion — Personnes 3 et 4 (ultérieurement)
 
 Dans `fusion.py` :
 
@@ -990,6 +1021,7 @@ Le contrôleur applique les propositions, conserve la liste complète du groupe 
 | registre.py | Compatible sans modification obligatoire |
 | types.py | Code fourni |
 | Modules IA | Squelettes fournis, algorithmes à développer |
+| Séparation ServiceVisage / ServiceVoix | Code proposé, présence sur la branche et tests à confirmer |
 | Résultats Flutter | Adaptateur fourni, raccordement à terminer |
 | Validation finale | Contrôleur proposé, écran à adapter et compatibilité à vérifier |
 | Tests | Non exécutés dans le cadre de cette livraison |
@@ -1008,4 +1040,4 @@ flutter analyze
 flutter test
 ```
 
-Utiliser `flutter pub get` avec Internet si le cache local est incomplet. La personne 1 peut commencer ses tests unitaires de video.py et detection.py avec des vidéos de test consenties sans attendre l'intégration Flutter. Les autres membres peuvent travailler sur les interfaces communes validées. Aucun résultat IA fictif ne doit être présenté comme réel.
+Utiliser `flutter pub get` avec Internet si le cache local est incomplet. La personne 4 peut développer le vocal indépendamment du facial. La personne 1 peut commencer ses tests unitaires de video.py et detection.py avec des vidéos de test consenties sans attendre l'intégration Flutter. Les autres membres peuvent travailler sur les interfaces communes validées. Aucun résultat IA fictif ne doit être présenté comme réel.
