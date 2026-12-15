@@ -14,8 +14,12 @@ import 'token_provider.dart';
 /// une [ApiException] en cas d'erreur : les repositories n'ont jamais à
 /// manipuler `DioException`.
 class ApiClient {
-  ApiClient({required TokenProvider tokenProvider, String? baseUrl, Dio? dio})
-    : _dio = dio ?? Dio() {
+  ApiClient({
+  required TokenProvider tokenProvider,
+  String? baseUrl,
+  Dio? dio,
+}) : _dio = dio ?? Dio(),
+     _fixedBaseUrl = baseUrl {
     _dio.options
       ..baseUrl = baseUrl ?? AppConfig.apiBaseUrl
       ..connectTimeout = AppConfig.connectTimeout
@@ -47,6 +51,7 @@ class ApiClient {
   }
 
   final Dio _dio;
+  final String? _fixedBaseUrl;
   final StreamController<void> _sessionExpired =
       StreamController<void>.broadcast();
 
@@ -95,13 +100,16 @@ class ApiClient {
   }
 
   Future<dynamic> _send(Future<Response<dynamic>> Function() call) async {
-    try {
-      final response = await call();
-      return response.data;
-    } on DioException catch (e) {
-      throw ApiException.fromDio(e);
-    }
+  try {
+    // Actualiser l'adresse du serveur avant chaque requête.
+    _dio.options.baseUrl = _fixedBaseUrl ?? AppConfig.apiBaseUrl;
+
+    final response = await call();
+    return response.data;
+  } on DioException catch (e) {
+    throw ApiException.fromDio(e);
   }
+}
 
   /// Retire les paramètres nuls ou vides pour ne pas envoyer `?q=&role=`.
   Map<String, dynamic>? _clean(Map<String, dynamic>? query) {

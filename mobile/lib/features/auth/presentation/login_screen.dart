@@ -12,6 +12,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/zellige.dart';
 import '../application/auth_controller.dart';
 import '../data/auth_exception.dart';
+import 'server_config_screen.dart'; // NOUVEAU
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -120,6 +121,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  // NOUVEAU : ouvrir les paramètres du serveur.
+  Future<void> _openServerConfig() async {
+    if (_loading) return;
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (context) => const ServerConfigScreen(),
+      ),
+    );
+    if (!mounted || changed != true) return;
+    setState(() {
+      _error = null;
+      _notice = 'Configuration du serveur enregistrée.';
+      _passwordError = null;
+      if (!AppConfig.useMock) _password.clear();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
@@ -181,13 +199,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             children: [
                               const LogoMark(size: 44),
                               const SizedBox(width: 12),
-                              Text(
-                                'SmartAttendance',
-                                style: AppText.body(
-                                  16,
-                                  weight: FontWeight.w800,
-                                  color: Colors.white,
+                              Expanded(
+                                child: Text(
+                                  'SmartAttendance',
+                                  style: AppText.body(
+                                    16,
+                                    weight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
                                 ),
+                              ),
+                              // NOUVEAU
+                              IconButton(
+                                onPressed: _loading ? null : _openServerConfig,
+                                icon: const Icon(Icons.settings_outlined,
+                                    color: Colors.white),
+                                tooltip: 'Configuration du serveur',
                               ),
                             ],
                           ),
@@ -283,6 +310,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       loading: _loading,
                       onPressed: _submit,
                     ),
+                    // NOUVEAU : accès et adresse actuelle du serveur.
+                    const SizedBox(height: 12),
+                    TextButton.icon(
+                      onPressed: _loading ? null : _openServerConfig,
+                      icon: const Icon(Icons.dns_outlined),
+                      label: const Text('Configurer le serveur'),
+                    ),
+                    Text(
+                      AppConfig.apiBaseUrl,
+                      textAlign: TextAlign.center,
+                      style: AppText.mono(11, color: AppColors.inkMuted),
+                    ),
                     const SizedBox(height: 22),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -296,7 +335,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         Text(
                           AppConfig.useMock
                               ? 'Mode démonstration · données fictives'
-                              : 'Connexion chiffrée · Firebase Authentication',
+                              : 'Firebase Authentication',
                           style: AppText.mono(11, color: AppColors.inkMuted),
                         ),
                       ],
