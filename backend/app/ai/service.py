@@ -1,7 +1,9 @@
+"""Point d'entrée commun des services IA.
 
-"""Orchestration et intégration des modules IA.
-
-Responsable : Personne 4.
+Ce module délègue les traitements :
+- ServiceVisage : Personne 3.
+- ServiceVoix : Personne 4.
+- Mode combiné : intégration collective.
 """
 
 from ..errors import ApiError
@@ -9,17 +11,27 @@ from ..repositories.profils import Profil
 from ..schemas.ia import EnrolementOut, ReconnaissanceOut
 from ..services.interfaces import Fichier
 
+from .service_visage import ServiceVisage
+from .service_voix import ServiceVoix
 
 class ServiceIA:
-    """Implémentation cible du contrat IAService."""
+    """Implémentation commune du contrat IAService."""
 
-    @staticmethod
-    def _indisponible():
-        raise ApiError(
-            503,
-            "service_ia_indisponible",
-            "Le moteur IA n'est pas encore disponible. "
-            "Utilisez l'appel manuel.",
+    def __init__(
+        self,
+        service_visage: ServiceVisage | None = None,
+        service_voix: ServiceVoix | None = None,
+    ):
+        self.service_visage = (
+            service_visage
+            if service_visage is not None
+            else ServiceVisage()
+        )
+
+        self.service_voix = (
+            service_voix
+            if service_voix is not None
+            else ServiceVoix()
         )
 
     def enroler_visage(
@@ -28,9 +40,12 @@ class ServiceIA:
         etudiant_id: str,
         photos: list[Fichier],
     ) -> EnrolementOut:
-        """Intégrer le module d'enrôlement facial."""
 
-        self._indisponible()
+        return self.service_visage.enroler_visage(
+            demandeur,
+            etudiant_id,
+            photos,
+        )
 
     def reconnaitre(
         self,
@@ -38,18 +53,12 @@ class ServiceIA:
         seance_id: str,
         video: Fichier,
     ) -> ReconnaissanceOut:
-        """Orchestrer le pipeline facial.
 
-        1. Vérifier les droits sur la séance.
-        2. Charger les étudiants et leurs références.
-        3. Extraire les frames.
-        4. Détecter les visages.
-        5. Générer les embeddings.
-        6. Comparer les observations.
-        7. Retourner ReconnaissanceOut.
-        """
-
-        self._indisponible()
+        return self.service_visage.reconnaitre(
+            demandeur,
+            seance_id,
+            video,
+        )
 
     def enroler_voix(
         self,
@@ -58,7 +67,11 @@ class ServiceIA:
         audios: list[Fichier],
     ) -> EnrolementOut:
 
-        self._indisponible()
+        return self.service_voix.enroler_voix(
+            demandeur,
+            etudiant_id,
+            audios,
+        )
 
     def reconnaitre_voix(
         self,
@@ -67,7 +80,11 @@ class ServiceIA:
         audios: list[Fichier],
     ) -> ReconnaissanceOut:
 
-        self._indisponible()
+        return self.service_voix.reconnaitre_voix(
+            demandeur,
+            seance_id,
+            audios,
+        )
 
     def reconnaitre_combinee(
         self,
@@ -76,5 +93,10 @@ class ServiceIA:
         video: Fichier,
         audios: list[Fichier],
     ) -> ReconnaissanceOut:
+        """À intégrer après validation des deux services."""
 
-        self._indisponible()
+        raise ApiError(
+            503,
+            "service_ia_indisponible",
+            "Le mode combiné n'est pas encore disponible.",
+        )
