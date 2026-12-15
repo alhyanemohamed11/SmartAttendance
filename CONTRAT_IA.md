@@ -1,7 +1,6 @@
-
 # SmartAttendance — Contrat technique IA
 
-**Version 2.0 — Reconnaissance faciale à partir d'une vidéo**
+**Version 2.1 — Infrastructure commune et interfaces des modules IA**
 
 Branche : `feature/ia-integration`
 
@@ -48,7 +47,7 @@ Flutter
 
 ## 3. Organisation des modules
 
-Structure proposée :
+Structure cible (squelettes fournis, intégration à vérifier) :
 
     backend/
     ├── app/
@@ -151,7 +150,7 @@ Interface proposée :
 @dataclass(frozen=True)
 class Frame:
     index: int
-    timestamp_ms: int
+    timestamp_ms: float
     image: np.ndarray
 
 def extraire_frames(
@@ -375,14 +374,14 @@ Le module `reconnaissance.py` reçoit :
 class Proposition:
     etudiant_id: str
     statut: StatutIA
-    score: float | None
+    score: float | None = None
 
 def comparer(
     observations: list[Observation],
     etudiants_ids: list[str],
     references: dict[str, np.ndarray],
-    seuil_bas: float,
-    seuil_haut: float,
+    seuil_bas: float = 0.90,
+    seuil_haut: float = 1.10,
 ) -> list[Proposition]:
     ...
 ```
@@ -615,7 +614,7 @@ def reconnaitre_combinee(
     ...
 ```
 
-Les signatures de reconnaitre et reconnaitre_combinee doivent être adaptées dans les interfaces, le stub, les routeurs et les tests.
+Les signatures de reconnaitre et reconnaitre_combinee utilisent une vidéo. Le stub IAIndisponible accepte déjà les arguments variables et ne nécessite pas de modification. Les routeurs et tests doivent respecter le nouveau contrat.
 
 ## 13. Gestion des erreurs
 
@@ -637,6 +636,7 @@ Format :
 | 413 | fichier_trop_volumineux | Taille excessive |
 | 415 | type_media_invalide | Format interdit |
 | 422 | validation_echouee | Média invalide |
+| 422 | video_invalide | Vidéo vide, corrompue ou non conforme |
 | 422 | consentement_requis | Consentement absent |
 | 422 | aucun_visage | Enrôlement invalide |
 | 422 | plusieurs_visages | Enrôlement invalide |
@@ -682,7 +682,8 @@ Actualiser le statut d'enrôlement uniquement après succès réel de FastAPI.
 
 - Connexion : 15 secondes.
 - Requêtes classiques : 15 secondes.
-- Requêtes IA : 30 secondes actuellement.
+- Requêtes IA classiques : 30 secondes.
+- Envoi vidéo : délai proposé de 120 secondes, à vérifier sur CPU.
 
 Mesurer le traitement vidéo sur CPU avant de fixer un nouveau délai IA.
 
@@ -870,7 +871,7 @@ Commandes :
 
 ## 20. Tâches complémentaires
 
-Les tâches suivantes restent à attribuer collectivement :
+Les tâches suivantes doivent être suivies collectivement ; certaines disposent déjà de code proposé (voir section 24) :
 
 - Capture vidéo Flutter.
 - Adaptation des contrats publics et des interfaces backend.
@@ -897,3 +898,114 @@ Avant le développement parallèle, valider :
 Les contrats Firestore existants restent inchangés.
 
 Ce document décrit une architecture cible et non un moteur IA déjà opérationnel.
+
+
+## 22. Interfaces complémentaires des modules
+
+Les classes Frame, Visage, Observation et Proposition sont définies uniquement dans `app/ia/types.py`. Les autres modules les importent depuis `.types`. Les annotations NumPy et PyTorch peuvent utiliser `TYPE_CHECKING` et `from __future__ import annotations` afin de ne pas charger les bibliothèques IA lors du démarrage du backend.
+
+### Enrôlement — Personne 2
+
+Dans `enrolement.py` :
+
+```python
+def preparer_reference(photos: list[Fichier]) -> np.ndarray:
+    ...
+```
+
+Cette fonction calcule une référence de 512 dimensions à partir des photos. Elle ne constitue pas à elle seule un enrôlement réussi : les contrôles d'autorisation, de consentement et l'écriture atomique restent obligatoires. La personne 2 réalise la persistance en coordination avec la personne 4.
+
+### Intégration — Personne 4
+
+`service.py` contient la classe `ServiceIA`, implémentation cible du protocole `IAService` de `services/interfaces.py`. Elle expose les cinq méthodes de la section 12. Le squelette retourne HTTP 503 tant que les algorithmes ne sont pas disponibles. `registre.py` conserve `IAIndisponible` par défaut. La personne 4 raccordera le service réel dans `main.py` après validation des modules, sans modifier les responsabilités des autres membres.
+
+### Voix — Personne 4
+
+Dans `voix.py` :
+
+```python
+def extraire_embedding(audio: bytes) -> np.ndarray:
+    ...
+
+def comparer_voix(
+    observations: list[np.ndarray],
+    etudiants_ids: list[str],
+    references: dict[str, np.ndarray],
+    seuil_present: float = 0.75,
+    seuil_verifier: float = 0.55,
+) -> list[Proposition]:
+    ...
+```
+
+### Fusion — Personne 4
+
+Dans `fusion.py` :
+
+```python
+def fusionner(
+    resultats_visage: list[Proposition],
+    resultats_voix: list[Proposition],
+    poids_visage: float = 0.6,
+    poids_voix: float = 0.4,
+) -> list[Proposition]:
+    ...
+```
+
+Ces signatures internes sont proposées pour validation collective. Les fonctions non implémentées lèvent `NotImplementedError` ; elles ne doivent pas être exposées directement comme moteur opérationnel.
+
+## 23. Infrastructure Flutter et raccordement des résultats
+
+| Fichier sous mobile/lib/ | Rôle |
+|---|---|
+| core/config/app_config.dart | USE_MOCK=false par défaut |
+| core/camera/f9_video_screen.dart | Capture et envoi multipart de la vidéo |
+| core/camera/f9_camera.dart | Capture photo d'enrôlement conservée |
+| core/camera/f9_capture_screen.dart | Parcours photo d'enrôlement conservé |
+| features/prof/presentation/camera_screen.dart | Sélection du parcours vidéo professeur |
+| features/prof/data/reconnaissance_mapper.dart | Conversion des propositions API en FaceMatch |
+| features/prof/application/appel_controller.dart | Gestion des statuts et validation explicite |
+| features/prof/presentation/results_screen.dart | Affichage, correction et validation des propositions |
+| core/models/api_models.dart | Réutilisation des modèles Reconnaissance et ValiderResultat |
+
+Signature de l'adaptateur Dart :
+
+```dart
+List<FaceMatch> convertirReconnaissance(
+  Reconnaissance reconnaissance,
+  List<Etudiant> etudiants,
+);
+```
+
+L'adaptateur doit rejeter les identifiants extérieurs au groupe, les doublons et les statuts absent produits par l'IA. Un étudiant sans proposition reste non_reconnu. Vérifier également la séance, le mode et les statuts reçus avant application. Une distance n'est pas un pourcentage de confiance.
+
+Le contrôleur applique les propositions, conserve la liste complète du groupe et interdit la validation tant qu'un statut reste incertain. L'écran des résultats doit permettre de marquer explicitement présent ou absent, y compris pour les non reconnus. Attendre le succès du véritable endpoint de validation avant d'afficher la confirmation. En cas d'échec, conserver les corrections et permettre une nouvelle tentative.
+
+## 24. État de préparation et critères avant fusion Git
+
+| Étape | État de livraison du code proposé |
+|---|---|
+| Mode réel par défaut | Code fourni, à vérifier |
+| Capture et réception vidéo | Code fourni, à compiler et tester |
+| interfaces.py | Adaptation proposée, imports et contrats métier à vérifier |
+| registre.py | Compatible sans modification obligatoire |
+| types.py | Code fourni |
+| Modules IA | Squelettes fournis, algorithmes à développer |
+| Résultats Flutter | Adaptateur fourni, raccordement à terminer |
+| Validation finale | Contrôleur proposé, écran à adapter et compatibilité à vérifier |
+| Tests | Non exécutés dans le cadre de cette livraison |
+| Fusion Git | Non confirmée |
+
+Avant fusion de `feature/ia-video-preparation` vers `feature/ia-integration`, vérifier les imports Python, les signatures métier existantes, la compilation Flutter, les tests du contrat multipart, le comportement 503, le nettoyage des médias et la non-régression de l'appel manuel et de l'enrôlement photo.
+
+```powershell
+# Depuis backend, dans l'environnement Python approprié
+python -m compileall app
+python -m pytest -v
+
+# Depuis mobile
+flutter pub get --offline
+flutter analyze
+flutter test
+```
+
+Utiliser `flutter pub get` avec Internet si le cache local est incomplet. La personne 1 peut commencer ses tests unitaires de video.py et detection.py avec des vidéos de test consenties sans attendre l'intégration Flutter. Les autres membres peuvent travailler sur les interfaces communes validées. Aucun résultat IA fictif ne doit être présenté comme réel.
