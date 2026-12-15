@@ -1,105 +1,181 @@
 # SmartAttendance — Répartition des tâches IA
 
-## 1. Personne 1 — Détection et prétraitement des visages
+**Version 2.2 — Services facial et vocal indépendants**
 
-**Technologies :** OpenCV et MTCNN (`facenet-pytorch`).
+Branche de préparation : `feature/ia-video-preparation`. Contrat de référence : `CONTRAT_IA.md` v2.2.
 
-- Installer et configurer OpenCV et `facenet-pytorch`.
-- Récupérer les images envoyées par FastAPI.
-- Détecter, localiser, recadrer et aligner les visages.
-- Vérifier la qualité des visages détectés.
-- Pour l'enrôlement, vérifier que chaque photo contient exactement un visage.
-- Pour l'appel facial, détecter tous les visages présents dans chaque photo.
-- Gérer les images invalides et les cas où aucun visage n'est détecté.
+## 1. Personne 1 — Traitement vidéo, détection et prétraitement facial
 
-**Livrable :** un module Python retournant les visages détectés, recadrés et alignés.
+**Technologies :** OpenCV, MTCNN (`facenet-pytorch`).
 
-## 2. Personne 2 — Extraction des embeddings et enrôlement facial
+**Fichiers :** `backend/app/ai/video.py`, `backend/app/ai/detection.py`.
 
-**Technologies :** FaceNet, PyTorch et Firebase Cloud Firestore.
+### Traitement vidéo
 
-- Installer et configurer PyTorch.
-- Charger le modèle pré-entraîné `InceptionResnetV1`.
-- Transformer chaque visage préparé en embedding de 512 dimensions.
-- Développer le processus d'enrôlement facial après la création du compte étudiant.
-- Générer les embeddings de référence à partir des photos prises par l'administrateur.
-- Associer les embeddings à l'identifiant de l'étudiant.
-- Enregistrer les embeddings de référence de manière sécurisée dans Firestore via le backend FastAPI, après vérification du consentement.
-- Utiliser le même modèle et le même prétraitement pour l'enrôlement et l'appel facial.
-- Générer les embeddings temporaires des visages détectés pendant l'appel, sans les enregistrer dans Firestore.
+- Configurer OpenCV et facenet-pytorch.
+- Recevoir les octets de la vidéo MP4 transmis par le service facial.
+- Vérifier le format réel, la durée, la taille, les dimensions et la validité du décodage.
+- Extraire les frames avec VideoCapture (15 secondes maximum, intervalle indicatif de 1 seconde, 15 frames maximum, 30 Mio maximum).
+- Limiter la mémoire et le temps de décodage ; écarter les frames inutilisables.
+- Libérer VideoCapture et supprimer les fichiers temporaires même en cas d'erreur.
 
-**Livrable :** un module d'extraction des embeddings et d'enrôlement facial permettant de stocker les références biométriques des étudiants.
+### Détection et prétraitement
 
-## 3. Personne 3 — Reconnaissance et comparaison faciale
+- Détecter tous les visages de chaque frame avec MTCNN.
+- Convertir BGR vers RGB, respecter l'orientation, recadrer et vérifier la qualité.
+- Retourner des objets Visage avec index de frame, bounding box, probabilité de détection et tenseur CPU float32 (3, 160, 160).
+- Standardiser les pixels une seule fois.
+- Conserver la détection sur photos individuelles d'enrôlement ; chaque photo doit contenir exactement un visage exploitable.
+- Gérer les vidéos invalides, les frames sans visage et les photos invalides.
 
-**Technologies :** Python et algorithmes de comparaison.
+**Interfaces :** `extraire_frames`, `detecter`, `detecter_frame` selon le contrat.
 
-- Récupérer les embeddings de référence des étudiants actifs et enrôlés du groupe concerné par la séance.
-- Recevoir les embeddings temporaires générés pendant l'appel facial.
-- Comparer les embeddings à l'aide de la distance euclidienne.
-- Déterminer et calibrer les seuils de reconnaissance à partir de tests.
-- Identifier les étudiants reconnus et les visages inconnus.
-- Éviter les doublons et fusionner les résultats de plusieurs photos.
-- Classer les résultats : présence proposée, à vérifier ou non reconnu.
-- Ne pas déclarer automatiquement absent un étudiant non reconnu.
-- Retourner les résultats conformément au contrat API.
-- Tester la précision, les faux positifs et les faux négatifs.
+**Tests :** MP4 valide/invalide, limites, plusieurs visages, aucun visage, qualité, orientation, nettoyage.
 
-**Livrable :** un moteur de comparaison proposant les identités et les catégories de reconnaissance, sans enregistrer les embeddings temporaires.
+**Livrable :** modules vidéo et détection testés, compatibles avec les entrées FaceNet de la personne 2.
 
-## 4. Personne 4 — Intégration IA et reconnaissance vocale
+## 2. Personne 2 — Embeddings et enrôlement facial
 
-**Technologies :** FastAPI, SpeechBrain et ECAPA-TDNN.
+**Technologies :** FaceNet, PyTorch, Firebase Cloud Firestore.
 
-### Intégration faciale (prioritaire)
+**Fichiers :** `backend/app/ai/embeddings.py`, `backend/app/ai/enrolement.py`.
 
-- Intégrer les modules de détection, d'extraction et de comparaison dans FastAPI.
-- Charger les modèles IA au démarrage du serveur.
-- Remplacer le service `IAIndisponible` par un service IA opérationnel.
-- Connecter `POST /api/enrolement/visage` au processus d'enrôlement facial.
-- Connecter `POST /api/reconnaissance` au processus de reconnaissance faciale.
-- Vérifier les autorisations, notamment l'accès du professeur à sa séance.
-- Respecter les contrats API et Firestore et transmettre les propositions de reconnaissance au client mobile.
+- Charger InceptionResnetV1 pré-entraîné VGGFace2 une seule fois par processus, en mode eval et sans gradients.
+- Générer un embedding float32 de 512 dimensions normalisé L2 pour chaque visage préparé.
+- Conserver les index et l'ordre des observations ; rejeter les valeurs invalides.
+- Générer la référence d'enrôlement par moyenne normalisée des embeddings des photos individuelles.
+- Vérifier la cohérence des échantillons et utiliser le même modèle et prétraitement pendant l'appel.
+- Développer la persistance sécurisée de la référence dans `etudiants/{uid}` avec la personne 3 pour son raccordement API.
+- Vérifier l'identité, le rôle, l'activité et le consentement avant l'écriture définitive.
+- Mettre à jour atomiquement `embedding_visage`, `enrole_visage`, `enrole_visage_le`, les informations de consentement et le journal.
+- Prévoir ré-enrôlement et révocation ; ne jamais écraser une référence valide avec une référence invalide.
+- Ne pas conserver les photos ni les embeddings temporaires d'appel.
 
-### Reconnaissance vocale et mode combiné (après stabilisation du facial)
+**Interfaces :** `extraire`, `reference`, `preparer_reference` selon le contrat.
 
-- Configurer SpeechBrain et le modèle ECAPA-TDNN.
-- Prétraiter les enregistrements vocaux et extraire les embeddings vocaux.
-- Développer l'enrôlement vocal et enregistrer les empreintes de référence.
-- Comparer les empreintes vocales à l'aide de la similarité cosinus.
-- Développer le mode combiné : reconnaissance faciale et vocale.
-- Intégrer les services vocaux et combinés dans FastAPI.
+**Tests :** dimension, normalisation, agrégation, consentement, absence d'écriture partielle, persistance Firestore.
 
-**Livrable :** les modules IA intégrés au backend FastAPI, puis le service de reconnaissance vocale et combinée.
+**Livrable :** extraction des embeddings et enrôlement facial fonctionnels, avec persistance vérifiée.
 
-## 5. Les deux parcours de reconnaissance faciale
+## 3. Personne 3 — Reconnaissance faciale et intégration FastAPI du facial
 
-### Enrôlement — Administrateur
+**Technologies :** Python, NumPy, SciPy, FastAPI, Firebase Admin SDK.
 
-Création du compte → Capture des photos avec consentement → FastAPI → MTCNN → FaceNet → Enregistrement des embeddings de référence dans Firestore.
+**Fichiers :** `backend/app/ai/reconnaissance.py`, `backend/app/ai/service_visage.py`.
+
+### Comparaison faciale
+
+- Recevoir les embeddings temporaires et les références valides et consenties du groupe.
+- Calculer la distance euclidienne entre embeddings normalisés.
+- Appliquer les seuils faciaux transmis par ServiceVisage (valeurs initiales 0,90 et 1,10, à calibrer).
+- Associer au maximum un étudiant par visage et un visage par étudiant dans chaque frame ; permettre la non-affectation.
+- Fusionner les observations des différentes frames par UID, éliminer les doublons et traiter les ambiguïtés.
+- Retourner une proposition par étudiant actif du groupe, y compris les non enrôlés.
+- Utiliser uniquement les statuts `present`, `a_verifier`, `non_reconnu` ; ne jamais produire automatiquement `absent`.
+- Calibrer les seuils et mesurer précision, rappel, faux positifs et faux négatifs sur des données consenties.
+
+### Intégration faciale
+
+- Implémenter ServiceVisage : `enroler_visage` (avec personne 2) et `reconnaitre`.
+- Vérifier les droits, le consentement, l'accès du professeur à la séance et son état non validé.
+- Charger les étudiants du groupe, leurs références et les paramètres faciaux existants.
+- Transmettre les seuils à `comparer` ; garder `reconnaissance.py` indépendant de Firestore.
+- Orchestrer extraction vidéo, détection, embeddings et comparaison.
+- Raccorder les routes existantes `POST /api/enrolement/visage` et `POST /api/reconnaissance` via la façade ServiceIA.
+- Retourner EnrolementOut ou ReconnaissanceOut conformément au contrat ; ne pas enregistrer les absences lors de la reconnaissance.
+- Garantir le nettoyage des médias et la gestion des erreurs ; retourner 503 si le moteur est indisponible.
+
+**Tests :** bornes des seuils, inconnus, doublons, ambiguïtés, références invalides, autorisations, séance clôturée, réponse API et nettoyage.
+
+**Livrable :** pipeline facial intégré à FastAPI, indépendant du service vocal.
+
+## 4. Personne 4 — Reconnaissance vocale et intégration FastAPI du vocal
+
+**Technologies :** SpeechBrain, ECAPA-TDNN, Silero VAD, PyTorch, FastAPI, Firebase.
+
+**Fichiers :** `backend/app/ai/voix.py`, `backend/app/ai/service_voix.py`.
+
+- Configurer les dépendances et le modèle pré-entraîné ECAPA-TDNN (`speechbrain/spkrec-ecapa-voxceleb`).
+- Prétraiter les audios en mono 16 kHz et détecter les segments de parole avec VAD.
+- Extraire des embeddings vocaux de 192 dimensions normalisés L2.
+- Développer l'enrôlement vocal avec consentement et enregistrer les références dans `empreintes_voix` conformément au contrat Firestore.
+- Comparer les embeddings par similarité cosinus ; calibrer les seuils indicatifs 0,75 et 0,55.
+- Implémenter ServiceVoix : `enroler_voix` et `reconnaitre_voix`.
+- Vérifier les droits, la séance, le consentement, charger les références et paramètres vocaux.
+- Raccorder `POST /api/enrolement/voix` et `POST /api/reconnaissance/voix` via ServiceIA.
+- Retourner les propositions conformément au contrat, sans absence automatique.
+- Supprimer les audios temporaires et ne pas conserver les enregistrements bruts.
+- Gérer les erreurs et l'indisponibilité 503 du service vocal.
+
+**Interfaces :** `extraire_embedding`, `comparer_voix` et méthodes ServiceVoix selon le contrat.
+
+**Tests :** audio invalide, absence de parole, dimensions, similarité, consentement, persistance, autorisations, nettoyage et réponses API.
+
+**Livrable :** service vocal opérationnel et indépendant du facial. La personne 4 n'est responsable ni de la détection faciale, ni des embeddings faciaux, ni de la comparaison faciale, ni de l'intégration du pipeline facial. Elle peut commencer sans attendre la fin du facial.
+
+## 5. Parcours de reconnaissance
+
+### Enrôlement facial — Administrateur
+
+Création du compte → consentement → photos individuelles → FastAPI → ServiceVisage → MTCNN → FaceNet → référence Firestore.
 
 ### Appel facial — Professeur
 
-Capture des photos de la salle → FastAPI → MTCNN → FaceNet → Embeddings temporaires → Comparaison avec les références Firestore du groupe → Propositions → Validation du professeur → Enregistrement des présences et absences.
+Séance → courte vidéo → FastAPI → ServiceVisage → frames OpenCV → MTCNN → FaceNet → comparaison avec les références du groupe → fusion multi-frames → propositions → validation explicite du professeur → présences et absences Firestore.
 
-Les photos ne sont pas destinées à être conservées. Seuls les embeddings de référence issus de l'enrôlement sont persistés ; les embeddings de l'appel restent temporaires.
+### Parcours vocal
 
-## 6. Tâches complémentaires — Responsable non attribué
+Enrôlement : consentement → audio individuel → ServiceVoix → VAD → ECAPA-TDNN → référence Firestore.
 
-Ces tâches doivent être attribuées ultérieurement par l'équipe. Elles ne sont affectées à aucune des quatre personnes dans cette répartition.
+Appel : séance → audios → ServiceVoix → VAD → ECAPA-TDNN → comparaison cosinus → propositions → validation du professeur.
 
-| Tâche | Responsable | État identifié |
-| --- | --- | --- |
-| Suppression des photos temporaires | Non attribué | Manquant |
-| Mise à jour du statut d'enrôlement | Non attribué | Manquant |
-| Connexion des résultats IA aux écrans Flutter | Non attribué | Incomplet |
-| Validation réelle de l'appel facial | Non attribué | Incomplet |
-| Tests complets des deux parcours | Non attribué | Incomplet |
+Seules les références biométriques consenties sont persistées ; les médias et embeddings temporaires ne sont pas conservés.
 
-### Détails des tâches
+## 6. Enchaînement des responsabilités et fichiers
 
-- [ ] **Suppression des photos temporaires :** garantir le nettoyage côté mobile et serveur après traitement, y compris en cas d'erreur ; ne pas persister les photos ni les embeddings temporaires de l'appel.
-- [ ] **Mise à jour du statut d'enrôlement :** mettre à jour `enrole_visage`, `enrole_visage_le` et les informations de consentement conformément au contrat Firestore, après enregistrement réussi des références.
-- [ ] **Connexion des résultats IA aux écrans Flutter :** activer le parcours caméra réel, afficher les réponses de FastAPI dans `results_screen.dart`, actualiser l'état d'enrôlement et gérer les erreurs.
-- [ ] **Validation réelle de l'appel facial :** permettre au professeur de vérifier et corriger la liste complète des étudiants, puis appeler `POST /api/absences/valider` pour persister les résultats définitifs. Conserver l'appel manuel comme solution de secours.
-- [ ] **Tests complets des deux parcours :** vérifier l'enrôlement (Flutter → FastAPI → IA → Firestore) et l'appel facial (Flutter → FastAPI → IA → comparaison → validation → Firestore), notamment les erreurs, les autorisations, la persistance et l'absence de conservation des données temporaires.
+| Responsable | Entrée | Sortie |
+|---|---|---|
+| Personne 1 | Vidéo ou photo | Visages préparés |
+| Personne 2 | Visages préparés | Embeddings 512D et références persistées |
+| Personne 3 | Vidéo, observations, références et paramètres | Propositions faciales via FastAPI |
+| Personne 4 | Audio, références et paramètres vocaux | Propositions vocales via FastAPI |
+
+| Fichier sous `backend/app/ai/` | Responsable |
+|---|---|
+| `types.py` | Commun |
+| `video.py`, `detection.py` | Personne 1 |
+| `embeddings.py`, `enrolement.py` | Personne 2 |
+| `reconnaissance.py`, `service_visage.py` | Personne 3 |
+| `voix.py`, `service_voix.py` | Personne 4 |
+| `service.py` | Commun : délégation et raccordement |
+| `fusion.py` | Personnes 3 et 4, ultérieurement |
+
+## 7. Tâches complémentaires et intégration commune
+
+| Tâche | Responsable proposé |
+|---|---|
+| Capture vidéo et envoi Flutter | À attribuer collectivement |
+| Contrat API, interfaces, façade ServiceIA et raccordement dans main.py | Collectif |
+| Nettoyage des fichiers vidéo et frames | Personne 1, contrôle d'intégration personne 3 |
+| Nettoyage des photos et mise à jour du statut d'enrôlement facial | Personnes 2 et 3 |
+| Nettoyage des audios et statut d'enrôlement vocal | Personne 4 |
+| Résultats Flutter et validation réelle | À attribuer collectivement |
+| Tests de bout en bout | Collectif, chaque personne teste son module |
+| Fusion visage/voix | Personnes 3 et 4 après validation des deux services |
+
+La façade `ServiceIA` délègue les appels faciaux à `ServiceVisage` et les appels vocaux à `ServiceVoix`. Les signatures publiques restent inchangées. Les services non disponibles retournent HTTP 503 ; le mode manuel reste utilisable. Le mode combiné reste indisponible jusqu'à son développement collectif. Ne pas moyenner directement une distance euclidienne et une similarité cosinus.
+
+Avant fusion Git : vérifier les imports Python, les tests unitaires et API, la compilation Flutter, le raccordement des résultats, la validation explicite et la non-régression de l'appel manuel.
+
+## 8. Règles communes
+
+- Aucun entraînement de modèle depuis zéro ; traitements IA côté serveur.
+- Consentement, contrôle des rôles, protection des références, HTTPS en utilisation réelle et alternative manuelle.
+- Aucun média brut ni embedding temporaire conservé ou publié sur GitHub.
+- Aucun résultat fictif présenté comme réel.
+- La décision définitive appartient au professeur.
+- Le facial est prioritaire pour la livraison, mais le vocal peut être développé en parallèle.
+- Respecter les signatures du contrat v2.2 ; toute modification commune doit être validée collectivement.
+- Les responsabilités complémentaires proposées et le mode combiné restent à valider par l'équipe.
+
+Les modules et services décrits sont des livrables cibles : la présence de squelettes ne signifie pas que les algorithmes ou leur intégration sont opérationnels.

@@ -1,54 +1,181 @@
 # SmartAttendance — Contrat technique IA
 
-**Version 1.0 — proposition à valider collectivement**  
-Base : branche `feature/frontend-mobile`, dépôt `alhyanemohamed11/SmartAttendance`.  
-Complément à `CONTRAT_API.md`, `CONTRAT_FIRESTORE.md` (à la racine du dépôt) et `REPARTITION_TACHES_IA.md`. Les contrats API et Firestore existants priment sur ce document. Les interfaces internes proposées ci-dessous ne sont pas encore implémentées.
+**Version 2.2 — Séparation des services facial et vocal**
 
-## 1. Périmètre et responsabilités
+Branche de préparation : `feature/ia-video-preparation` — cible : `feature/ia-integration`
 
-| Membre | Entrée | Sortie / responsabilité |
-|---|---|---|
-| IA1 | Image encodée | Visages détectés et tenseurs préparés |
-| IA2 | Tenseurs IA1 | Embeddings 512D, enrôlement et stockage de référence |
-| IA3 | Embeddings temporaires et références du groupe | Propositions de reconnaissance |
-| IA4 | Requêtes FastAPI, modules IA1–3 | Orchestration, intégration, puis voix et fusion |
+Ce document définit les interfaces communes entre les quatre membres responsables de l'intelligence artificielle.
 
-Les cinq tâches complémentaires restent non attribuées (§12). Priorité : facial complet, puis voix, puis combiné. Aucun membre ne modifie seul les interfaces communes, les poids du modèle ou les schémas publics.
+Les modifications du contrat API liées à la vidéo doivent être validées collectivement avant implémentation.
 
-## 2. État vérifié et points de raccordement
+## 1. Objectif
 
-- `backend/app/services/interfaces.py` définit `Fichier` et `IAService` ; conserver ces signatures.
-- `backend/app/routers/ia.py` reçoit les fichiers multipart, contrôle nombre/taille/type et consentement ; appelle `services.ia`.
-- `backend/app/services/registre.py` fournit `IAIndisponible` (503) ; `services/metier/__init__.py` conserve ce service par défaut. `app/main.py:create_app` construit les services et accepte leur injection pour les tests.
-- `backend/app/schemas/ia.py`, `communs.py`, `seances.py` fixent les réponses, énumérations et validation finale.
-- `backend/app/repositories/depot.py` expose `Depot`, `Lot`, `FirestoreDepot`, `MemoireDepot`. `profils.py` exclut déjà `embedding_visage` des lectures ordinaires.
-- `mobile/lib/core/camera/f9_capture_screen.dart` envoie les photos mais n'exploite pas encore les résultats. `appel_controller.dart` remplace actuellement la liste de statuts lors de l'analyse et convertit les non-présents en absents à la finalisation : à corriger pour le parcours réel.
-- Les contrats existants mentionnent des stubs `backend/app/ia/` ; le raccordement réellement observé passe par `IAIndisponible`. Ne pas supposer que le moteur existe.
+SmartAttendance utilise une courte vidéo de la salle pour proposer les présences des étudiants.
 
-## 3. Architecture et environnement communs
+Le serveur extrait des images de la vidéo et applique le pipeline de reconnaissance faciale existant.
 
-Proposition d'organisation (nouveaux fichiers, à approuver) :
+L'enrôlement individuel des étudiants reste basé sur des photos.
 
-```text
-backend/app/ia/
-  types.py          # structures partagées, revue commune
-  detection.py      # IA1
-  embeddings.py     # IA2
-  enrolement.py     # IA2
-  reconnaissance.py # IA3
-  service.py        # IA4, implémente IAService
-  voix.py           # IA4, phase 2
-  fusion.py         # IA4, phase 3
-backend/tests/test_ia_*.py
+Aucun entraînement de modèle depuis zéro n'est prévu.
+
+## 2. Architecture générale
+
+### Enrôlement facial
+
+Flutter
+→ Photos individuelles
+→ FastAPI
+→ OpenCV / MTCNN
+→ FaceNet / PyTorch
+→ Embedding de référence
+→ Firebase Cloud Firestore.
+
+### Appel facial
+
+Flutter
+→ Vidéo de la salle
+→ FastAPI
+→ OpenCV VideoCapture
+→ Extraction des frames
+→ MTCNN
+→ FaceNet / PyTorch
+→ Embeddings temporaires
+→ Comparaison
+→ Fusion des résultats
+→ Validation du professeur
+→ Firestore.
+
+## 3. Organisation des modules
+
+Structure cible (squelettes fournis, intégration à vérifier) :
+
+    backend/
+    ├── app/
+    │   ├── ai/
+    │   │   ├── __init__.py
+    │   │   ├── types.py
+    │   │   ├── video.py
+    │   │   ├── detection.py
+    │   │   ├── embeddings.py
+    │   │   ├── enrolement.py
+    │   │   ├── reconnaissance.py
+    │   │   ├── service_visage.py
+    │   │   ├── service_voix.py
+    │   │   ├── service.py
+    │   │   ├── voix.py
+    │   │   └── fusion.py
+    │   ├── routers/
+    │   │   └── ia.py
+    │   ├── schemas/
+    │   │   └── ia.py
+    │   └── services/
+    │       ├── interfaces.py
+    │       └── registre.py
+    ├── tests/
+    ├── requirements.txt
+    └── requirements-ai.txt
+
+### Responsabilités
+
+| Fichier | Responsable |
+|---|---|
+| types.py | Interface commune |
+| video.py | Personne 1 |
+| detection.py | Personne 1 |
+| embeddings.py | Personne 2 |
+| enrolement.py | Personne 2 |
+| reconnaissance.py | Personne 3 |
+| service_visage.py | Personne 3 (enrôlement avec Personne 2) |
+| service_voix.py | Personne 4 |
+| service.py | Commun : délégation et raccordement |
+| voix.py | Personne 4 |
+| fusion.py | Personnes 3 et 4, ultérieurement |
+
+Les noms et signatures des interfaces communes doivent être validés avant le développement parallèle.
+
+## 4. Environnement technique
+
+- Python 3.11 ou 3.12.
+- OpenCV 4.11.0.86.
+- facenet-pytorch 2.6.0.
+- PyTorch 2.2.2 CPU.
+- torchvision 0.17.2 CPU.
+- NumPy 1.26.4.
+- SciPy 1.13.1.
+- FaceNet InceptionResnetV1 pré-entraîné sur VGGFace2.
+- Firebase Admin SDK.
+- FastAPI.
+
+Les versions détaillées sont définies dans `backend/requirements-ai.txt`.
+
+Les modèles doivent être chargés une seule fois par processus.
+
+Utiliser le mode eval() et l'inférence sans gradients.
+
+Ne pas télécharger les modèles à chaque requête.
+
+Limiter la concurrence et exécuter les traitements synchrones lourds dans des threads de travail bornés.
+
+Le backend et l'appel manuel doivent rester utilisables si les modèles IA sont indisponibles.
+
+## 5. Personne 1 — Traitement vidéo
+
+### 5.1 Paramètres proposés
+
+| Paramètre | Valeur |
+|---|---|
+| Format | MP4 |
+| Durée maximale | 15 secondes |
+| Résolution de capture | 1280 × 720 |
+| Taille maximale | 30 Mio |
+| Intervalle d'extraction | 1 seconde |
+| Nombre maximal de frames | 15 |
+| Audio | Désactivé |
+
+Ces paramètres sont configurables et doivent être validés par des tests de performance.
+
+### 5.2 Extraction des frames
+
+Le module `video.py` doit :
+
+- Vérifier le contenu réel de la vidéo.
+- Refuser les vidéos vides, invalides ou trop volumineuses.
+- Vérifier la durée et les dimensions décodées.
+- Lire la vidéo avec OpenCV VideoCapture.
+- Extraire les frames selon l'intervalle configuré.
+- Limiter le nombre de frames et le temps de décodage.
+- Éviter de charger toutes les frames en mémoire.
+- Libérer VideoCapture après traitement.
+- Supprimer les fichiers temporaires, même en cas d'erreur.
+
+Interface proposée :
+
+```python
+@dataclass(frozen=True)
+class Frame:
+    index: int
+    timestamp_ms: float
+    image: np.ndarray
+
+def extraire_frames(
+    video: bytes,
+    intervalle_secondes: float = 1.0,
+    max_frames: int = 15,
+) -> Iterator[Frame]:
+    ...
 ```
 
-Respecter `backend/requirements-ai.txt` : Python 3.11/3.12 CPU, torch 2.2.2+cpu, torchvision 0.17.2+cpu, facenet-pytorch 2.6.0, Pillow 10.2.0, OpenCV 4.11.0.86, NumPy 1.26.4, SciPy 1.13.1. FaceNet `InceptionResnetV1(pretrained='vggface2')`, 512D ; pas d'entraînement par étudiant. Installer également les dépendances backend existantes ; vérifier `pip check` dans un environnement propre. Les versions n'ont pas été installées/testées ici.
+Les frames sont retournées au format OpenCV BGR.
 
-Charger les modèles une fois par processus, mode `eval()`, inférence sans gradients. Ne pas bloquer la boucle async FastAPI : exécuter le service synchrone dans un thread de travail borné, limiter la concurrence et mesurer la mémoire. Préserver le démarrage et l'appel manuel si les poids IA sont indisponibles. Ne pas télécharger les poids à chaque requête.
+Si OpenCV nécessite un chemin de fichier, utiliser un fichier temporaire sécurisé, fermé avant ouverture par VideoCapture et supprimé dans un bloc finally.
 
-## 4. Interface IA1 → IA2 : détection
+Ne jamais utiliser directement le nom de fichier fourni par le client comme chemin local.
 
-Interfaces Python proposées (annotations à implémenter dans les modules indiqués) :
+## 6. Personne 1 — Détection des visages
+
+Le module `detection.py` utilise MTCNN.
+
+Interface commune :
 
 ```python
 @dataclass(frozen=True)
@@ -59,17 +186,72 @@ class Visage:
     probabilite_detection: float
     tenseur: torch.Tensor
 
-# detection.py
-def detecter(contenu: bytes, photo_index: int) -> list[Visage]: ...
+def detecter(
+    contenu: bytes,
+    photo_index: int,
+) -> list[Visage]:
+    ...
+
+def detecter_frame(
+    frame: Frame,
+) -> list[Visage]:
+    ...
 ```
 
-- Entrée : `Fichier.contenu` (bytes JPEG/PNG), index photo à partir de 0. Décoder réellement le contenu ; MIME/extension seuls ne suffisent pas. Corriger orientation EXIF une seule fois ; RGB (OpenCV BGR → RGB si utilisé). Limiter les dimensions décodées et refuser les images corrompues/vides.
-- MTCNN `keep_all=True`, `image_size=160`, `post_process=True`. Sortie CPU float32, CHW `(3,160,160)`, standardisation MTCNN `(pixel-127.5)/128` une seule fois. Aucun redimensionnement/normalisation supplémentaire par IA2. Le recadrage MTCNN ne constitue pas à lui seul un alignement géométrique par landmarks ; si ajouté, l'appliquer identiquement aux deux parcours et recalibrer.
-- bbox `(x1,y1,x2,y2)` en pixels de l'image orientée, bornée, x2/y2 exclusifs. Probabilité finie [0,1] : qualité de détection, pas probabilité d'identité.
-- Ordre stable des visages (par bbox, puis index). Détection sans visage : liste vide. Erreur de décodage : erreur explicite, jamais liste vide silencieuse. Les seuils qualité (flou, taille, confiance) sont configurés et validés sur données de test ; ne pas les confondre avec les seuils d'identité.
-- Enrôlement : exactement un visage détecté par photo avant filtrage qualité ; zéro → 422 `aucun_visage`, plusieurs → 422 `plusieurs_visages`. Un visage de qualité insuffisante → 422 `validation_echouee` avec message explicite. Appel : plusieurs visages autorisés ; ignorer les visages inutilisables sans inventer d'identité.
+Le champ `photo_index` est conservé pour assurer la compatibilité avec les modules suivants.
 
-## 5. Interface IA2 → IA3 : embeddings
+Dans le parcours vidéo, il représente l'index de la frame.
+
+### Prétraitement
+
+- Convertir BGR vers RGB pour les frames vidéo.
+- Corriger l'orientation des photos d'enrôlement.
+- Respecter l'orientation de la vidéo.
+- Détecter les visages avec MTCNN.
+- Recadrer les visages.
+- Vérifier leur taille et leur qualité.
+- Écarter les visages inutilisables pendant l'appel.
+
+Configuration MTCNN :
+
+- keep_all=True
+- image_size=160
+- post_process=True
+
+Format de sortie :
+
+- torch.Tensor
+- float32
+- CPU
+- Shape : (3, 160, 160)
+- Standardisation : (pixel - 127.5) / 128
+
+La standardisation ne doit être appliquée qu'une seule fois.
+
+Le recadrage MTCNN ne garantit pas à lui seul un alignement géométrique par landmarks.
+
+La probabilité de détection n'est pas une probabilité d'identité.
+
+La bounding box utilise le format (x1, y1, x2, y2), en pixels, avec x2 et y2 exclusifs.
+
+### Cas particuliers
+
+Enrôlement :
+
+- Aucun visage : erreur 422 aucun_visage.
+- Plusieurs visages : erreur 422 plusieurs_visages.
+- Visage de qualité insuffisante : erreur 422 validation_echouee.
+
+Appel facial :
+
+- Plusieurs visages autorisés par frame.
+- Une frame sans visage retourne une liste vide.
+- Une vidéo valide sans visage ne produit aucune présence proposée.
+- Une vidéo invalide produit une erreur explicite.
+
+## 7. Personne 2 — Extraction des embeddings
+
+Le module `embeddings.py` reçoit les visages préparés par la personne 1.
 
 ```python
 @dataclass(frozen=True)
@@ -78,169 +260,784 @@ class Observation:
     visage_index: int
     embedding: np.ndarray
 
-# embeddings.py
-def extraire(visages: list[Visage]) -> list[Observation]: ...
-def reference(observations: list[Observation]) -> np.ndarray: ...
+def extraire(
+    visages: list[Visage],
+) -> list[Observation]:
+    ...
+
+def reference(
+    observations: list[Observation],
+) -> np.ndarray:
+    ...
 ```
 
-- Entrée : batch N×3×160×160 constitué des tenseurs IA1 ; sortie une observation par visage dans le même ordre, aucune suppression silencieuse. Liste vide → liste vide.
-- Embedding : `np.ndarray` float32, shape `(512,)`, valeurs finies, norme L2 égale à 1 (tolérance 1e-4). Rejeter vecteur nul, NaN, Inf ou dimension incorrecte. Même poids, même pipeline pour référence et appel.
-- Le contrat Firestore autorise **un seul vecteur de 512 valeurs par étudiant**. Proposition interne : moyenne des embeddings valides d'enrôlement puis normalisation L2 ; rejeter moyenne nulle. Ne pas stocker une liste de vecteurs ni créer une collection faciale supplémentaire. Vérifier la cohérence entre photos et l'identité déclarée par l'administrateur ; en cas de doute refuser et refaire la capture.
-- Sérialisation Firestore : `embedding.astype(float).tolist()` ; lecture : convertir en float32 et valider. Ne jamais retourner les vecteurs au mobile.
-- Figer et documenter version des poids, prétraitement et méthode d'agrégation. Un changement incompatible impose ré-enrôlement/migration ; aucun mélange de références. Aucun nouveau champ Firestore sans accord.
+Modèle :
 
-## 6. Enrôlement facial (IA2 + orchestration IA4)
+    InceptionResnetV1(pretrained="vggface2")
 
-Compte étudiant créé d'abord ; UID Firebase Auth commun à `utilisateurs/{uid}` et `etudiants/{uid}`. L'admin capture 1–5 photos avec consentement écrit. La route vérifie `consentement=true`, mais le service doit encore vérifier étudiant existant, rôle étudiant, compte actif et autorisation admin. Le contrat Firestore exige consentement vrai avant enrôlement : enregistrer le consentement explicite avant la génération, avec date UTC ; ne jamais le déduire de la seule existence d'un compte. En cas d'échec, ne pas marquer enrôlé ni remplacer une référence valide. Vérifier de nouveau consentement/activité avant commit (transaction ou préconditions Firestore pour éviter une course avec révocation/désactivation).
+Caractéristiques :
 
-Écriture de référence dans `etudiants/{uid}` :
+- Embedding de 512 dimensions.
+- Type NumPy float32.
+- Shape : (512,).
+- Valeurs finies.
+- Normalisation L2.
+- Norme égale à 1 avec une tolérance de 1e-4.
 
-| Champ existant | Valeur |
+Conserver les index des visages et des frames.
+
+Retourner une observation par visage dans le même ordre.
+
+Une liste vide retourne une liste vide.
+
+Rejeter les embeddings invalides, nuls, NaN ou Inf.
+
+Ne pas appliquer une deuxième normalisation des pixels.
+
+Utiliser les mêmes poids et le même prétraitement pour l'enrôlement et l'appel facial.
+
+## 8. Personne 2 — Enrôlement facial
+
+L'administrateur crée d'abord le compte étudiant.
+
+Il capture ensuite entre une et cinq photos individuelles après vérification du consentement.
+
+Le backend vérifie :
+
+- L'existence de l'étudiant.
+- Son rôle.
+- L'activité du compte.
+- L'autorisation de l'administrateur.
+- Le consentement biométrique.
+
+Chaque photo doit contenir exactement un visage exploitable.
+
+Générer les embeddings puis calculer leur moyenne normalisée L2.
+
+Vérifier la cohérence des photos et de l'identité déclarée.
+
+Le contrat Firestore conserve un seul embedding facial de 512 valeurs par étudiant.
+
+### Stockage Firestore
+
+Collection : `etudiants`
+
+Document : `etudiants/{uid}`
+
+| Champ | Valeur |
 |---|---|
-| `embedding_visage` | list<float> de 512 valeurs |
-| `consentement_biometrique` | true |
-| `consentement_le` | Timestamp UTC du consentement |
-| `enrole_visage` | true après succès seulement |
-| `enrole_visage_le` | Timestamp UTC du succès |
+| embedding_visage | Tableau de 512 valeurs |
+| consentement_biometrique | true |
+| consentement_le | Timestamp UTC |
+| enrole_visage | true après succès |
+| enrole_visage_le | Timestamp UTC |
 
-Mettre à jour la référence et le statut dans une opération atomique avec journal `type=enrolement`, `action=enrolement.visage` sans biométrie. Utiliser `Lot.maj` et `Depot.appliquer` pour les écritures groupées ; un batch seul ne protège pas les lectures concurrentes (`FirestoreDepot.verrou()` n'est pas un verrou distribué). Prévoir ré-enrôlement par remplacement atomique, révocation et suppression de la référence avec remise à false du statut ; modalités de révocation à valider avec l'équipe. Ne pas modifier les autres champs étudiant. Les photos ne sont jamais persistées.
+Sérialisation :
 
-Réponse publique `EnrolementOut` :
+    embedding.astype(float).tolist()
+
+Vérifier de nouveau le consentement et l'activité du compte avant l'écriture définitive.
+
+Utiliser une transaction ou des préconditions adaptées aux modifications concurrentes.
+
+Mettre à jour atomiquement l'embedding, le statut et le journal d'enrôlement.
+
+Ne jamais remplacer une référence valide par une référence invalide.
+
+Prévoir le ré-enrôlement et la révocation des données biométriques.
+
+Les photos individuelles ne sont pas conservées.
+
+Les embeddings temporaires de l'appel ne sont pas enregistrés.
+
+### Réponse API
 
 ```json
-{"etudiant_id":"uid123","modalite":"visage","enrole":true,"nb_echantillons":3,"qualite":null}
+{
+  "etudiant_id": "uid123",
+  "modalite": "visage",
+  "enrole": true,
+  "nb_echantillons": 3,
+  "qualite": null
+}
 ```
 
-`nb_echantillons` = photos acceptées, `qualite` nullable tant qu'aucune métrique qualité commune n'est validée. Réponse de succès uniquement après commit.
+Retourner un succès uniquement après l'enregistrement réel dans Firestore.
 
-## 7. Interface IA3 → IA4 : reconnaissance
+## 9. Personne 3 — Reconnaissance faciale
+
+Le module `reconnaissance.py` reçoit :
+
+- Les embeddings temporaires des visages détectés.
+- Les embeddings de référence du groupe.
+- La liste complète des étudiants actifs.
+- Les seuils de reconnaissance.
 
 ```python
-# reconnaissance.py
 @dataclass(frozen=True)
 class Proposition:
     etudiant_id: str
     statut: StatutIA
-    score: float | None
+    score: float | None = None
 
 def comparer(
     observations: list[Observation],
     etudiants_ids: list[str],
     references: dict[str, np.ndarray],
-    seuil_bas: float,
-    seuil_haut: float,
-) -> list[Proposition]: ...
+    seuil_bas: float = 0.90,
+    seuil_haut: float = 1.10,
+) -> list[Proposition]:
+    ...
 ```
 
-IA3 charge les références via `Depot` (projection explicite des champs nécessaires) ou reçoit ces références de son adaptateur de données. IA4 vérifie professeur propriétaire, séance existante non validée et fournit la liste complète des étudiants actifs du groupe issue des mêmes règles que le service d'appel. Les références sont limitées à ce groupe, comptes actifs, consentement valide et enrôlement valide. Les étudiants non enrôlés restent dans la liste des propositions, sans score. Référence corrompue : exclure et signaler techniquement sans divulguer de biométrie ; jamais de présence inventée.
+### Comparaison
 
-Distance euclidienne L2 sur vecteurs normalisés, domaine [0,2]. Lire les paramètres une fois par requête via `ParametresMetier.valeurs()` : `seuil_bas`, `seuil_haut`. Défauts documentés 0.90 et 1.10, à calibrer ; contraintes existantes 0.5 ≤ bas < haut ≤ 1.5.
+Utiliser la distance euclidienne entre embeddings normalisés.
 
-- d ≤ bas : `present` (proposition seulement).
-- bas < d ≤ haut : `a_verifier`.
-- d > haut ou aucun candidat retenu : `non_reconnu`, score null si aucun candidat.
-- Un visage ne peut correspondre qu'à un étudiant ; un étudiant au plus une fois par photo. Proposition : affectation bipartite avec candidats au-delà du seuil haut interdits et possibilité de non-affectation (Hungarian avec cases fictives). Ne pas forcer un match. Cas ambigus → `a_verifier` ou non-affectation ; marge d'ambiguïté à calibrer. Fusion multi-photos par UID, meilleur score admissible, sans compter deux fois un étudiant ; conflit d'identité non résolu → vérification humaine.
-- Une entrée par étudiant actif du groupe, ordre stable (ordre de la liste d'appel), aucun UID étranger, jamais `absent`. Les visages inconnus ne deviennent pas de faux UID. Aucun embedding temporaire ni photo enregistré. Aucun effet d'écriture sur absences ou séance pendant la reconnaissance.
-- `nb_visages_detectes` compte les détections sur toutes les photos, pas les identités uniques. `nb_photos` = nombre de photos reçues et traitées. Zéro visage : propositions non_reconnu, pas d'absence automatique.
+Valeurs indicatives :
+
+- seuil_bas = 0.90
+- seuil_haut = 1.10
+
+ServiceVisage (personne 3) lit les seuils depuis les paramètres métier existants et les transmet à comparer(). Le module reconnaissance.py reste indépendant de Firestore. Vérifier 0,5 ≤ seuil bas < seuil haut ≤ 1,5. Les valeurs par défaut servent aux tests ; une configuration invalide doit être signalée.
+
+Ces valeurs doivent être calibrées expérimentalement.
+
+| Distance | Statut |
+|---|---|
+| d <= seuil_bas | present |
+| seuil_bas < d <= seuil_haut | a_verifier |
+| d > seuil_haut | non_reconnu |
+
+### Association et fusion
+
+- Comparer uniquement avec les étudiants du groupe concerné.
+- Utiliser uniquement les références valides et consenties.
+- Un visage correspond au maximum à un étudiant.
+- Un étudiant ne peut être identifié qu'une seule fois dans une frame.
+- Utiliser une association bipartite avec possibilité de non-affectation.
+- Ne pas forcer une correspondance.
+- Fusionner les résultats des différentes frames par UID.
+- Conserver le meilleur score admissible.
+- Traiter les identités ambiguës comme des cas à vérifier.
+- Ne jamais compter plusieurs fois le même étudiant.
+- Retourner une entrée par étudiant actif du groupe.
+- Inclure les étudiants non enrôlés avec le statut non_reconnu.
+- Ne pas créer de faux identifiants pour les visages inconnus.
+- Ne jamais déclarer automatiquement un étudiant absent.
+
+La reconnaissance ne modifie ni les absences ni le statut de validation de la séance.
+
+## 10. Personne 3 — Intégration faciale FastAPI
+
+Le module `service_visage.py` contient ServiceVisage et orchestre les modules faciaux. La personne 4 ne développe pas cette partie.
+
+### Enrôlement (avec la personne 2)
+
+1. Vérifier les autorisations.
+2. Vérifier le consentement.
+3. Appeler le module de détection.
+4. Appeler le module d'extraction des embeddings.
+5. Enregistrer la référence dans Firestore.
+6. Retourner le résultat d'enrôlement.
+
+### Appel facial
+
+1. Vérifier le professeur et la séance.
+2. Vérifier que la séance n'est pas déjà validée.
+3. Charger les étudiants actifs du groupe.
+4. Charger les embeddings de référence autorisés.
+5. Lire les seuils faciaux enregistrés puis appeler le module d'extraction des frames.
+6. Détecter les visages dans les frames.
+7. Extraire les embeddings temporaires.
+8. Comparer et fusionner les résultats.
+9. Retourner les propositions.
+10. Libérer les ressources et supprimer les médias temporaires.
+
+### Intégration existante
+
+Réutiliser :
+
+- `backend/app/services/interfaces.py`
+- `backend/app/services/registre.py`
+- `backend/app/routers/ia.py`
+- `backend/app/schemas/ia.py`
+- `backend/app/repositories/depot.py`
+- `backend/app/main.py`
+
+Le fichier `service.py` contient ServiceIA, façade commune qui délègue à ServiceVisage et ServiceVoix. Le raccordement de cette façade dans main.py et registre.py est collectif. Remplacer progressivement `IAIndisponible` par le service opérationnel, sans rendre le facial dépendant de la disponibilité du vocal ni inversement. Chaque service conserve son erreur 503 tant qu’il est indisponible.
+
+Les fonctionnalités IA non implémentées doivent continuer à retourner HTTP 503.
+
+Ne jamais retourner de résultats fictifs comme résultats réels.
+
+Respecter la configuration IA_FORCE_UNAVAILABLE.
+
+## 11. Contrat API
+
+Toutes les routes utilisent multipart/form-data et un Firebase ID token Bearer.
+
+### Enrôlement facial
+
+    POST /api/enrolement/visage
+
+Champs :
+
+| Champ | Type |
+|---|---|
+| etudiant_id | string |
+| consentement | true |
+| photos | 1 à 5 fichiers JPEG/PNG |
+
+Taille maximale : 8 Mio par photo.
+
+### Appel facial
+
+    POST /api/reconnaissance
+
+Champs :
+
+| Champ | Type |
+|---|---|
+| seance_id | string |
+| video | fichier MP4 unique |
+
+Type MIME attendu : video/mp4.
+
+Taille maximale proposée : 30 Mio.
+
+Le champ photos est remplacé par video pour cette route.
+
+### Réponse de reconnaissance
 
 ```json
-{"seance_id":"s2","mode":"visage","metrique":"distance_euclidienne","seuils":{"bas":0.9,"haut":1.1},"nb_photos":2,"nb_visages_detectes":3,"resultats":[{"etudiant_id":"uid123","statut":"present","score":0.52},{"etudiant_id":"uid456","statut":"non_reconnu","score":null}]}
+{
+  "seance_id": "s2",
+  "mode": "visage",
+  "metrique": "distance_euclidienne",
+  "seuils": {
+    "bas": 0.9,
+    "haut": 1.1
+  },
+  "nb_photos": 10,
+  "nb_visages_detectes": 25,
+  "resultats": [
+    {
+      "etudiant_id": "uid123",
+      "statut": "present",
+      "score": 0.52
+    },
+    {
+      "etudiant_id": "uid456",
+      "statut": "non_reconnu",
+      "score": null
+    }
+  ]
+}
 ```
 
-## 8. Interface publique FastAPI (existante, à préserver)
+Pour conserver la compatibilité du schéma existant, nb_photos représente le nombre de frames analysées dans le parcours vidéo.
 
-Toutes les routes sont POST multipart/form-data, Bearer Firebase ID token ; le backend contrôle rôle et accès aux ressources.
+Un renommage vers nb_frames pourra être réalisé ultérieurement après validation collective.
 
-| Route | Rôle | Champs |
-|---|---|---|
-| `/api/enrolement/visage` | admin | etudiant_id, consentement=true, photos ×1–5 |
-| `/api/reconnaissance` | professeur | seance_id, photos ×1–5 |
-| `/api/enrolement/voix` | admin | etudiant_id, consentement=true, audios ×1–5 |
-| `/api/reconnaissance/voix` | professeur | seance_id, audios ×1–10 |
-| `/api/reconnaissance/combinee` | professeur | seance_id, photos ×1–5, audios ×1–10 |
+nb_visages_detectes représente le nombre total de détections dans les frames, et non le nombre d'étudiants uniques.
 
-Photos JPEG/PNG ≤ 8 MiB chacune ; audios wav/m4a/mp3/ogg/aac ≤ 10 MiB chacun. Champs répétés `photos`/`audios`, pas JSON/base64. Limiter aussi la taille totale du corps et les pixels décodés. `UploadFile` peut utiliser un fichier temporaire spoolé par le framework : la promesse de non-écriture disque exige une vérification/configuration spécifique ; fermer les uploads même en erreur, aucun fichier persistant. Délai client contractuel IA 30 s, connexion 15 s ; mesurer avant toute modification.
+### Reconnaissance vocale
 
-Conserver exactement les signatures synchrones `IAService` :
+    POST /api/enrolement/voix
+    POST /api/reconnaissance/voix
+
+Les contrats vocaux existants restent inchangés.
+
+### Mode combiné
+
+    POST /api/reconnaissance/combinee
+
+Champs proposés :
+
+- seance_id
+- video : un fichier MP4
+- audios : fichiers audio selon le contrat existant
+
+Le mode combiné sera implémenté après stabilisation du facial et du vocal.
+
+## 12. Interfaces du service IA
+
+Le type Fichier existant est conservé :
 
 ```python
-def enroler_visage(self, demandeur: Profil, etudiant_id: str, photos: list[Fichier]) -> EnrolementOut: ...
-def reconnaitre(self, demandeur: Profil, seance_id: str, photos: list[Fichier]) -> ReconnaissanceOut: ...
-def enroler_voix(self, demandeur: Profil, etudiant_id: str, audios: list[Fichier]) -> EnrolementOut: ...
-def reconnaitre_voix(self, demandeur: Profil, seance_id: str, audios: list[Fichier]) -> ReconnaissanceOut: ...
-def reconnaitre_combinee(self, demandeur: Profil, seance_id: str, photos: list[Fichier], audios: list[Fichier]) -> ReconnaissanceOut: ...
+Fichier(
+    nom: str,
+    type_mime: str,
+    contenu: bytes,
+)
 ```
 
-`Fichier(nom: str, type_mime: str, contenu: bytes)` existe déjà. IA4 injecte le service dans `Services.ia`, réutilise `Contexte`, garde les routes et schémas existants. Les modalités non implémentées restent en 503, sans faux succès. Respecter `IA_FORCE_UNAVAILABLE` prévu par le contrat API ; vérifier son câblage effectif.
+Signatures cibles :
 
-| HTTP | code | Situation |
-|---|---|---|
-| 401 | selon contrat auth existant | jeton absent/invalide |
-| 403 | acces_refuse | rôle ou ressource interdits |
-| 404 | introuvable | étudiant/séance inexistants |
-| 409 | seance_deja_validee | séance clôturée |
-| 413 | fichier_trop_volumineux | taille excessive |
-| 415 | type_media_invalide | format interdit |
-| 422 | validation_echouee | entrée invalide / qualité insuffisante |
-| 422 | consentement_requis | consentement absent |
-| 422 | aucun_visage / plusieurs_visages | enrôlement invalide |
-| 503 | service_ia_indisponible | moteur indisponible |
+```python
+def enroler_visage(
+    self,
+    demandeur: Profil,
+    etudiant_id: str,
+    photos: list[Fichier],
+) -> EnrolementOut:
+    ...
 
-Format strict `{"code":"...","message":"..."}` via `ApiError`. Ne pas exposer traces, vecteurs, fichiers ou secrets. Erreurs métier attendues ne doivent pas être converties indistinctement en 503.
+def reconnaitre(
+    self,
+    demandeur: Profil,
+    seance_id: str,
+    video: Fichier,
+) -> ReconnaissanceOut:
+    ...
 
-## 9. Flutter et validation finale
+def enroler_voix(
+    self,
+    demandeur: Profil,
+    etudiant_id: str,
+    audios: list[Fichier],
+) -> EnrolementOut:
+    ...
 
-En mode réel (`USE_MOCK=false`), ouvrir la caméra au choix facial, réserver l'écran indisponible aux erreurs réelles. Exploiter le JSON renvoyé par `envoyerPhotosF9`, rafraîchir les données d'enrôlement après succès, ne pas utiliser les providers factices pour déclarer un étudiant enrôlé. Vérifier l'accès à l'enrôlement depuis la liste admin.
+def reconnaitre_voix(
+    self,
+    demandeur: Profil,
+    seance_id: str,
+    audios: list[Fichier],
+) -> ReconnaissanceOut:
+    ...
 
-Appel : charger `GET /api/seances/{id}/appel`, associer les résultats par UID à la liste complète, afficher le score comme distance (plus petit = meilleur), permettre au professeur de confirmer/corriger tous les cas. Ne pas convertir automatiquement `non_reconnu`/`a_verifier` en absent. Brouillon via `PUT /api/seances/{id}/appel` (mode, statuts), validation via `POST /api/absences/valider` :
+def reconnaitre_combinee(
+    self,
+    demandeur: Profil,
+    seance_id: str,
+    video: Fichier,
+    audios: list[Fichier],
+) -> ReconnaissanceOut:
+    ...
+```
+
+Les signatures de reconnaitre et reconnaitre_combinee utilisent une vidéo. Le stub IAIndisponible accepte déjà les arguments variables et ne nécessite pas de modification. Les routeurs et tests doivent respecter le nouveau contrat.
+
+## 13. Gestion des erreurs
+
+Format :
 
 ```json
-{"seance_id":"s2","mode":"visage","statuts":[{"etudiant_id":"uid123","statut":"present","score":0.52},{"etudiant_id":"uid456","statut":"absent","score":null}]}
+{
+  "code": "validation_echouee",
+  "message": "La vidéo est invalide."
+}
 ```
 
-Liste exacte des étudiants actifs du groupe, sans doublons, uniquement `present`/`absent` après décision explicite du professeur. Score optionnel, ne pas fabriquer un score pour une décision manuelle. Le service existant crée les absences, clôture et notifie ; ne pas dupliquer cette logique. Actualiser les écrans après succès réel ; échec réseau → pas de succès local. Appel manuel toujours accessible.
+| HTTP | Code | Situation |
+|---|---|---|
+| 401 | Selon contrat auth | Jeton invalide |
+| 403 | acces_refuse | Accès interdit |
+| 404 | introuvable | Ressource inexistante |
+| 409 | seance_deja_validee | Séance clôturée |
+| 413 | fichier_trop_volumineux | Taille excessive |
+| 415 | type_media_invalide | Format interdit |
+| 422 | validation_echouee | Média invalide |
+| 422 | video_invalide | Vidéo vide, corrompue ou non conforme |
+| 422 | consentement_requis | Consentement absent |
+| 422 | aucun_visage | Enrôlement invalide |
+| 422 | plusieurs_visages | Enrôlement invalide |
+| 503 | service_ia_indisponible | IA indisponible |
 
-## 10. Voix et fusion (phases ultérieures)
+Ne pas exposer les traces Python, les embeddings, les fichiers ou les secrets.
 
-`requirements-ai.txt` prévoit SpeechBrain 1.0.3, ECAPA-TDNN `speechbrain/spkrec-ecapa-voxceleb`, torchaudio 2.2.2+cpu, Silero VAD. Proposition : décodage réel, mono 16 kHz float32, VAD, rejet silence/bruit excessif, vecteur 192D normalisé, agrégation moyenne puis L2. Tester les formats acceptés (MP3/M4A/AAC peuvent nécessiter un décodeur supplémentaire). Pas de conservation audio. Référence `empreintes_voix/{uid}` : `etudiant_id`, `embedding` (192 floats), `modele`, `nb_echantillons`, `cree_le`, `maj_le` ; conserver date création au remplacement. Consentement obligatoire.
+Fermer les UploadFile même en cas d'erreur.
 
-Cosinus plus grand = meilleur ; seuils `voix_seuil_present` (défaut .75), `voix_seuil_verifier` (.55). Une entrée par étudiant, score null si aucun candidat. Ne pas traiter un enregistrement de groupe comme un locuteur unique sans segmentation validée. Fusion : `confiance_fusion` [0,1], poids `poids_visage`/`poids_voix` (défauts .6/.4, somme 1). Ne pas moyenner directement distance et cosinus. Calibrer chaque score vers une échelle commune, fixer seuils de fusion et règle de modalité manquante avec l'équipe ; en cas de contradiction ou preuve insuffisante, vérification humaine. Aucun mode combiné opérationnel avant validation de ces décisions. Réponse `ReconnaissanceOut` avec mode `voix` ou `combine`, métrique `similarite_cosinus` ou `confiance_fusion`, seuils `{present, verifier}`.
+Limiter la taille totale des requêtes et les ressources utilisées par le décodage.
 
-## 11. Sécurité et tests d'acceptation
+## 14. Application Flutter
 
-Pas de photos/audio/embeddings temporaires en base, logs, traces, fixtures Git ou réponses. Embeddings de référence = données biométriques sensibles, accès serveur uniquement, HTTPS, IAM minimal, consentement et procédure de révocation. Firestore rules refusent les accès directs du mobile ; Admin SDK contourne ces règles, donc contrôles backend obligatoires. Utiliser données synthétiques ou volontaires consentants pour les tests ; ne pas committer leurs images. Prévoir alternative manuelle et vérifier les risques de présentation d'une photo (pas de garantie anti-spoofing dans le moteur proposé).
+Le mode réel est activé par défaut.
 
-| Test à exécuter | Critère |
+    flutter run
+
+Le mode simulation reste réservé aux tests explicites :
+
+    flutter run --dart-define=USE_MOCK=true
+
+### Appel facial
+
+- Sélectionner une séance.
+- Ouvrir la caméra.
+- Enregistrer une courte vidéo sans audio.
+- Afficher la durée de l'enregistrement.
+- Arrêter automatiquement à la durée maximale.
+- Permettre de recommencer ou d'annuler.
+- Envoyer la vidéo à FastAPI via Dio.
+- Afficher l'état du traitement.
+- Afficher les propositions reçues du serveur.
+- Supprimer la vidéo locale après utilisation.
+- Proposer l'appel manuel en cas d'erreur.
+
+### Enrôlement
+
+Conserver la capture des photos individuelles.
+
+Actualiser le statut d'enrôlement uniquement après succès réel de FastAPI.
+
+### Délais
+
+- Connexion : 15 secondes.
+- Requêtes classiques : 15 secondes.
+- Requêtes IA classiques : 30 secondes.
+- Envoi vidéo : délai proposé de 120 secondes, à vérifier sur CPU.
+
+Mesurer le traitement vidéo sur CPU avant de fixer un nouveau délai IA.
+
+## 15. Validation finale
+
+Charger la liste complète des étudiants :
+
+    GET /api/seances/{id}/appel
+
+Associer les résultats IA par identifiant étudiant.
+
+Permettre au professeur de vérifier et corriger chaque proposition.
+
+Ne pas convertir automatiquement non_reconnu ou a_verifier en absent.
+
+Enregistrement du brouillon :
+
+    PUT /api/seances/{id}/appel
+
+Validation définitive :
+
+    POST /api/absences/valider
+
+Exemple :
+
+```json
+{
+  "seance_id": "s2",
+  "mode": "visage",
+  "statuts": [
+    {
+      "etudiant_id": "uid123",
+      "statut": "present",
+      "score": 0.52
+    },
+    {
+      "etudiant_id": "uid456",
+      "statut": "absent",
+      "score": null
+    }
+  ]
+}
+```
+
+Les statuts définitifs sont present ou absent après décision explicite du professeur.
+
+Ne pas inventer de score pour une décision manuelle.
+
+Réutiliser le service métier existant pour enregistrer les absences, clôturer la séance et notifier les étudiants.
+
+## 16. Reconnaissance vocale
+
+Responsable : personne 4 exclusivement pour le vocal. `voix.py` réalise le traitement audio et la comparaison ; `service_voix.py` orchestre l’enrôlement et la reconnaissance vocale dans FastAPI. Le service vérifie les droits, le consentement, la séance, charge les références et les seuils vocaux, persiste les références valides et retourne les réponses API. Il ne dépend pas du moteur facial. Le développement vocal peut commencer en parallèle.
+
+- SpeechBrain ECAPA-TDNN.
+- Modèle speechbrain/spkrec-ecapa-voxceleb.
+- Audio mono 16 kHz.
+- Détection de parole avec Silero VAD.
+- Embedding vocal de 192 dimensions.
+- Normalisation L2.
+- Comparaison par similarité cosinus.
+- Consentement obligatoire.
+- Aucun stockage des enregistrements audio bruts.
+
+Collection : empreintes_voix.
+
+Champs existants :
+
+- etudiant_id
+- embedding
+- modele
+- nb_echantillons
+- cree_le
+- maj_le
+
+Seuils indicatifs :
+
+- voix_seuil_present : 0.75
+- voix_seuil_verifier : 0.55
+
+Les seuils doivent être calibrés.
+
+## 17. Mode combiné
+
+Responsabilité collective des personnes 3 et 4 après validation des deux services indépendants. `fusion.py` traite les propositions ; `service.py` orchestre le mode combiné. Cette tâche ne relève pas de la personne 4 seule.
+
+Fusionner les résultats faciaux et vocaux.
+
+Poids indicatifs :
+
+- Visage : 0.6.
+- Voix : 0.4.
+
+Ne pas moyenner directement une distance euclidienne et une similarité cosinus.
+
+Convertir les scores vers une échelle commune calibrée.
+
+En cas de contradiction ou de modalité manquante, demander une vérification humaine.
+
+Le mode combiné reste indisponible jusqu'à validation des règles de fusion.
+
+## 18. Sécurité et confidentialité
+
+- Utiliser HTTPS pour les échanges réels.
+- Vérifier les rôles et les autorisations côté backend.
+- Vérifier le consentement des personnes filmées.
+- Prévoir une alternative manuelle.
+- Ne pas conserver les vidéos, frames ou photos brutes.
+- Ne pas conserver les embeddings temporaires.
+- Protéger les embeddings de référence.
+- Ne jamais retourner les embeddings au mobile.
+- Ne pas enregistrer de biométrie dans les logs.
+- Supprimer les fichiers temporaires en cas de succès, erreur ou annulation.
+- Ne pas pousser les données biométriques sur GitHub.
+- Ne pas pousser les poids volumineux, caches ou environnements virtuels.
+- Prévoir la révocation et la suppression des références biométriques.
+- Limiter les accès Firebase Admin SDK.
+- Vérifier les obligations légales applicables avant utilisation réelle.
+
+La reconnaissance faciale ne constitue pas une preuve absolue d'identité.
+
+Le pipeline de base ne garantit pas la détection de vivacité.
+
+## 19. Tests
+
+### Personne 1
+
+- Vidéo MP4 valide.
+- Vidéo vide ou corrompue.
+- Vidéo trop longue ou volumineuse.
+- Extraction des frames.
+- Respect du nombre maximal de frames.
+- Conversion BGR vers RGB.
+- Détection de plusieurs visages.
+- Aucun visage.
+- Visage flou.
+- Photos d'enrôlement.
+- Suppression des fichiers temporaires.
+
+### Personne 2
+
+- Embedding de 512 dimensions.
+- Normalisation L2.
+- Reproductibilité du prétraitement.
+- Agrégation des références.
+- Enrôlement sans consentement.
+- Enrôlement invalide sans écriture partielle.
+- Enregistrement réel dans Firestore.
+
+### Personne 3
+
+- Distance euclidienne.
+- Bornes des seuils.
+- Visages inconnus.
+- Références invalides.
+- Doublons dans une frame.
+- Doublons entre plusieurs frames.
+- Identités ambiguës.
+- Faux positifs et faux négatifs.
+
+### Personne 3 — Tests d’intégration faciale supplémentaires
+
+- Intégration des modules faciaux et lecture des seuils.
+- Autorisations FastAPI, séance d’un autre professeur ou déjà validée.
+- Service facial indisponible et réponses conformes aux schémas.
+
+### Personne 4
+
+- Prétraitement audio, VAD, embeddings 192D et similarité cosinus.
+- Enrôlement vocal, consentement et persistance.
+- Autorisations, séance d’un autre professeur ou déjà validée.
+- Service vocal indisponible, réponses conformes et nettoyage audio.
+
+### Tests collectifs des services
+
+- Délégation de ServiceIA aux deux services.
+- Indépendance des modalités et comportement 503.
+- Fusion après stabilisation des deux pipelines.
+
+### Tests d'intégration
+
+- Flutter → Vidéo → FastAPI → IA → Propositions.
+- Enrôlement → Firestore → Actualisation Flutter.
+- Validation → Firestore → Historique étudiant.
+- Aucune absence définitive avant validation.
+- Appel manuel avec IA indisponible.
+- Mesure du temps de traitement et de la mémoire.
+- Calibration sur un jeu distinct du jeu de test final.
+
+Commandes :
+
+    python -m pip check
+    python -m pytest -q
+    flutter analyze
+    flutter test
+
+## 20. Tâches complémentaires
+
+Les tâches suivantes doivent être suivies collectivement ; certaines disposent déjà de code proposé (voir section 24) :
+
+- Capture vidéo Flutter.
+- Adaptation des contrats publics et des interfaces backend.
+- Suppression des médias temporaires.
+- Mise à jour du statut d'enrôlement.
+- Connexion des résultats IA aux écrans Flutter.
+- Validation réelle de l'appel facial.
+- Tests complets des deux parcours.
+
+## 21. Validation collective
+
+Avant le développement parallèle, valider :
+
+- Les signatures des modules.
+- Le format et la durée de la vidéo.
+- La fréquence d'extraction des frames.
+- Les limites de taille et de décodage.
+- La politique de nettoyage temporaire.
+- Les seuils de qualité.
+- La méthode de comparaison.
+- Les modifications du contrat API.
+- Les responsabilités complémentaires.
+
+Les contrats Firestore existants restent inchangés.
+
+Ce document décrit une architecture cible et non un moteur IA déjà opérationnel.
+
+
+## 22. Interfaces complémentaires des modules
+
+Les classes Frame, Visage, Observation et Proposition sont définies uniquement dans `app/ai/types.py`. Les autres modules les importent depuis `.types`. Les annotations NumPy et PyTorch peuvent utiliser `TYPE_CHECKING` et `from __future__ import annotations` afin de ne pas charger les bibliothèques IA lors du démarrage du backend.
+
+### Enrôlement — Personne 2
+
+Dans `enrolement.py` :
+
+```python
+def preparer_reference(photos: list[Fichier]) -> np.ndarray:
+    ...
+```
+
+Cette fonction calcule une référence de 512 dimensions à partir des photos. Elle ne constitue pas à elle seule un enrôlement réussi : les contrôles d'autorisation, de consentement et l'écriture atomique restent obligatoires. La personne 2 réalise la persistance en coordination avec la personne 3.
+
+### Intégration des services — Personnes 3 et 4
+
+`service_visage.py` expose la classe `ServiceVisage` avec `enroler_visage` et `reconnaitre` (personne 3, enrôlement avec personne 2).
+
+`service_voix.py` expose la classe `ServiceVoix` avec `enroler_voix` et `reconnaitre_voix` (personne 4).
+
+Les quatre méthodes conservent exactement les signatures de la section 12. `service.py` expose `ServiceIA`, façade commune du protocole `IAService` :
+
+```python
+class ServiceIA:
+    def __init__(
+        self,
+        service_visage: ServiceVisage | None = None,
+        service_voix: ServiceVoix | None = None,
+    ):
+        ...
+```
+
+La façade délègue les quatre méthodes à leur service respectif. La cinquième méthode, `reconnaitre_combinee`, retourne HTTP 503 jusqu'à son implémentation collective. Les services non implémentés retournent également HTTP 503. `registre.py` conserve `IAIndisponible` par défaut jusqu'au raccordement validé dans `main.py`. Aucun changement des signatures publiques n'est nécessaire pour cette séparation.
+
+### Voix — Personne 4
+
+Dans `voix.py` :
+
+```python
+def extraire_embedding(audio: bytes) -> np.ndarray:
+    ...
+
+def comparer_voix(
+    observations: list[np.ndarray],
+    etudiants_ids: list[str],
+    references: dict[str, np.ndarray],
+    seuil_present: float = 0.75,
+    seuil_verifier: float = 0.55,
+) -> list[Proposition]:
+    ...
+```
+
+### Fusion — Personnes 3 et 4 (ultérieurement)
+
+Dans `fusion.py` :
+
+```python
+def fusionner(
+    resultats_visage: list[Proposition],
+    resultats_voix: list[Proposition],
+    poids_visage: float = 0.6,
+    poids_voix: float = 0.4,
+) -> list[Proposition]:
+    ...
+```
+
+Ces signatures internes sont proposées pour validation collective. Les fonctions non implémentées lèvent `NotImplementedError` ; elles ne doivent pas être exposées directement comme moteur opérationnel.
+
+## 23. Infrastructure Flutter et raccordement des résultats
+
+| Fichier sous mobile/lib/ | Rôle |
 |---|---|
-| IA1 | JPEG/PNG valides, RGB, orientation, tenseur exact ; zéro/multi visage, image invalide, limite taille |
-| IA2 | 512D fini normalisé ; même image même pipeline ; agrégation ; échec sans écriture partielle |
-| IA3 | bornes exactes des seuils, doublons, inconnus, ambiguïtés, multi-photos, références invalides, aucun visage |
-| API | schémas exacts, rôles, consentement, séance étrangère/clôturée, 503, pas de fuite biométrique |
-| Firestore | UID correct, référence 512D, statut atomique, journal, ré-enrôlement, révocation, isolation groupe |
-| E2E enrôlement | création compte → caméra → API → Firestore → rafraîchissement UI ; refus sans consentement |
-| E2E appel | caméra → propositions complètes → correction → validation réelle → historique étudiant ; aucune absence avant validation |
-| Non-régression | appel manuel avec IA désactivée, tests backend existants, Flutter analyze/test |
-| Performance | mesurer temps froid/chaud, 1–5 photos, mémoire, concurrence, délai client 30 s |
-| Précision | jeux séparés calibration/test, FAR/FRR, faux positifs/négatifs, éclairage et distance ; seuils validés avant déploiement |
+| core/config/app_config.dart | USE_MOCK=false par défaut |
+| core/camera/f9_video_screen.dart | Capture et envoi multipart de la vidéo |
+| core/camera/f9_camera.dart | Capture photo d'enrôlement conservée |
+| core/camera/f9_capture_screen.dart | Parcours photo d'enrôlement conservé |
+| features/prof/presentation/camera_screen.dart | Sélection du parcours vidéo professeur |
+| features/prof/data/reconnaissance_mapper.dart | Conversion des propositions API en FaceMatch |
+| features/prof/application/appel_controller.dart | Gestion des statuts et validation explicite |
+| features/prof/presentation/results_screen.dart | Affichage, correction et validation des propositions |
+| core/models/api_models.dart | Réutilisation des modèles Reconnaissance et ValiderResultat |
 
-Commandes proposées depuis `backend/` : `python -m pip check`, `python -m pytest -q` ; depuis `mobile/` : `flutter analyze`, `flutter test`. Exécuter également les tests émulateurs Firebase et les parcours sur téléphone réel. Adapter les tests de stub 503 pour couvrir IA désactivée ET moteur injecté, sans supprimer la couverture existante.
+Signature de l'adaptateur Dart :
 
-## 12. Tâches complémentaires — responsable non attribué
+```dart
+List<FaceMatch> convertirReconnaissance(
+  Reconnaissance reconnaissance,
+  List<Etudiant> etudiants,
+);
+```
 
-| Tâche | Critère de livraison |
+L'adaptateur doit rejeter les identifiants extérieurs au groupe, les doublons et les statuts absent produits par l'IA. Un étudiant sans proposition reste non_reconnu. Vérifier également la séance, le mode et les statuts reçus avant application. Une distance n'est pas un pourcentage de confiance.
+
+Le contrôleur applique les propositions, conserve la liste complète du groupe et interdit la validation tant qu'un statut reste incertain. L'écran des résultats doit permettre de marquer explicitement présent ou absent, y compris pour les non reconnus. Attendre le succès du véritable endpoint de validation avant d'afficher la confirmation. En cas d'échec, conserver les corrections et permettre une nouvelle tentative.
+
+## 24. État de préparation et critères avant fusion Git
+
+| Étape | État de livraison du code proposé |
 |---|---|
-| Suppression des photos temporaires | nettoyage mobile/serveur en succès, erreur, annulation ; contrôle du spool |
-| Mise à jour du statut d'enrôlement | cohérence atomique référence/statut/date, UI rafraîchie |
-| Connexion des résultats IA aux écrans Flutter | réponses réelles, navigation et erreurs, liste complète |
-| Validation réelle de l'appel facial | confirmation professeur, endpoint existant, aucune absence automatique |
-| Tests complets des deux parcours | preuves E2E et non-régression, émulateur et appareil réel |
+| Mode réel par défaut | Code fourni, à vérifier |
+| Capture et réception vidéo | Code fourni, à compiler et tester |
+| interfaces.py | Adaptation proposée, imports et contrats métier à vérifier |
+| registre.py | Compatible sans modification obligatoire |
+| types.py | Code fourni |
+| Modules IA | Squelettes fournis, algorithmes à développer |
+| Séparation ServiceVisage / ServiceVoix | Code proposé, présence sur la branche et tests à confirmer |
+| Résultats Flutter | Adaptateur fourni, raccordement à terminer |
+| Validation finale | Contrôleur proposé, écran à adapter et compatibilité à vérifier |
+| Tests | Non exécutés dans le cadre de cette livraison |
+| Fusion Git | Non confirmée |
 
-Aucune de ces cinq tâches n'est attribuée à un membre par ce contrat ; attribution collective avant intégration.
+Avant fusion de `feature/ia-video-preparation` vers `feature/ia-integration`, vérifier les imports Python, les signatures métier existantes, la compilation Flutter, les tests du contrat multipart, le comportement 503, le nettoyage des médias et la non-régression de l'appel manuel et de l'enrôlement photo.
 
-## 13. Validation collective et traçabilité
+```powershell
+# Depuis backend, dans l'environnement Python approprié
+python -m compileall app
+python -m pytest -v
 
-Avant développement, approuver les noms internes proposés, la moyenne normalisée, la politique d'ambiguïté, les seuils qualité, le traitement des fichiers temporaires, la révocation, les règles de fusion et les responsables non attribués. Les seuils par défaut ne sont pas des résultats de calibration. Toute modification publique doit être synchronisée avec `CONTRAT_API.md`, `CONTRAT_FIRESTORE.md`, Pydantic et Dart dans une PR revue par les membres concernés. Utiliser des fixtures synthétiques communes et tests d'interface avant fusion.
+# Depuis mobile
+flutter pub get --offline
+flutter analyze
+flutter test
+```
 
-Sources vérifiées statiquement : contrats racine §5 API et §2/§5 Firestore ; `backend/requirements-ai.txt` ; `backend/app/routers/ia.py` ; `schemas/{ia,communs,seances,divers,absences}.py` ; `services/{interfaces,registre}.py` ; `services/metier/{__init__,commun,parametres,utilisateurs}.py` ; `repositories/{depot,profils}.py` ; `app/main.py` ; écrans caméra et contrôleur d'appel Flutter. Répartition IA locale fournie. Dépôt : https://github.com/alhyanemohamed11/SmartAttendance/tree/feature/frontend-mobile
-
-Limites : revue statique ciblée des interfaces et chemins critiques, pas relecture exhaustive de chaque fichier du dépôt ni snapshot de commit unique ; aucun test d'exécution, modèle chargé ou accès Firebase réel. Les nouvelles signatures internes sont des propositions, pas du code existant. Le contrat ne garantit pas encore la précision ni le fonctionnement E2E. Aucune modification GitHub effectuée.
+Utiliser `flutter pub get` avec Internet si le cache local est incomplet. La personne 4 peut développer le vocal indépendamment du facial. La personne 1 peut commencer ses tests unitaires de video.py et detection.py avec des vidéos de test consenties sans attendre l'intégration Flutter. Les autres membres peuvent travailler sur les interfaces communes validées. Aucun résultat IA fictif ne doit être présenté comme réel.

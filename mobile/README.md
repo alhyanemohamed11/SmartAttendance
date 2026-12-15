@@ -1,132 +1,265 @@
-# SmartAttendance — Semaine 1 : maquettes Flutter
 
-Application mobile de gestion des présences (FST Marrakech · filière SIT).
-Livrable de la **semaine du 07/12** : conception et réalisation des maquettes avec Flutter.
-Tous les écrans des 3 rôles fonctionnent avec des **données fictives**.
+# SmartAttendance — Application mobile
 
----
+Application Flutter de gestion des présences.
 
-## 1. Lancer le projet
+## 1. Prérequis
 
-1. Dézipper le dossier, puis **Android Studio → Open →** choisir le dossier `smart_attendance`.
-2. Ouvrir un terminal dans le dossier et lancer :
-   ```bash
-   flutter pub get
-   flutter run
-   ```
-   (téléphone Android branché en USB, débogage USB activé).
-3. Écran de connexion : choisir **Admin**, **Professeur** ou **Étudiant**, puis « Se connecter ».
-   Le mot de passe est pré-rempli : n'importe quel mot de passe de 4 caractères ou plus fonctionne.
+- Flutter SDK.
+- Android Studio.
+- SDK Android.
+- Téléphone Android ou émulateur.
+- Firebase configuré pour le mode réel.
+- Backend FastAPI accessible.
 
-> Les polices (Fraunces, DM Sans, JetBrains Mono) sont téléchargées au premier lancement.
-> Le téléphone doit donc avoir Internet la première fois.
+Vérifier l'installation :
 
-### En cas d'erreur Gradle (version d'Android Gradle Plugin, Kotlin…)
-Le dossier `android/` a été écrit à la main pour les versions récentes de Flutter.
-Si ta version de Flutter n'est pas d'accord avec les versions choisies, régénère-le :
 ```bash
-rm -rf android
-flutter create --platforms=android --org ma.fstg --project-name smart_attendance .
+flutter doctor
+```
+
+## 2. Installation
+
+Depuis la racine du projet :
+
+```bash
+cd mobile
+flutter pub get
+```
+
+Le fichier Firebase Android doit être disponible dans :
+
+android/app/google-services.json
+
+Ce fichier ne doit pas être publié dans Git.
+
+## 3. Lancement
+
+### Mode réel (par défaut)
+
+```bash
 flutter run
 ```
-Le code Dart (`lib/`) n'est pas touché par cette commande.
 
----
+Pour sélectionner un appareil :
 
-## 2. Parcours de démo (≈ 3 minutes)
-
-**Professeur**
-1. Accueil → carte « Prochaine séance » → **Lancer l'appel**.
-2. Mode **Visage** → caméra (prendre 2–3 photos) → **Analyser**.
-3. Écran d'analyse : OpenCV → MTCNN → FaceNet → distance euclidienne, avec les visages détectés en direct.
-4. Résultats : 17 présents proposés, **3 à vérifier** (obligatoire avant de valider), 4 non reconnus.
-5. Valider → écran de confirmation. La séance passe à « validée » sur l'accueil.
-6. Bonus : mode **Manuel** → bouton « cartes » en haut à droite → **mode rafale** (glisser à droite = présent).
-7. Bonus : interrupteur « Simuler une panne du service IA » → écran de repli vers l'appel manuel.
-
-**Administrateur** : tableau de bord, comptes (+ création), **enrôlement facial en 3 étapes avec consentement**
-(essayer « simuler 2 visages »), réclamations (accepter / refuser), Plus → **Paramètres IA** (seuils 0,90 / 1,10).
-
-**Étudiant** : assiduité, série de présence, pastilles de la semaine, modules proches du seuil,
-absences → détail → **réclamation** (motif + justificatif), notifications.
-
----
-
-## 3. Architecture (conforme au cahier des charges §4.1)
-
+```bash
+flutter devices
+flutter run -d DEVICE_ID
 ```
+
+Le mode réel utilise Firebase Authentication,
+FastAPI et Firestore.
+
+### Mode simulation
+
+```bash
+flutter run --dart-define=USE_MOCK=true
+```
+
+Sur Chrome :
+
+```bash
+flutter run -d chrome --dart-define=USE_MOCK=true
+```
+
+Le mode simulation ne nécessite ni Firebase ni FastAPI.
+
+## 4. Configuration du serveur
+
+Depuis l'écran Login :
+
+1. Ouvrir la configuration du serveur.
+2. Saisir l'adresse IP du PC serveur.
+3. Saisir le port.
+4. Configurer HTTPS.
+5. Tester la connexion.
+6. Enregistrer.
+
+Exemples :
+
+- Émulateur Android : http://10.0.2.2:8000
+- Téléphone physique : http://192.168.1.105:8000
+
+L'adresse IP du PC est un exemple à adapter.
+
+Utiliser HTTPS pour les données personnelles réelles.
+
+## 5. Parcours professeur
+
+### Appel manuel
+
+1. Se connecter.
+2. Sélectionner une séance.
+3. Choisir le mode Manuel.
+4. Modifier les statuts des étudiants.
+5. Valider l'appel.
+
+### Appel facial
+
+1. Sélectionner une séance.
+2. Choisir le mode Visage.
+3. Autoriser la caméra.
+4. Enregistrer une courte vidéo de la salle.
+5. Arrêter l'enregistrement.
+6. Prévisualiser la vidéo.
+7. Envoyer la vidéo à FastAPI.
+8. Attendre les propositions.
+9. Vérifier et corriger les résultats.
+10. Valider l'appel.
+
+Contraintes vidéo :
+
+- MP4.
+- 15 secondes maximum.
+- 30 Mo maximum.
+- Résolution cible : 720p.
+- Sans audio en mode facial.
+
+L'extraction des frames est réalisée côté serveur.
+
+Si le moteur IA est indisponible, utiliser l'appel manuel.
+
+### Appel vocal et combiné
+
+Ces modes seront intégrés après la stabilisation
+de la reconnaissance faciale.
+
+## 6. Parcours administrateur
+
+- Tableau de bord.
+- Gestion des utilisateurs.
+- Gestion des étudiants.
+- Gestion des groupes et filières.
+- Gestion des modules.
+- Gestion des affectations.
+- Gestion des séances.
+- Traitement des réclamations.
+- Paramètres IA.
+
+### Enrôlement facial
+
+1. Sélectionner un étudiant.
+2. Vérifier son consentement.
+3. Capturer une à cinq photos individuelles.
+4. Envoyer les photos à FastAPI.
+5. Consulter le résultat de l'enrôlement.
+
+Chaque photo doit contenir exactement un visage.
+
+## 7. Parcours étudiant
+
+- Consulter l'assiduité.
+- Consulter les absences.
+- Consulter les statistiques par module.
+- Consulter les notifications.
+- Déposer une réclamation.
+- Consulter le résultat d'une réclamation.
+
+## 8. Structure
+
+```text
 lib/
-├── main.dart / app.dart          ProviderScope + MaterialApp.router
-├── core/
-│   ├── theme/                    palette « Majorelle », typographies, thème Material 3
-│   ├── router/                   go_router + redirection selon le rôle + barre de navigation
-│   ├── models/                   modèles (tables de la section 9)
-│   ├── mock/                     données fictives de la semaine 1
-│   ├── utils/                    dates en français
-│   └── widgets/                  composants communs (cartes, puces de statut, anneaux, zellige…)
-└── features/
-    ├── auth/      data/ application/ presentation/   splash, connexion, profil
-    ├── prof/      data/ application/ presentation/   séances, appel manuel, caméra, analyse, validation
-    ├── admin/     data/ application/ presentation/   tableau de bord, comptes, enrôlement, réclamations
-    └── etudiant/  data/ application/ presentation/   accueil, absences, réclamation, notifications
+  main.dart
+  app.dart
+  core/
+    config/
+    camera/
+    models/
+    network/
+    mock/
+    theme/
+  features/
+    auth/
+    prof/
+      data/
+      application/
+      presentation/
+    admin/
+      data/
+      application/
+      presentation/
+    etudiant/
+      data/
+      application/
+      presentation/
 ```
 
-- **Gestion d'état** : Riverpod (`Notifier`, `FutureProvider` → états chargement / succès / erreur).
-- **Navigation** : go_router, un `ShellRoute` par rôle. Un rôle ne peut pas ouvrir les routes d'un autre.
-- **Données** : chaque fonctionnalité passe par un `abstract class …Repository`. Pour l'instant, c'est l'implémentation
-  `Fake…Repository` qui répond.
+## 9. Repositories API
 
-### Semaine 2 : brancher l'API
-Créer `ApiProfRepository implements ProfRepository` (Dio + FastAPI), puis changer **une seule ligne** :
-```dart
-final profRepositoryProvider = Provider<ProfRepository>((ref) => ApiProfRepository(ref.watch(dioProvider)));
-```
-Les écrans ne changent pas.
-
----
-
-## 4. Identité visuelle
-
-- **Palette Majorelle** (inspirée du Jardin Majorelle de Marrakech) : bleu `#2343C8`, safran `#F2A900`,
-  sable `#F5F0E8`, terre cuite `#C8553D`, vert palmier `#2C7A57`.
-- **Motif zellige** (étoile à 8 branches) dessiné en `CustomPainter` : logo, en-têtes, splash.
-- **Typographie** : Fraunces (titres), DM Sans (texte), JetBrains Mono (données techniques).
-- Statuts toujours codés de la même façon : Présent (vert), À vérifier (safran), Non reconnu (ardoise), Absent (terre cuite).
-
-## 5. Tests
-```bash
-flutter test
-```
-
-Pour un code bien formaté avant de pousser sur Git : `dart format lib test`
-
----
-
-## 6. Repositories API et mode `USE_MOCK` (étape F5)
-
-Chaque espace a un **contrat** (`ProfRepository`, `EtudiantRepository`, `AdminRepository`,
-`GestionRepository`, `AuthRepository`) avec deux implémentations :
-
-| Mode | Implémentation | Données |
+| Configuration | Repository | Source |
 |---|---|---|
-| `USE_MOCK=true` (défaut) | `Fake…Repository` | en mémoire, mêmes règles et mêmes codes d'erreur que le serveur |
-| `USE_MOCK=false` | `Api…Repository` | FastAPI (`CONTRAT_API.md`) via `ApiClient` (jeton Bearer Firebase) |
+| USE_MOCK=false (défaut) | Api...Repository | FastAPI |
+| USE_MOCK=true | Fake...Repository | Données fictives |
 
-Le choix se fait dans un seul provider par espace (`profRepositoryProvider`, etc.) :
-les écrans ne savent pas quelle implémentation répond. Toute erreur serveur `{code, message}`
-est levée sous forme d'`ApiException`.
+La configuration est définie dans :
 
-Providers asynchrones prêts à être consommés par les écrans (F6 à F8) :
-`seancesParDateProvider`, `seanceProvider`, `appelProvider` (professeur) ·
-`accueilEtudiantProvider`, `mesAbsencesProvider`, `mesReclamationsProvider`,
-`mesNotificationsProvider` (étudiant) · `comptesProvider`, `etudiantsProvider`,
-`reclamationsListeProvider`, `journalProvider`, `parametresProvider` (admin).
+lib/core/config/app_config.dart
 
-> Les anciennes méthodes synchrones de la maquette (`absences()`, `seancesPour()`…) restent
-> pour que les écrans actuels fonctionnent en mode fictif ; elles sont refusées par les
-> repositories API et disparaîtront quand F6, F7 et F8 auront branché les écrans.
+Les repositories utilisent les modèles définis
+par CONTRAT_API.md.
+
+## 10. Communication IA
+
+| Endpoint | Média |
+|---|---|
+| /api/enrolement/visage | Photos |
+| /api/enrolement/voix | Audios |
+| /api/reconnaissance | Vidéo |
+| /api/reconnaissance/voix | Audios |
+| /api/reconnaissance/combinee | Vidéo et audios |
+
+Les fichiers sont transmis avec Dio en multipart/form-data.
+
+Les requêtes protégées contiennent le jeton Firebase.
+
+## 11. Validation des présences
+
+Les propositions IA peuvent être :
+
+- present
+- a_verifier
+- non_reconnu
+
+Le professeur doit corriger les statuts incertains.
+
+La validation définitive accepte uniquement :
+
+- present
+- absent
+
+L'IA ne valide jamais automatiquement une absence.
+
+## 12. Tests
 
 ```bash
-flutter run --dart-define=USE_MOCK=false --dart-define=API_BASE_URL=http://10.0.2.2:8000
+flutter analyze
 flutter test
 ```
+
+En cas de problème de compilation :
+
+```bash
+flutter clean
+flutter pub get
+flutter run
+```
+
+## 13. Sécurité
+
+- Ne pas publier les fichiers de configuration personnels.
+- Ne pas intégrer de clé Firebase Admin dans Flutter.
+- Ne pas conserver durablement les médias biométriques.
+- Supprimer les fichiers temporaires inutiles.
+- Ne pas désactiver la validation des certificats HTTPS.
+- Respecter le consentement biométrique.
+
+## 14. Documentation
+
+- ../README.md
+- ../CONTRAT_API.md
+- ../CONTRAT_FIRESTORE.md
+- ../CONTRAT_IA.md
+- ../docs/SETUP_FIREBASE.md
+- ../docs/LANCER_APP_ANDROID.md
+- ../docs/TESTS_MANUELS.md
