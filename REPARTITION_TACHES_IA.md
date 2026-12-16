@@ -1,6 +1,6 @@
 # SmartAttendance — Répartition des tâches IA
 
-**Version 2.2 — Services facial et vocal indépendants**
+**Version 2.2 — Services facial et vocal indépendants (mise à jour des responsabilités Flutter)**
 
 Branche de préparation : `feature/ia-video-preparation`. Contrat de référence : `CONTRAT_IA.md` v2.2.
 
@@ -57,9 +57,9 @@ Branche de préparation : `feature/ia-video-preparation`. Contrat de référence
 
 **Livrable :** extraction des embeddings et enrôlement facial fonctionnels, avec persistance vérifiée.
 
-## 3. Personne 3 — Reconnaissance faciale et intégration FastAPI du facial
+## 3. Personne 3 — Reconnaissance faciale et intégration FastAPI et Flutter du facial
 
-**Technologies :** Python, NumPy, SciPy, FastAPI, Firebase Admin SDK.
+**Technologies :** Python, NumPy, SciPy, FastAPI, Firebase Admin SDK, Flutter, Dart, Dio.
 
 **Fichiers :** `backend/app/ai/reconnaissance.py`, `backend/app/ai/service_visage.py`.
 
@@ -85,9 +85,27 @@ Branche de préparation : `feature/ia-video-preparation`. Contrat de référence
 - Retourner EnrolementOut ou ReconnaissanceOut conformément au contrat ; ne pas enregistrer les absences lors de la reconnaissance.
 - Garantir le nettoyage des médias et la gestion des erreurs ; retourner 503 si le moteur est indisponible.
 
-**Tests :** bornes des seuils, inconnus, doublons, ambiguïtés, références invalides, autorisations, séance clôturée, réponse API et nettoyage.
+### Finalisation de l'enrôlement facial dans Flutter
 
-**Livrable :** pipeline facial intégré à FastAPI, indépendant du service vocal.
+Responsable : personne 3, en coordination avec la personne 2.
+
+- Réutiliser la capture, la compression et l'envoi multipart des photos existants.
+- Exploiter la réponse réelle de `POST /api/enrolement/visage` et vérifier l'identifiant étudiant et le statut `enrole`.
+- Actualiser le statut dans Flutter uniquement après succès réel de la persistance Firestore.
+- Afficher les erreurs du backend, permettre une nouvelle tentative et vérifier le nettoyage des photos temporaires.
+- Tester le parcours complet Flutter → FastAPI → IA → Firestore → Flutter.
+
+**Fichiers Flutter concernés :**
+
+- `mobile/lib/core/camera/f9_capture_screen.dart`
+- `mobile/lib/core/camera/f9_camera.dart`
+- `mobile/lib/features/admin/presentation/enrolement_screen.dart`
+
+La personne 2 reste responsable de la référence et de sa persistance ; la personne 1 reste responsable de la détection.
+
+**Tests :** bornes des seuils, inconnus, doublons, ambiguïtés, références invalides, autorisations, séance clôturée, réponse API et nettoyage. Enrôlement Flutter : confirmation après persistance, actualisation du statut, erreurs et nouvelle tentative.
+
+**Livrable :** pipeline facial intégré à FastAPI, indépendant du service vocal, et parcours d'enrôlement facial raccordé à Flutter.
 
 ## 4. Personne 4 — Reconnaissance vocale et intégration FastAPI du vocal
 
@@ -117,7 +135,7 @@ Branche de préparation : `feature/ia-video-preparation`. Contrat de référence
 
 ### Enrôlement facial — Administrateur
 
-Création du compte → consentement → photos individuelles → FastAPI → ServiceVisage → MTCNN → FaceNet → référence Firestore.
+Création du compte → consentement → photos individuelles → FastAPI → ServiceVisage → MTCNN → FaceNet → référence Firestore → réponse API → actualisation Flutter.
 
 ### Appel facial — Professeur
 
@@ -137,7 +155,7 @@ Seules les références biométriques consenties sont persistées ; les médias 
 |---|---|---|
 | Personne 1 | Vidéo ou photo | Visages préparés |
 | Personne 2 | Visages préparés | Embeddings 512D et références persistées |
-| Personne 3 | Vidéo, observations, références et paramètres | Propositions faciales via FastAPI |
+| Personne 3 | Vidéo, observations, références et paramètres ; réponse d'enrôlement | Propositions faciales via FastAPI et statut d'enrôlement actualisé dans Flutter |
 | Personne 4 | Audio, références et paramètres vocaux | Propositions vocales via FastAPI |
 
 | Fichier sous `backend/app/ai/` | Responsable |
@@ -157,9 +175,10 @@ Seules les références biométriques consenties sont persistées ; les médias 
 | Capture vidéo et envoi Flutter | À attribuer collectivement |
 | Contrat API, interfaces, façade ServiceIA et raccordement dans main.py | Collectif |
 | Nettoyage des fichiers vidéo et frames | Personne 1, contrôle d'intégration personne 3 |
-| Nettoyage des photos et mise à jour du statut d'enrôlement facial | Personnes 2 et 3 |
+| Nettoyage des photos | Personnes 2 et 3 |
+| Actualisation du statut d'enrôlement facial dans Flutter | Personne 3, en coordination avec la personne 2 |
 | Nettoyage des audios et statut d'enrôlement vocal | Personne 4 |
-| Résultats Flutter et validation réelle | À attribuer collectivement |
+| Résultats Flutter et validation réelle de l'appel | À attribuer collectivement |
 | Tests de bout en bout | Collectif, chaque personne teste son module |
 | Fusion visage/voix | Personnes 3 et 4 après validation des deux services |
 
