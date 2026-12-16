@@ -23,14 +23,14 @@ def _routes_du_contrat() -> list[tuple[str, str, frozenset[str]]]:
     routes, precedents = [], frozenset()
     for ligne in section.splitlines():
         cellules = [c.strip() for c in ligne.strip().strip("|").split("|")]
-        if len(cellules) < 3 or not cellules[1].startswith("`/"):
+        if len(cellules) < 3 or not cellules[1].strip("`").startswith("/"):
             continue
         methodes = [m.strip() for m in cellules[0].split("/")]
         chemin = cellules[1].strip("`").split("?", 1)[0]
         texte_roles = cellules[2]
         if texte_roles == "idem":
             roles = precedents
-        elif texte_roles == "public":
+        elif texte_roles.lower() == "public":
             roles = frozenset()
         else:
             roles = frozenset(re.findall(r"\b([APE])\b", texte_roles))

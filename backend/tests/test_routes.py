@@ -260,8 +260,13 @@ def _photos(n=1, type_mime="image/jpeg", nom="p.jpg", taille=10):
     return [("photos", (f"{i}{nom}", b"x" * taille, type_mime)) for i in range(n)]
 
 
+def _video(type_mime="video/mp4", nom="appel.mp4", taille=32):
+    contenu = b"\x00\x00\x00\x18ftypisom" + b"x" * max(0, taille - 12)
+    return {"video": (nom, contenu, type_mime)}
+
+
 def test_ia_indisponible_par_defaut_503(c):
-    r = c.post("/api/reconnaissance", data={"seance_id": "s1"}, files=_photos(2), headers=bearer("p1"))
+    r = c.post("/api/reconnaissance", data={"seance_id": "s1"}, files=_video(), headers=bearer("p1"))
     _erreur(r, 503, "service_ia_indisponible")
 
 
@@ -271,33 +276,35 @@ def test_enrolement_sans_consentement(c):
 
 
 def test_trop_de_photos(c):
-    r = c.post("/api/reconnaissance", data={"seance_id": "s1"}, files=_photos(6), headers=bearer("p1"))
+    r = c.post("/api/enrolement/visage", data={"etudiant_id": "e1", "consentement": "true"}, files=_photos(6), headers=bearer("a1"))
     _erreur(r, 422, "validation_echouee")
 
 
 def test_type_de_fichier_refuse(c):
     r = c.post("/api/reconnaissance", data={"seance_id": "s1"},
-               files=_photos(type_mime="application/pdf", nom="doc.pdf"), headers=bearer("p1"))
+               files=_video(type_mime="application/pdf", nom="doc.pdf"), headers=bearer("p1"))
     _erreur(r, 415, "type_media_invalide")
 
 
 def test_fichier_trop_volumineux(c, monkeypatch):
-    monkeypatch.setattr(routes_ia, "PHOTO_MAX", 100)
+    monkeypatch.setattr(routes_ia, "VIDEO_MAX", 100)
     r = c.post("/api/reconnaissance", data={"seance_id": "s1"},
-               files=_photos(taille=101), headers=bearer("p1"))
+               files=_video(taille=101), headers=bearer("p1"))
     _erreur(r, 413, "fichier_trop_volumineux")
 
 
-def test_photos_transmises_au_service(c, services):
+def test_video_transmise_au_service(c, services):
     reponse = {"seance_id": "s1", "mode": "visage", "metrique": "distance_euclidienne",
                "seuils": {"bas": 0.9, "haut": 1.1}, "nb_photos": 2, "nb_visages_detectes": 1,
                "resultats": [{"etudiant_id": "e1", "statut": "present", "score": 0.52}]}
     services.ia = Espion(reconnaitre=reponse)
-    r = c.post("/api/reconnaissance", data={"seance_id": "s1"}, files=_photos(2), headers=bearer("p1"))
+    r = c.post("/api/reconnaissance", data={"seance_id": "s1"}, files=_video(), headers=bearer("p1"))
     assert r.status_code == 200 and r.json() == reponse
-    _, (prof, seance_id, fichiers), _ = services.ia.appels[0]
-    assert (prof.id, seance_id, len(fichiers)) == ("p1", "s1", 2)
-    assert fichiers[0].contenu == b"x" * 10
+    _, (prof, seance_id, fichier), _ = services.ia.appels[0]
+    assert (prof.id, seance_id) == ("p1", "s1")
+    assert fichier.nom == "appel.mp4"
+    assert fichier.type_mime == "video/mp4"
+    assert fichier.contenu == _video()["video"][1]
 
 
 def test_l_ia_ne_propose_jamais_absent(c, services):
@@ -305,5 +312,5 @@ def test_l_ia_ne_propose_jamais_absent(c, services):
                "seuils": {"bas": 0.9, "haut": 1.1},
                "resultats": [{"etudiant_id": "e1", "statut": "absent", "score": None}]}
     services.ia = Espion(reconnaitre=reponse)
-    r = c.post("/api/reconnaissance", data={"seance_id": "s1"}, files=_photos(), headers=bearer("p1"))
+    r = c.post("/api/reconnaissance", data={"seance_id": "s1"}, files=_video(), headers=bearer("p1"))
     _erreur(r, 500, "erreur_interne")
