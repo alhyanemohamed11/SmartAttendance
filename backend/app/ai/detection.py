@@ -36,9 +36,8 @@ def _analyser(image, index, enrolement):
         modele = _modele()
         boites, probabilites = modele.detect(image)
         nombre = 0 if boites is None else len(boites)
-        if enrolement and nombre != 1:
-            raise _erreur("aucun_visage" if nombre == 0 else "plusieurs_visages",
-                          "La photo doit contenir exactement un visage.")
+        if enrolement and nombre == 0:
+            raise _erreur("aucun_visage", "La photo doit contenir exactement un visage.")
         resultats = []
         if nombre:
             for i, (boite, proba) in enumerate(zip(boites, probabilites)):
@@ -62,6 +61,10 @@ def _analyser(image, index, enrolement):
                 if tuple(tenseur.shape) != (3, 160, 160) or not torch.isfinite(tenseur).all():
                     continue
                 resultats.append(Visage(index, i, bbox, float(proba), tenseur))
+    # Enrôlement : on compte les visages APRÈS le filtrage (confiance, taille),
+    # pour qu'une fausse détection faible du décor ne fasse pas refuser la photo.
+    if enrolement and len(resultats) > 1:
+        raise _erreur("plusieurs_visages", "La photo doit contenir exactement un visage.")
     if enrolement and not resultats:
         raise _erreur("validation_echouee", "Qualité du visage insuffisante.")
     return resultats

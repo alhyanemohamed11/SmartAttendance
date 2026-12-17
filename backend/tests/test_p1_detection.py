@@ -100,3 +100,22 @@ def test_probabilite_profil_a(proba, attendu):
     with patch.object(modele, "detect", return_value=(np.array([[0,0,60,60]]), np.array([proba]))):
         with patch.object(detection, "_modele", return_value=modele):
             assert len(detection.detecter_frame(frame)) == attendu
+
+
+def test_enrolement_ignore_fausses_detections_faibles():
+    """Photo réelle : le vrai visage à 1,0 et deux fausses détections à 0,8."""
+    modele = Modele([[0, 0, 60, 60], [70, 70, 110, 110], [100, 0, 118, 18]])
+    with patch.object(modele, "detect", return_value=(
+            np.array([[0, 0, 60, 60], [70, 70, 110, 110], [100, 0, 118, 18]]),
+            np.array([1.0, 0.85, 0.80]))):
+        with patch.object(detection, "_modele", return_value=modele):
+            v, = detection.detecter(photo(), 0)
+    assert v.bbox == (0, 0, 60, 60) and v.visage_index == 0
+
+
+def test_enrolement_deux_vrais_visages_refuse():
+    modele = Modele([[0, 0, 60, 60], [60, 60, 120, 120]])
+    with patch.object(detection, "_modele", return_value=modele):
+        with pytest.raises(ApiError) as exc:
+            detection.detecter(photo(), 0)
+    assert exc.value.code == "plusieurs_visages"
