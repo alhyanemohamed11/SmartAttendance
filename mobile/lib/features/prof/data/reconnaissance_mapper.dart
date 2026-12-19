@@ -30,13 +30,18 @@ List<FaceMatch> convertirReconnaissance(
 
   return [
     for (final etudiant in etudiants)
-      FaceMatch(
-        etudiant: etudiant,
-        statut: resultats[etudiant.id]?.statut ??
-            PresenceStatus.nonReconnu,
-        distance: reconnaissance.estDistance
+      () {
+        final distance = reconnaissance.estDistance
             ? resultats[etudiant.id]?.score
-            : null,
-      ),
+            : null;
+        return FaceMatch(
+          etudiant: etudiant,
+          statut: resultats[etudiant.id]?.statut ??
+              PresenceStatus.nonReconnu,
+          distance: distance,
+          confiance:
+              distance == null ? null : confianceFromDistance(distance),
+        );
+      }(),
   ];
 }

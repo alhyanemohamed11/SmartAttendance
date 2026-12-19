@@ -5,9 +5,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/camera/f9_video_screen.dart';
+import '../../../core/models/api_models.dart';
+import '../../../core/models/models.dart';
 import '../../../core/widgets/classroom_painter.dart';
+import '../../../core/widgets/common.dart';
 
 import '../application/appel_controller.dart';
+import '../data/reconnaissance_mapper.dart';
 
 class CameraScreen extends ConsumerStatefulWidget {
   const CameraScreen({
@@ -26,11 +30,43 @@ class _CameraScreenState
     extends ConsumerState<CameraScreen> {
   bool _videoReady = false;
 
+  /// Mode réel : applique les propositions du backend puis ouvre les
+  /// résultats, où le professeur vérifie avant de valider.
+  Future<void> _appliquerReconnaissance(Reconnaissance r) async {
+    final notifier = ref.read(appelControllerProvider.notifier);
+    try {
+      if (ref.read(appelControllerProvider).seance?.id != widget.seanceId ||
+          notifier.etudiants.isEmpty) {
+        await notifier.charger(widget.seanceId);
+      }
+      // Refuse tout étudiant extérieur, doublon ou statut absent.
+      notifier.appliquerAnalyse(
+        convertirReconnaissance(r, notifier.etudiants),
+      );
+      notifier.choisirMode(AppelMode.visage);
+    } catch (_) {
+      if (mounted) {
+        showToast(
+          context,
+          'Résultat IA invalide : utilisez l’appel manuel.',
+          icon: Icons.error_outline_rounded,
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
+    context.pushReplacement('/prof/appel/${widget.seanceId}/resultats');
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!AppConfig.useMock) {
       return F9VideoScreen(
         seanceId: widget.seanceId,
+        onReconnaissance: _appliquerReconnaissance,
+        onIaIndisponible: () => context.pushReplacement(
+          '/prof/appel/${widget.seanceId}/ia-indisponible',
+        ),
       );
     }
 
