@@ -9,7 +9,6 @@ import '../../../core/theme/app_text.dart';
 import '../../../core/utils/fr_format.dart';
 import '../../../core/widgets/common.dart';
 import '../application/appel_controller.dart';
-import '../../../core/config/app_config.dart';
 
 class ModeChoiceScreen extends ConsumerStatefulWidget {
   const ModeChoiceScreen({super.key, required this.seanceId});
@@ -57,7 +56,7 @@ class _ModeChoiceScreenState extends ConsumerState<ModeChoiceScreen> {
       case AppelMode.visage:
         ref.read(appelControllerProvider.notifier).reinitialiserPhotos();
         context.push(
-          (st.simulerPanne || !AppConfig.useMock)
+          st.simulerPanne
               ? '/prof/appel/$id/ia-indisponible'
               : '/prof/appel/$id/camera',
         );
