@@ -1,7 +1,7 @@
 """Services métier (P3) : implémentation des interfaces de `interfaces.py`
 sur le dépôt de données (Firestore ou mémoire)."""
 
-from ..registre import Services
+from ..registre import IAIndisponible, Services
 from .absences import AbsencesMetier
 from .commun import Contexte
 from .divers import AdminMetier, NotificationsMetier
@@ -25,6 +25,12 @@ def services_metier(ctx: Contexte, base: Services | None = None) -> Services:
     services.notifications = NotificationsMetier(ctx)
     services.admin = AdminMetier(ctx)
     services.parametres = parametres
+    if isinstance(services.ia, IAIndisponible):
+        # Imports ici pour éviter une boucle d'imports avec app.ai
+        from ...ai.service import ServiceIA
+        from ...ai.service_voix import ServiceVoix
+        services.ia = ServiceIA(service_voix=ServiceVoix(ctx))
+    return services
     return services
 
 
