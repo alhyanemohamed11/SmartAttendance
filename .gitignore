@@ -25,3 +25,4 @@ Thumbs.db
 firebase-debug.log
 firestore-debug.log
 .venv-ia/
+backend/models/
