@@ -1,0 +1,79 @@
+"""Personne 3 — raccordement du service facial dans `create_app`.
+
+L'application construite sans services injectés (comme `uvicorn`) doit
+utiliser `ServiceVisage` sur les mêmes données que les services métier,
+garder le vocal en 503 et respecter `IA_FORCE_UNAVAILABLE`.
+"""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.ai.service import ServiceIA
+from app.config import AuthMode, DataBackend, Settings
+from app.main import create_app
+from app.services.registre import IAIndisponible
+
+from .conftest import bearer
+
+P1 = bearer("p1")
+MP4 = {"video": ("salle.mp4", b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 64, "video/mp4")}
+AUDIO = {"audios": ("a.wav", b"RIFF" + b"\x00" * 64, "audio/wav")}
+
+
+def _app(**options):
+    settings = Settings(_env_file=None, auth_mode=AuthMode.dev, data_backend=DataBackend.memoire,
+                        **options)
+    return create_app(settings)
+
+
+def _seance(app, **egal):
+    depot = app.state.services.seances.depot
+    seances = depot.lister("seances", professeur_id="p1", **egal)
+    assert seances, egal
+    return seances[0][0]
+
+
+@pytest.fixture
+def app():
+    return _app()
+
+
+@pytest.fixture
+def client(app):
+    return TestClient(app, raise_server_exceptions=False)
+
+
+def test_service_facial_branche(app):
+    ia = app.state.services.ia
+    assert isinstance(ia, ServiceIA)
+    # Même contexte que les services métier : mêmes données.
+    assert ia.service_visage.ctx.depot is app.state.services.seances.depot
+
+
+def test_route_atteint_le_service_facial(app, client):
+    """Les contrôles de ServiceVisage s'appliquent (avant tout calcul IA)."""
+    r = client.post("/api/reconnaissance", headers=P1, files=MP4,
+                    data={"seance_id": _seance(app, statut="validee")})
+    assert (r.status_code, r.json()["code"]) == (409, "seance_deja_validee")
+    r = client.post("/api/reconnaissance", headers=P1, files=MP4, data={"seance_id": "n-existe-pas"})
+    assert (r.status_code, r.json()["code"]) == (404, "introuvable")
+
+
+def test_vocal_reste_indisponible(app, client):
+    r = client.post("/api/reconnaissance/voix", headers=P1, files=AUDIO,
+                    data={"seance_id": _seance(app, statut="planifiee")})
+    assert (r.status_code, r.json()["code"]) == (503, "service_ia_indisponible")
+
+
+def test_appel_manuel_toujours_disponible(app, client):
+    r = client.get(f"/api/seances/{_seance(app, statut='planifiee')}/appel", headers=P1)
+    assert r.status_code == 200, r.text
+
+
+def test_ia_force_unavailable():
+    app = _app(ia_force_unavailable=True)
+    assert isinstance(app.state.services.ia, IAIndisponible)
+    client = TestClient(app, raise_server_exceptions=False)
+    r = client.post("/api/reconnaissance", headers=P1, files=MP4,
+                    data={"seance_id": _seance(app, statut="planifiee")})
+    assert (r.status_code, r.json()["code"]) == (503, "service_ia_indisponible")

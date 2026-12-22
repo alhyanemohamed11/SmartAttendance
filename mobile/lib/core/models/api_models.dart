@@ -221,6 +221,11 @@ class EnrolementResultat {
   final bool enrole;
   final int nbEchantillons;
   final double? qualite;
+
+  /// Enrôlement facial réellement confirmé pour cet étudiant : le statut
+  /// n'est actualisé dans l'application que dans ce cas.
+  bool confirmePour(String id) =>
+      etudiantId == id && modalite == 'visage' && enrole;
 }
 
 /// `ParametresOut` / `ParametresIn` : `GET` et `PUT /api/parametres`.

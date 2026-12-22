@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/api_models.dart';
 import '../providers.dart';
 import '../network/api_exception.dart';
 
@@ -16,9 +17,18 @@ class F9VideoScreen extends ConsumerStatefulWidget {
   const F9VideoScreen({
     super.key,
     required this.seanceId,
+    this.onReconnaissance,
+    this.onIaIndisponible,
   });
 
   final String seanceId;
+
+  /// Appelé avec la réponse de `POST /api/reconnaissance` quand elle
+  /// concerne bien cette séance (propositions, jamais d'absence).
+  final ValueChanged<Reconnaissance>? onReconnaissance;
+
+  /// Appelé sur une réponse 503 `service_ia_indisponible`.
+  final VoidCallback? onIaIndisponible;
 
   @override
   ConsumerState<F9VideoScreen> createState() =>
@@ -279,30 +289,56 @@ class _F9VideoScreenState
         ),
       );
 
-      await ref.read(apiClientProvider).postMultipart(
+      final reponse = await ref.read(apiClientProvider).postMultipart(
         '/api/reconnaissance',
         formData: form,
         timeout: const Duration(seconds: 120),
       );
 
+      // La vidéo n'est conservée nulle part après l'envoi.
       await cleanupCapture(video.path);
+      if (!mounted) return;
+      setState(() => _video = null);
 
-      if (mounted) {
-        setState(() {
-          _video = null;
-          _message =
-              'Vidéo traitée. Intégration des résultats IA à finaliser.';
-        });
+      Reconnaissance? reconnaissance;
+      try {
+        if (reponse is Map) {
+          reconnaissance = Reconnaissance.fromJson(
+            Map<String, dynamic>.from(reponse),
+          );
+        }
+      } catch (_) {
+        reconnaissance = null;
       }
+
+      if (reconnaissance == null ||
+          reconnaissance.seanceId != widget.seanceId ||
+          !reconnaissance.estDistance) {
+        setState(() {
+          _message = 'Réponse IA invalide. '
+              'Recommencez ou utilisez l’appel manuel.';
+        });
+        return;
+      }
+
+      final suite = widget.onReconnaissance;
+      if (suite == null) {
+        setState(() => _message = 'Vidéo traitée.');
+        return;
+      }
+      suite(reconnaissance);
     } on ApiException catch (e) {
-      if (mounted) {
-        setState(() {
-          _message = e.statusCode == 503
-              ? 'Service IA indisponible. '
-                'Utilisez l’appel manuel.'
-              : e.message;
-        });
+      if (!mounted) return;
+      if (e.isIaUnavailable && widget.onIaIndisponible != null) {
+        widget.onIaIndisponible!();
+        return;
       }
+      setState(() {
+        _message = e.isIaUnavailable
+            ? 'Service IA indisponible. '
+              'Utilisez l’appel manuel.'
+            : e.message;
+      });
     } catch (_) {
       if (mounted) {
         setState(() {
