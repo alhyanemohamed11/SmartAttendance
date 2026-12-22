@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     firebase_auth_emulator_host: str | None = None
     google_cloud_project: str = "demo-smartattendance"
 
+    # IA désactivée volontairement (CONTRAT_IA.md §10) : les routes IA
+    # répondent 503 et le mobile bascule sur l'appel manuel.
+    ia_force_unavailable: bool = False
+
     # Paramètres par défaut, utilisés tant que `parametres/application`
     # n'existe pas en base (CONTRAT_FIRESTORE.md §2.14).
     seuil_bas: float = 0.90

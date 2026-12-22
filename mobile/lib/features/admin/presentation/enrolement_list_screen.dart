@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/common.dart';
@@ -153,7 +152,7 @@ class _EnrolementListScreenState extends ConsumerState<EnrolementListScreen> {
                         child: Panel(
                           padding: const EdgeInsets.all(12),
                           radius: 18,
-                          onTap: !AppConfig.useMock || enroles.contains(e.id)
+                          onTap: enroles.contains(e.id)
                               ? null
                               : () => context.push('/admin/enrolement/${e.id}'),
                           child: Row(

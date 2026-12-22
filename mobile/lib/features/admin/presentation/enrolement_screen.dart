@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/mock/mock_data.dart';
+import '../../../core/models/api_models.dart';
 import '../../../core/models/models.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -65,6 +66,17 @@ class _EnrolementScreenState extends ConsumerState<EnrolementScreen>
     _verif.forward(from: 0);
   }
 
+  /// Mode réel : appelé seulement après la confirmation du backend
+  /// (référence relue dans Firestore).
+  void _enrolementConfirme(EnrolementResultat r) {
+    if (!mounted) return;
+    ref.read(enrolesSessionProvider.notifier).enroler(r.etudiantId);
+    ref.invalidate(etudiantsProvider);
+    HapticFeedback.heavyImpact();
+    showToast(context, 'Enrôlement facial enregistré ✓');
+    context.pop();
+  }
+
   void _terminer(Etudiant e) {
     ref.read(enrolesSessionProvider.notifier).enroler(e.id);
     showToast(context, '${e.nomComplet} est enrôlé(e) ✓');
@@ -73,8 +85,13 @@ class _EnrolementScreenState extends ConsumerState<EnrolementScreen>
 
   @override
   Widget build(BuildContext context) {
-    if (!AppConfig.useMock)
-      return F9CaptureScreen(id: widget.etudiantId, enrolement: true);
+    if (!AppConfig.useMock) {
+      return F9CaptureScreen(
+        id: widget.etudiantId,
+        enrolement: true,
+        onEnrolementReussi: _enrolementConfirme,
+      );
+    }
     final e = MockData.etudiant(widget.etudiantId);
 
     return Scaffold(

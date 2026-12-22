@@ -89,10 +89,18 @@ def create_app(
     app.state.token_verifier = token_verifier
     app.state.profils = profils
     if services is None:
-        services = services_metier(Contexte(
+        contexte = Contexte(
             depot=depot, comptes=comptes, fuseau=settings.app_timezone,
             parametres_defaut=settings.parametres_defaut,
-        ))
+        )
+        services = services_metier(contexte)
+        if not settings.ia_force_unavailable:
+            # Facial branché ; le vocal et le combiné restent 503 tant
+            # qu'ils ne sont pas implémentés (CONTRAT_IA.md §10 et §22).
+            from .ai.service import ServiceIA
+            from .ai.service_visage import ServiceVisage
+
+            services.ia = ServiceIA(ServiceVisage(contexte))
     app.state.services = services
 
     if settings.cors_origins:

@@ -3,8 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/models/api_models.dart';
 import '../../../core/models/models.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/common.dart';
@@ -25,8 +27,10 @@ class ResultsScreen extends ConsumerStatefulWidget {
 class _ResultsScreenState extends ConsumerState<ResultsScreen> {
   /// null = tous les statuts.
   PresenceStatus? _filtre;
+  bool _busy = false;
 
   Future<void> _valider() async {
+    if (_busy) return;
     final st = ref.read(appelControllerProvider);
     final ok = await showAppSheet<bool>(
       context,
@@ -34,6 +38,24 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
           ConfirmValidationSheet(presents: st.presents, absents: st.absents),
     );
     if (ok != true || !mounted) return;
+    if (!AppConfig.useMock) {
+      // Mode réel : l'appel vérifié par le professeur est enregistré par
+      // `POST /api/absences/valider` (mode visage).
+      setState(() => _busy = true);
+      try {
+        final notifier = ref.read(appelControllerProvider.notifier);
+        notifier.choisirMode(AppelMode.visage);
+        await notifier.validerAppel();
+        if (mounted) context.go('/prof/appel/${widget.seanceId}/confirmation');
+      } on ApiException catch (e) {
+        if (mounted) showToast(context, e.message, icon: Icons.error_outline_rounded);
+      } catch (e) {
+        if (mounted) showToast(context, '$e', icon: Icons.error_outline_rounded);
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+      return;
+    }
     final s = st.seance;
     ref.read(appelControllerProvider.notifier).finaliser();
     if (s != null) {
@@ -187,6 +209,9 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
         ),
       ),
       bottomNavigationBar: BottomActionBar(
+        // Validation possible seulement quand chaque étudiant est présent
+        // ou absent : les cas à vérifier et non reconnus sont tranchés
+        // par le professeur.
         child: aVerifier > 0
             ? PrimaryButton(
                 label: 'Résolvez $aVerifier cas à vérifier',
@@ -196,11 +221,28 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                 color: AppColors.saffron,
                 foreground: AppColors.ink,
               )
+            : nonReconnus > 0
+            // Décision explicite du professeur, jamais automatique.
+            ? PrimaryButton(
+                label: 'Marquer les $nonReconnus non reconnus absents',
+                icon: Icons.person_off_rounded,
+                onPressed: () {
+                  for (final m in st.matches) {
+                    if (st.statuts[m.etudiant.id] ==
+                        PresenceStatus.nonReconnu) {
+                      notifier.marquer(m.etudiant.id, PresenceStatus.absent);
+                    }
+                  }
+                },
+                color: AppColors.saffron,
+                foreground: AppColors.ink,
+              )
             : PrimaryButton(
                 label:
                     'Valider · ${st.presents} présents / ${st.absents} absents',
                 icon: Icons.check_rounded,
-                onPressed: _valider,
+                loading: _busy,
+                onPressed: _busy ? null : _valider,
               ),
       ),
     );
@@ -376,8 +418,30 @@ class _MatchCard extends StatelessWidget {
                 ),
               ],
             ),
-          ] else if (statut == PresenceStatus.nonReconnu ||
-              statut == PresenceStatus.absent) ...[
+          ] else if (statut == PresenceStatus.nonReconnu) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _MiniButton(
+                    label: 'Absent',
+                    icon: Icons.close_rounded,
+                    color: AppColors.terracotta,
+                    onTap: () => onSet(PresenceStatus.absent),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _MiniButton(
+                    label: 'Marquer présent',
+                    icon: Icons.person_add_alt_1_rounded,
+                    color: AppColors.palm,
+                    onTap: () => onSet(PresenceStatus.present),
+                  ),
+                ),
+              ],
+            ),
+          ] else if (statut == PresenceStatus.absent) ...[
             const SizedBox(height: 10),
             Align(
               alignment: Alignment.centerRight,
