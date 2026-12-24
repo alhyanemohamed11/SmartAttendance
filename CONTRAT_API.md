@@ -197,6 +197,13 @@ Le professeur accède à ses séances.
 L'étudiant accède aux séances de son groupe.
 
 Une séance validée ne peut plus être modifiée.
+Sa suppression exige le rôle administrateur et une confirmation explicite
+via `DELETE /api/seances/{id}?confirmer_validee=true`. Sans confirmation,
+le serveur conserve la réponse 409 pour une séance validée. Le paramètre
+est réservé aux séances validées. Une réclamation liée ou plus de 498
+absences et notifications cumulées bloquent la suppression (409).
+Une transaction efface la séance, ses absences et ses notifications
+référencées par `ref.seance_id`, puis consigne la suppression dans le journal.
 
 ### 3.5 Absences
 

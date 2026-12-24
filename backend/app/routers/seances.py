@@ -49,8 +49,10 @@ def modifier_seance(id: str, donnees: SeanceUpdate, demandeur: AdminOuProf, serv
 
 
 @router.delete("/seances/{id}", status_code=status.HTTP_204_NO_CONTENT)
-def supprimer_seance(id: str, demandeur: AdminOuProf, services: ServicesDep) -> Response:
-    services.seances.supprimer(demandeur, id)
+def supprimer_seance(id: str, demandeur: AdminOuProf, services: ServicesDep,
+                     confirmer_validee: bool = False) -> Response:
+    """Une séance validée exige une confirmation explicite de l'administrateur."""
+    services.seances.supprimer(demandeur, id, confirmer_validee=confirmer_validee)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

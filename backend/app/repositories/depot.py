@@ -53,6 +53,7 @@ class Lot:
 
 
 class Depot(Protocol):
+    def atomique(self, operation) -> None: ...
     def lire(self, collection: str, id: str, champs: Iterable[str] | None = None) -> Document | None: ...
     def lister(self, collection: str, champs: Iterable[str] | None = None,
                **egal: Any) -> list[tuple[str, Document]]: ...
@@ -63,6 +64,14 @@ class Depot(Protocol):
     def verrou(self) -> ContextManager[Any]:
         """Sérialise une suite lecture → contrôle → écriture."""
         ...
+
+
+def _champ(doc, chemin):
+    for cle in chemin.split("."):
+        if not isinstance(doc, dict):
+            return None
+        doc = doc.get(cle)
+    return doc
 
 
 def _filtrer(doc: Document, champs: Iterable[str] | None) -> Document:
@@ -92,7 +101,7 @@ class MemoireDepot:
             return [
                 (id, _filtrer(doc, champs))
                 for id, doc in self._d.get(collection, {}).items()
-                if all(doc.get(k) == v for k, v in egal.items())
+                if all(_champ(doc, k) == v for k, v in egal.items())
             ]
 
     def nouvel_id(self, collection):
@@ -121,16 +130,35 @@ class MemoireDepot:
     def verrou(self):
         return self._verrou
 
+    def atomique(self, operation) -> None:
+        with self.verrou():
+            operation(self)
+
 
 class FirestoreDepot:
     """Firestore via le Firebase Admin SDK."""
 
     def __init__(self, client: Any) -> None:
         self._db = client
+        self._transaction = None
+
+    def atomique(self, operation) -> None:
+        from google.cloud.firestore_v1 import transactional
+
+        @transactional
+        def executer(transaction):
+            vue = FirestoreDepot(self._db)
+            vue._transaction = transaction
+            operation(vue)
+
+        executer(self._db.transaction())
 
     def lire(self, collection, id, champs=None):
         ref = self._db.collection(collection).document(id)
-        snap = ref.get(field_paths=list(champs)) if champs is not None else ref.get()
+        options = {} if self._transaction is None else {"transaction": self._transaction}
+        if champs is not None:
+            options["field_paths"] = list(champs)
+        snap = ref.get(**options)
         return (snap.to_dict() or {}) if snap.exists else None
 
     def lister(self, collection, champs=None, **egal):
@@ -141,7 +169,8 @@ class FirestoreDepot:
             requete = requete.where(filter=FieldFilter(k, "==", v))
         if champs is not None:
             requete = requete.select(list(champs))
-        return [(snap.id, snap.to_dict() or {}) for snap in requete.stream()]
+        options = {} if self._transaction is None else {"transaction": self._transaction}
+        return [(snap.id, snap.to_dict() or {}) for snap in requete.stream(**options)]
 
     def nouvel_id(self, collection):
         return self._db.collection(collection).document().id
@@ -149,7 +178,7 @@ class FirestoreDepot:
     def appliquer(self, lot):
         from google.api_core.exceptions import AlreadyExists
 
-        batch = self._db.batch()
+        batch = self._transaction if self._transaction is not None else self._db.batch()
         for op, col, id, donnees in lot.operations:
             ref = self._db.collection(col).document(id)
             if op == "creer":
@@ -161,7 +190,8 @@ class FirestoreDepot:
             else:
                 batch.delete(ref)
         try:
-            batch.commit()
+            if self._transaction is None:
+                batch.commit()
         except AlreadyExists as e:
             # Firestore ne dit pas lequel : on renvoie le premier `creer`.
             col, id = next((c, i) for o, c, i, _ in lot.operations if o == "creer")

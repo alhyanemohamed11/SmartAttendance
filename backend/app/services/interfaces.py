@@ -233,7 +233,7 @@ class SeancesService(Protocol):
     ) -> SeanceOut: ...
 
     def supprimer(
-        self, demandeur: Profil, id: str
+        self, demandeur: Profil, id: str, *, confirmer_validee: bool = False
     ) -> None: ...
 
     def appel(

@@ -19,6 +19,39 @@ DateTime _creneau(int jours, int h, int m) {
 }
 
 void main() {
+  test('suppression explicite et dépendances', () async {
+    final r = _repo();
+    final g = await r.creerGroupe(
+      const GroupeCreate(
+        code: 'TEST-G',
+        libelle: 'Groupe test',
+        filiereId: 'sit',
+        anneeUniversitaire: '2026/2027',
+      ),
+    );
+    final m = await r.creerModule(
+      const ModuleCreate(
+        code: 'TEST-M',
+        libelle: 'Module test',
+        filiereId: 'sit',
+        heures: 12,
+      ),
+    );
+    final a = await r.creerAffectation(
+      AffectationCreate(professeurId: 'p1', moduleId: m.id, groupeId: g.id),
+    );
+    await _attend(r.supprimerGroupe(g.id), 'ressource_referencee');
+    await _attend(r.supprimerModule(m.id), 'ressource_referencee');
+    await r.supprimerAffectation(a.id);
+    await r.supprimerModule(m.id);
+    await r.supprimerGroupe(g.id);
+    await _attend(r.supprimerSeance('s1'), 'seance_deja_validee');
+    await r.supprimerSeance('s1', confirmerValidee: true);
+    expect((await r.seances()).any((s) => s.id == 's1'), false);
+    expect((await r.groupes()).any((x) => x.id == g.id), false);
+    expect((await r.modules()).any((x) => x.id == m.id), false);
+    expect((await r.affectations()).any((x) => x.id == a.id), false);
+  });
   group('référentiel', () {
     test('une filière créée apparaît dans la liste', () async {
       final r = _repo();

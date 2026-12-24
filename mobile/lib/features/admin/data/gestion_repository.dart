@@ -38,8 +38,12 @@ abstract class GestionRepository {
   Future<Affectation> creerAffectation(AffectationCreate requete);
   Future<Seance> creerSeance(SeanceCreate requete);
 
-  /// Supprime une séance non validée (409 si validée).
-  Future<void> supprimerSeance(String id);
+  Future<void> supprimerGroupe(String id);
+  Future<void> supprimerModule(String id);
+  Future<void> supprimerAffectation(String id);
+
+  /// Le serveur refuse un appel validé sans confirmation explicite.
+  Future<void> supprimerSeance(String id, {bool confirmerValidee = false});
 
   /// Crée un compte (Firebase + profil). Le mot de passe généré, s'il y en a
   /// un, n'est renvoyé qu'une seule fois.

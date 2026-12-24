@@ -7,6 +7,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/fr_format.dart';
 import '../../../core/widgets/common.dart';
+import '../application/admin_providers.dart'
+    show dashboardProvider, journalProvider;
 import '../application/gestion_providers.dart';
 import '../data/gestion_repository.dart';
 import 'gestion_widgets.dart';
@@ -37,14 +39,22 @@ class _AdminSeancesScreenState extends ConsumerState<AdminSeancesScreen> {
   Future<void> _supprimer(Seance s) async {
     final ok = await confirmerAction(
       context,
-      titre: 'Supprimer la séance ?',
+      titre: s.validee
+          ? 'Supprimer cet appel validé ?'
+          : 'Supprimer la séance ?',
       message:
-          '${s.module} · ${s.groupe}\n${jourLong(s.debut)} à ${heure(s.debut)}',
-      confirmer: 'Supprimer',
+          '${s.module} · ${s.groupe}\n${jourLong(s.debut)} à ${heure(s.debut)}'
+          "${s.validee ? '\n\nLa séance, les absences et les notifications associées seront définitivement supprimées. Une réclamation liée bloque la suppression.' : ''}",
+      confirmer: s.validee ? 'Supprimer définitivement' : 'Supprimer',
     );
     if (!ok || !mounted) return;
     try {
-      await ref.read(gestionRepositoryProvider).supprimerSeance(s.id);
+      await ref
+          .read(gestionRepositoryProvider)
+          .supprimerSeance(s.id, confirmerValidee: s.validee);
+      if (!mounted) return;
+      ref.invalidate(dashboardProvider);
+      ref.invalidate(journalProvider);
       ref.invalidate(seancesAdminProvider);
       if (mounted) showToast(context, 'Séance supprimée');
     } on GestionException catch (e) {
@@ -97,20 +107,17 @@ class _AdminSeancesScreenState extends ConsumerState<AdminSeancesScreen> {
               value: '${s.presents ?? '—'}',
             ),
           const SizedBox(height: 14),
-          if (s.validee)
-            const InfoBanner(
-              text: 'L\u2019appel est validé : la séance ne peut plus être supprimée.',
-            )
-          else
-            SecondaryButton(
-              label: 'Supprimer la séance',
-              icon: Icons.delete_outline_rounded,
-              color: AppColors.terracotta,
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                _supprimer(s);
-              },
-            ),
+          SecondaryButton(
+            label: s.validee
+                ? 'Supprimer la séance validée'
+                : 'Supprimer la séance',
+            icon: Icons.delete_outline_rounded,
+            color: AppColors.terracotta,
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              _supprimer(s);
+            },
+          ),
         ],
       ),
     );
