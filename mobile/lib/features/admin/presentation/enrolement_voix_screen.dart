@@ -61,6 +61,7 @@ class _EtatVoix extends ConsumerState<EnrolementVoixScreen> {
           r['modalite'] == 'voix' &&
           r['enrole'] == true) {
         ref.invalidate(etudiantsProvider);
+        ref.invalidate(comptesProvider);
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text('Voix enregistrée ✓')));
         Navigator.of(context).pop();
@@ -107,6 +108,7 @@ class _EtatVoix extends ConsumerState<EnrolementVoixScreen> {
           .read(apiClientProvider)
           .delete('/api/enrolement/voix/${widget.etudiantId}');
       ref.invalidate(etudiantsProvider);
+      ref.invalidate(comptesProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Empreinte vocale supprimée.')),

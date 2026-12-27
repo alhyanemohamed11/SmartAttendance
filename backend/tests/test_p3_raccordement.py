@@ -71,6 +71,79 @@ def test_vocal_est_branche(app, client, monkeypatch):
     assert (r.status_code, r.json()["code"]) == (422, "validation_echouee")
 
 
+def test_appel_vocal_reconnait_sans_enrolement_facial(app, client, monkeypatch):
+    """La référence vocale suffit, même si l'étudiant n'a aucune référence faciale."""
+    import numpy as np
+    from app.ai import voix
+    from app.repositories.depot import Lot
+
+    depot = app.state.services.ia.service_voix.ctx.depot
+    etudiant = depot.lire("etudiants", "e1")
+    assert etudiant is not None
+    lot = Lot()
+    lot.maj("etudiants", "e1", {
+        "enrole_visage": False,
+        "embedding_visage": None,
+        "consentement_biometrique": False,
+        "consentement_le": None,
+    })
+    reference = np.zeros(192, dtype=np.float32)
+    reference[0] = 1.0
+    lot.ecrire("empreintes_voix", "e1", {
+        "etudiant_id": "e1", "embedding": reference.tolist(),
+    })
+    depot.appliquer(lot)
+    monkeypatch.setattr(voix, "extraire_embedding", lambda _: reference)
+
+    seance = next(
+        sid for sid, doc in depot.lister("seances", statut="planifiee")
+        if doc["groupe_id"] == etudiant["groupe_id"]
+    )
+    r = client.post("/api/reconnaissance/voix", headers=P1, files=AUDIO,
+                    data={"seance_id": seance})
+
+    assert r.status_code == 200, r.text
+    resultat = next(x for x in r.json()["resultats"] if x["etudiant_id"] == "e1")
+    assert resultat["statut"] == "present"
+
+
+def test_enrolement_vocal_exige_toujours_le_consentement(client):
+    r = client.post("/api/enrolement/voix", headers=bearer("a1"), files=AUDIO,
+                    data={"etudiant_id": "e1"})
+    assert (r.status_code, r.json()["code"]) == (422, "consentement_requis")
+
+
+def test_enrolement_vocal_reussi_sans_visage(app, client, monkeypatch):
+    import numpy as np
+    from app.ai import voix
+    from app.repositories.depot import Lot
+
+    depot = app.state.services.ia.service_voix.ctx.depot
+    lot = Lot()
+    lot.maj("etudiants", "e1", {
+        "enrole_visage": False,
+        "embedding_visage": None,
+        "consentement_biometrique": False,
+        "consentement_le": None,
+    })
+    depot.appliquer(lot)
+    reference = np.zeros(192, dtype=np.float32)
+    reference[0] = 1.0
+    monkeypatch.setattr(voix, "extraire_embedding", lambda _: reference)
+    audios = [
+        ("audios", (f"voix-{i}.wav", b"RIFF" + bytes([i]) * 64, "audio/wav"))
+        for i in range(3)
+    ]
+
+    r = client.post("/api/enrolement/voix", headers=bearer("a1"), files=audios,
+                    data={"etudiant_id": "e1", "consentement": "true"})
+
+    assert r.status_code == 200, r.text
+    assert r.json()["modalite"] == "voix" and r.json()["enrole"] is True
+    assert depot.lire("etudiants", "e1")["enrole_visage"] is False
+    assert depot.lire("empreintes_voix", "e1") is not None
+
+
 def test_revoquer_route_vocale_est_reservee_a_l_admin(app, client):
     from app.repositories.depot import Lot
 
