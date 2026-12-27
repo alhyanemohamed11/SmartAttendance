@@ -59,11 +59,16 @@ def test_route_atteint_le_service_facial(app, client):
     assert (r.status_code, r.json()["code"]) == (404, "introuvable")
 
 
-def test_vocal_reste_indisponible(app, client):
+def test_vocal_est_branche(app, client, monkeypatch):
+    from app.ai import voix
+
+    def audio_refuse(contenu):
+        raise voix.AudioInvalide("audio inexploitable")
+
+    monkeypatch.setattr(voix, "extraire_embedding", audio_refuse)
     r = client.post("/api/reconnaissance/voix", headers=P1, files=AUDIO,
                     data={"seance_id": _seance(app, statut="planifiee")})
-    assert (r.status_code, r.json()["code"]) == (503, "service_ia_indisponible")
-
+    assert (r.status_code, r.json()["code"]) == (422, "validation_echouee")
 
 def test_appel_manuel_toujours_disponible(app, client):
     r = client.get(f"/api/seances/{_seance(app, statut='planifiee')}/appel", headers=P1)
