@@ -6,6 +6,7 @@ garder le mode combiné indisponible et respecter `IA_FORCE_UNAVAILABLE`.
 """
 
 import pytest
+import struct
 from fastapi.testclient import TestClient
 
 from app.ai.service import ServiceIA
@@ -18,6 +19,13 @@ from .conftest import bearer
 P1 = bearer("p1")
 MP4 = {"video": ("salle.mp4", b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 64, "video/mp4")}
 AUDIO = {"audios": ("a.wav", b"RIFF" + b"\x00" * 64, "audio/wav")}
+
+
+def _segment_wav(secondes=2):
+    pcm = b"\x00\x00" * (16000 * secondes)
+    return (b"RIFF" + struct.pack("<I", 36 + len(pcm)) + b"WAVEfmt " +
+            struct.pack("<IHHIIHH", 16, 1, 1, 16000, 32000, 2, 16) +
+            b"data" + struct.pack("<I", len(pcm)) + pcm)
 
 
 def _app(**options):
@@ -105,6 +113,124 @@ def test_appel_vocal_reconnait_sans_enrolement_facial(app, client, monkeypatch):
     assert r.status_code == 200, r.text
     resultat = next(x for x in r.json()["resultats"] if x["etudiant_id"] == "e1")
     assert resultat["statut"] == "present"
+
+
+def _installer_references(app, seance_id, embeddings):
+    import numpy as np
+    from app.repositories.depot import Lot
+
+    depot = app.state.services.ia.service_voix.ctx.depot
+    seance = depot.lire("seances", seance_id)
+    groupe = seance["groupe_id"]
+    from app.services.metier.referentiel import membres
+    ids = [uid for uid, _ in membres(app.state.services.ia.service_voix.ctx, groupe)]
+    assert len(ids) >= len(embeddings)
+    lot = Lot()
+    for uid, axe in zip(ids, embeddings):
+        reference = np.zeros(192, dtype=np.float32)
+        reference[axe] = 1.0
+        lot.ecrire("empreintes_voix", uid, {"etudiant_id": uid,
+                                             "embedding": reference.tolist()})
+    depot.appliquer(lot)
+    return ids
+
+
+def test_route_segment_reconnait_un_autre_etudiant_sans_avancer_attendu(app, client, monkeypatch):
+    import numpy as np
+    from app.ai import voix
+
+    seance_id = _seance(app, statut="planifiee")
+    ids = _installer_references(app, seance_id, [0, 1])
+    monkeypatch.setattr(voix, "extraire_embedding", lambda _: np.eye(192, dtype=np.float32)[1])
+
+    r = client.post(
+        "/api/reconnaissance/voix/segment", headers=P1,
+        files={"audio": ("segment.wav", _segment_wav(), "audio/wav")},
+        data={"seance_id": seance_id, "etudiant_attendu_id": ids[0]},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["resultats"] == [{"etudiant_id": ids[1], "statut": "present", "score": 1.0}]
+    assert not app.state.services.ia.service_voix.ctx.depot.lister("absences", seance_id=seance_id)
+
+
+def test_route_segment_ambigu_marque_les_deux_a_verifier(app, client, monkeypatch):
+    import numpy as np
+    from app.ai import voix
+
+    seance_id = _seance(app, statut="planifiee")
+    ids = _installer_references(app, seance_id, [0, 1])
+    # Les références et l'observation sont proches, dans la marge d'ambiguïté.
+    observation = np.zeros(192, dtype=np.float32)
+    observation[0] = observation[1] = 1.0
+    observation /= np.linalg.norm(observation)
+    monkeypatch.setattr(voix, "extraire_embedding", lambda _: observation)
+
+    r = client.post(
+        "/api/reconnaissance/voix/segment", headers=P1,
+        files={"audio": ("segment.wav", _segment_wav(), "audio/wav")},
+        data={"seance_id": seance_id, "etudiant_attendu_id": ids[0]},
+    )
+    assert r.status_code == 200, r.text
+    assert {x["etudiant_id"] for x in r.json()["resultats"]} == set(ids[:2])
+    assert {x["statut"] for x in r.json()["resultats"]} == {"a_verifier"}
+
+
+def test_route_segment_silence_ne_retourne_aucun_changement(app, client, monkeypatch):
+    from app.ai import voix
+
+    seance_id = _seance(app, statut="planifiee")
+    monkeypatch.setattr(voix, "extraire_embedding",
+                        lambda _: (_ for _ in ()).throw(voix.AudioInvalide("silence")))
+    r = client.post(
+        "/api/reconnaissance/voix/segment", headers=P1,
+        files={"audio": ("segment.wav", _segment_wav(), "audio/wav")},
+        data={"seance_id": seance_id, "etudiant_attendu_id": "e1"},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["resultats"] == []
+
+
+def test_route_segment_ne_propose_pas_un_etudiant_deja_reconnu(app, client, monkeypatch):
+    import numpy as np
+    from app.ai import voix
+
+    seance_id = _seance(app, statut="planifiee")
+    ids = _installer_references(app, seance_id, [0, 1])
+    monkeypatch.setattr(voix, "extraire_embedding", lambda _: np.eye(192, dtype=np.float32)[1])
+    r = client.post(
+        "/api/reconnaissance/voix/segment", headers=P1,
+        files={"audio": ("segment.wav", _segment_wav(), "audio/wav")},
+        data={"seance_id": seance_id, "etudiant_attendu_id": ids[0],
+              "etudiants_reconnus": [ids[1]]},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["resultats"] == []
+
+
+def test_route_segment_verifie_proprietaire_et_appartenance(app, client):
+    seance_id = _seance(app, statut="planifiee")
+    files = {"audio": ("segment.wav", _segment_wav(), "audio/wav")}
+    wrong_prof = client.post(
+        "/api/reconnaissance/voix/segment", headers=bearer("p2"), files=files,
+        data={"seance_id": seance_id, "etudiant_attendu_id": "e1"},
+    )
+    assert (wrong_prof.status_code, wrong_prof.json()["code"]) == (403, "acces_refuse")
+    outsider = client.post(
+        "/api/reconnaissance/voix/segment", headers=P1, files=files,
+        data={"seance_id": seance_id, "etudiant_attendu_id": "e999"},
+    )
+    assert (outsider.status_code, outsider.json()["code"]) == (422, "validation_echouee")
+
+
+def test_route_segment_refuse_wav_superieur_a_30_secondes(app, client):
+    wav = _segment_wav(31)
+    r = client.post(
+        "/api/reconnaissance/voix/segment", headers=P1,
+        files={"audio": ("segment.wav", wav, "audio/wav")},
+        data={"seance_id": _seance(app, statut="planifiee"),
+              "etudiant_attendu_id": "e1"},
+    )
+    assert (r.status_code, r.json()["code"]) == (422, "audio_invalide")
 
 
 def test_enrolement_vocal_exige_toujours_le_consentement(client):

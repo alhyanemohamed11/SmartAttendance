@@ -43,33 +43,31 @@ def test_plusieurs_enregistrements_ne_doublent_pas_un_etudiant():
     assert sum(r.statut is StatutIA.present for r in resultat) == 1
 
 
-def test_decoder_supprime_le_temporaire_apres_succes(monkeypatch):
-    chemin = []
+def test_decoder_transmet_audio_en_pipe_sans_fichier_temporaire(monkeypatch):
+    requete = {}
 
     def decoder(cmd, **kwargs):
-        chemin.append(cmd[cmd.index("-i") + 1])
-        assert __import__("os").path.exists(chemin[-1])
+        requete["entree"] = cmd[cmd.index("-i") + 1]
+        requete["audio"] = kwargs["input"]
         return SimpleNamespace(returncode=0, stdout=np.zeros(32000, dtype=np.float32).tobytes())
 
     monkeypatch.setattr(voix.shutil, "which", lambda _: "/usr/bin/ffmpeg")
     monkeypatch.setattr(voix.subprocess, "run", decoder)
-    resultat = voix._decoder(b"audio temporaire")
+    resultat = voix._decoder("audio en mémoire".encode())
     assert resultat.shape == (1, 32000)
-    assert chemin and not __import__("os").path.exists(chemin[0])
+    assert requete == {"entree": "pipe:0", "audio": "audio en mémoire".encode()}
 
 
 def test_decoder_supprime_le_temporaire_apres_timeout(monkeypatch):
-    chemin = []
-
     def decoder(cmd, **kwargs):
-        chemin.append(cmd[cmd.index("-i") + 1])
+        assert cmd[cmd.index("-i") + 1] == "pipe:0"
+        assert kwargs["input"] == b"audio temporaire"
         raise subprocess.TimeoutExpired(cmd, 30)
 
     monkeypatch.setattr(voix.shutil, "which", lambda _: "/usr/bin/ffmpeg")
     monkeypatch.setattr(voix.subprocess, "run", decoder)
     with pytest.raises(voix.AudioInvalide, match="trop long"):
         voix._decoder(b"audio temporaire")
-    assert chemin and not __import__("os").path.exists(chemin[0])
 
 
 def test_ffmpeg_absent_est_signale_sans_ecrire_de_temporaire(monkeypatch):

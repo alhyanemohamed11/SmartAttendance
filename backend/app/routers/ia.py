@@ -8,13 +8,14 @@ Reconnaissance combinée : vidéo et audios.
 """
 
 from typing import Annotated
+import struct
 
 from fastapi import APIRouter, File, Form, Response, UploadFile, status
 from starlette.concurrency import run_in_threadpool
 
 from ..deps import Admin, Prof, ServicesDep
 from ..errors import ApiError
-from ..schemas.ia import EnrolementOut, ReconnaissanceOut
+from ..schemas.ia import EnrolementOut, ReconnaissanceOut, ReconnaissanceSegmentOut
 from ..services.interfaces import Fichier
 
 
@@ -408,6 +409,43 @@ async def reconnaitre_voix(
         prof,
         seance_id,
         fichiers,
+    )
+
+
+@router.post(
+    "/reconnaissance/voix/segment",
+    response_model=ReconnaissanceSegmentOut,
+)
+async def reconnaitre_segment_voix(
+    prof: Prof,
+    services: ServicesDep,
+    audio: Annotated[UploadFile, File(description="Un segment WAV mono PCM 16 kHz")],
+    seance_id: Annotated[str, Form(min_length=1)],
+    etudiant_attendu_id: Annotated[str, Form(min_length=1)],
+    etudiants_reconnus: Annotated[list[str] | None, Form()] = None,
+) -> ReconnaissanceSegmentOut:
+    """Traite un seul segment en mémoire; ne modifie aucun appel ni absence."""
+    fichiers = await _audios([audio], 1)
+    fichier = fichiers[0]
+    contenu = fichier.contenu
+    if (not fichier.nom.lower().endswith(".wav") or len(contenu) < 44 or
+            contenu[:4] != b"RIFF" or contenu[8:12] != b"WAVE"):
+        raise ApiError(422, "audio_invalide", "Un segment WAV valide est requis.")
+    format_audio, canaux, frequence = struct.unpack_from("<HHI", contenu, 20)
+    bits = struct.unpack_from("<H", contenu, 34)[0]
+    taille_audio = struct.unpack_from("<I", contenu, 40)[0]
+    if (format_audio != 1 or canaux != 1 or frequence != 16000 or bits != 16 or
+            taille_audio > 30 * frequence * canaux * (bits // 8) or
+            len(contenu) < 44 + taille_audio):
+        raise ApiError(422, "audio_invalide",
+                       "Le segment doit être un WAV PCM mono 16 kHz de 30 secondes maximum.")
+    return await run_in_threadpool(
+        services.ia.reconnaitre_segment_voix,
+        prof,
+        seance_id,
+        etudiant_attendu_id,
+        etudiants_reconnus or [],
+        fichier,
     )
 
 

@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import os
 import shutil
 import subprocess
-import tempfile
 import threading
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -65,22 +63,15 @@ def _decoder(audio: bytes):
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
         raise OSError("ffmpeg est requis pour traiter les fichiers audio.")
-    chemin = None
     try:
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".bin") as f:
-            chemin = f.name
-            f.write(audio)
-        cmd = [ffmpeg, "-v", "error", "-i", chemin, "-t", str(DUREE_MAX_S),
+        cmd = [ffmpeg, "-v", "error", "-i", "pipe:0", "-t", str(DUREE_MAX_S),
                "-ac", "1", "-ar", str(FREQUENCE_AUDIO), "-f", "f32le", "pipe:1"]
-        r = subprocess.run(cmd, capture_output=True, timeout=30)
+        r = subprocess.run(cmd, input=audio, capture_output=True, timeout=30)
         if r.returncode != 0 or not r.stdout:
             raise AudioInvalide("Audio illisible ou format non supporté.")
         data = np.frombuffer(r.stdout, dtype=np.float32).copy()
     except subprocess.TimeoutExpired:
         raise AudioInvalide("Décodage audio trop long.")
-    finally:
-        if chemin and os.path.exists(chemin):
-            os.remove(chemin)
     if not np.all(np.isfinite(data)):
         raise AudioInvalide("Audio corrompu.")
     return torch.from_numpy(data).unsqueeze(0)
