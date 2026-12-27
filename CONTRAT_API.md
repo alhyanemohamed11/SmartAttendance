@@ -249,6 +249,7 @@ Filtres :
 |---|---|---|---|
 | POST | /api/enrolement/visage | A | EnrolementOut |
 | POST | /api/enrolement/voix | A | EnrolementOut |
+| DELETE | /api/enrolement/voix/{etudiant_id} | A | 204, empreinte supprimée |
 | POST | /api/reconnaissance | P | ReconnaissanceOut |
 | POST | /api/reconnaissance/voix | P | ReconnaissanceOut |
 | POST | /api/reconnaissance/combinee | P | ReconnaissanceOut |
@@ -825,6 +826,9 @@ Formats :
 - AAC
 
 Taille maximale : 10 Mo par fichier.
+
+Révocation : `DELETE /api/enrolement/voix/{etudiant_id}` (rôle A).
+Supprime l'empreinte de `empreintes_voix` et retourne HTTP 204.
 
 ### 5.3 EnrolementOut
 

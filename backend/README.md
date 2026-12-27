@@ -55,6 +55,34 @@ python -m pip install -r requirements-ai.txt
 
 Les modèles IA utilisent initialement le CPU.
 
+Le traitement vocal exige aussi `ffmpeg` installé au niveau du système
+(`ffmpeg` doit être accessible dans le `PATH`; ce n'est pas un paquet Python).
+Sur Debian ou Ubuntu :
+
+```bash
+sudo apt-get update
+sudo apt-get install ffmpeg
+ffmpeg -version
+```
+
+Le décodeur vérifie la présence de `ffmpeg` avant chaque traitement vocal.
+En son absence, l'API répond `503 service_ia_indisponible` sans créer de
+fichier audio temporaire.
+
+Pour calibrer les seuils avec des volontaires ayant donné leur consentement,
+placez leurs extraits (au moins deux par personne, deux personnes minimum)
+dans un sous-répertoire pseudonymisé par volontaire, puis lancez depuis
+`backend/` :
+
+```bash
+python -m scripts.calibrer_seuils_voix ./echantillons-consentis --consentement-confirme
+```
+
+Le script calcule les embeddings en mémoire, n'écrit aucun fichier et
+n'affiche pas les identifiants ni les noms des fichiers audio. Les valeurs
+proposées sont indicatives : validez-les sur d'autres volontaires et dans
+les conditions réelles avant de les enregistrer dans les paramètres.
+
 Réutiliser l'environnement virtuel existant si possible.
 
 ## 3. Configuration
