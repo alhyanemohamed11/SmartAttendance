@@ -6,7 +6,7 @@ Responsable : Personne 4.
 from ..errors import ApiError
 from ..repositories.depot import Lot
 from ..repositories.profils import Profil
-from ..schemas.communs import AppelMode, Metrique, Modalite, Role, SeanceStatut
+from ..schemas.communs import AppelMode, JournalType, Metrique, Modalite, Role, SeanceStatut
 from ..schemas.ia import EnrolementOut, ReconnaissanceOut, ResultatReconnaissance
 from ..services.interfaces import Fichier
 from ..services.metier.commun import Contexte, journaliser
@@ -78,6 +78,29 @@ class ServiceVoix:
             etudiant_id=etudiant_id, modalite=Modalite.voix, enrole=True,
             nb_echantillons=len(embeddings), qualite=round(coherence, 3),
         )
+
+    def revoquer_voix(self, demandeur: Profil, etudiant_id: str) -> None:
+        """Supprime l'empreinte vocale sans modifier les données faciales."""
+        if self.ctx is None:
+            raise _indisponible()
+        if demandeur.role is not Role.admin or not demandeur.actif:
+            raise ApiError(403, "acces_refuse", "Réservé à l'administration.")
+
+        with self.ctx.depot.verrou():
+            utilisateur = self.ctx.depot.lire(
+                "utilisateurs", etudiant_id, champs=["role"]
+            )
+            if utilisateur is None or utilisateur.get("role") != Role.etudiant.value:
+                raise ApiError(404, "introuvable", "Étudiant introuvable.")
+
+            lot = Lot()
+            lot.supprimer("empreintes_voix", etudiant_id)
+            journaliser(
+                self.ctx, lot, demandeur, JournalType.enrolement.value,
+                "voix.revoquee", "Empreinte vocale supprimée",
+                {"etudiant_id": etudiant_id},
+            )
+            self.ctx.depot.appliquer(lot)
 
     def reconnaitre_voix(self, demandeur: Profil, seance_id: str,
                          audios: list[Fichier]) -> ReconnaissanceOut:

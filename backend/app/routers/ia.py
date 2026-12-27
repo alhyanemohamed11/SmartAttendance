@@ -9,7 +9,7 @@ Reconnaissance combinée : vidéo et audios.
 
 from typing import Annotated
 
-from fastapi import APIRouter, File, Form, UploadFile
+from fastapi import APIRouter, File, Form, Response, UploadFile, status
 from starlette.concurrency import run_in_threadpool
 
 from ..deps import Admin, Prof, ServicesDep
@@ -340,6 +340,19 @@ async def enroler_voix(
         etudiant_id,
         fichiers,
     )
+
+
+@router.delete(
+    "/enrolement/voix/{etudiant_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def revoquer_voix(
+    etudiant_id: str,
+    admin: Admin,
+    services: ServicesDep,
+) -> Response:
+    await run_in_threadpool(services.ia.revoquer_voix, admin, etudiant_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # =====================================================

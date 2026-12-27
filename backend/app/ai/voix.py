@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import tempfile
 import threading
@@ -21,6 +22,7 @@ DUREE_PAROLE_MIN_S = 1.5
 DUREE_MAX_S = 30.0
 MODELE_NOM = "speechbrain/spkrec-ecapa-voxceleb"
 MODELE_DIR = Path(__file__).resolve().parents[2] / "models" / "spkrec-ecapa-voxceleb"
+MARGE_AMBIGUITE = 0.05
 
 _verrou = threading.Lock()
 _encodeur = None
@@ -60,12 +62,15 @@ def _decoder(audio: bytes):
 
     if not audio:
         raise AudioInvalide("Fichier audio vide.")
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None:
+        raise OSError("ffmpeg est requis pour traiter les fichiers audio.")
     chemin = None
     try:
         with tempfile.NamedTemporaryFile(delete=False, suffix=".bin") as f:
-            f.write(audio)
             chemin = f.name
-        cmd = ["ffmpeg", "-v", "error", "-i", chemin, "-t", str(DUREE_MAX_S),
+            f.write(audio)
+        cmd = [ffmpeg, "-v", "error", "-i", chemin, "-t", str(DUREE_MAX_S),
                "-ac", "1", "-ar", str(FREQUENCE_AUDIO), "-f", "f32le", "pipe:1"]
         r = subprocess.run(cmd, capture_output=True, timeout=30)
         if r.returncode != 0 or not r.stdout:
@@ -139,45 +144,86 @@ def comparer_voix(
     seuil_present: float = 0.75,
     seuil_verifier: float = 0.55,
 ) -> list[Proposition]:
-    """Une proposition par étudiant du groupe. Jamais 'absent'.
+    """Associe chaque enregistrement à zéro ou un étudiant.
 
-    Score = meilleure similarité cosinus parmi les observations.
-    Étudiant sans référence ou sans observation -> non_reconnu, score None.
+    Les observations proches de deux références restent à vérifier. Une
+    association gloutonne, ordonnée par score, empêche qu'un enregistrement
+    compte pour plusieurs étudiants ou plusieurs enregistrements pour un
+    étudiant. Aucune proposition n'est marquée absent.
     """
     import numpy as np
 
     if not 0 <= seuil_verifier < seuil_present <= 1:
         raise ValueError("Seuils vocaux invalides.")
 
-    resultats: list[tuple[str, float | None]] = []
+    if not etudiants_ids or not observations:
+        return [Proposition(etudiant_id=uid, statut=StatutIA.non_reconnu, score=None)
+                for uid in etudiants_ids]
+
+    references_valides: dict[str, np.ndarray] = {}
     for uid in etudiants_ids:
         ref = references.get(uid)
-        if ref is None or not observations:
-            resultats.append((uid, None))
+        if ref is None:
             continue
         ref = np.asarray(ref, dtype=np.float32)
         norme = np.linalg.norm(ref)
         if ref.shape != (DIMENSION_EMBEDDING_VOIX,) or not np.isfinite(norme) or norme < 1e-9:
-            resultats.append((uid, None))
             continue
-        ref = ref / norme
-        score = max(float(np.dot(o, ref)) for o in observations)
-        resultats.append((uid, round(score, 4)))
+        references_valides[uid] = ref / norme
 
-    # Ambiguïté : si plus d'étudiants dépassent le seuil "présent" qu'il n'y a
-    # d'observations, on ne tranche pas automatiquement.
-    deja_present = [s for _, s in resultats if s is not None and s >= seuil_present]
-    ambigu = len(deja_present) > len(observations)
+    observations_valides = []
+    for observation in observations:
+        o = np.asarray(observation, dtype=np.float32)
+        norme = np.linalg.norm(o)
+        if o.shape == (DIMENSION_EMBEDDING_VOIX,) and np.isfinite(norme) and norme >= 1e-9:
+            observations_valides.append(o / norme)
+
+    scores = {
+        uid: [float(np.dot(o, ref)) for o in observations_valides]
+        for uid, ref in references_valides.items()
+    }
+    score_max = {uid: max(v) for uid, v in scores.items() if v}
+
+    observations_ambigues: set[int] = set()
+    etudiants_ambigus: set[str] = set()
+    for index in range(len(observations_valides)):
+        candidats = sorted(
+            ((scores[uid][index], uid) for uid in scores), reverse=True
+        )
+        if (len(candidats) >= 2
+                and candidats[1][0] >= seuil_verifier
+                and candidats[0][0] - candidats[1][0] <= MARGE_AMBIGUITE):
+            observations_ambigues.add(index)
+            etudiants_ambigus.update((candidats[0][1], candidats[1][1]))
+
+    associations: dict[str, float] = {}
+    observations_utilisees: set[int] = set(observations_ambigues)
+    aretes = sorted(
+        ((score, index, uid)
+         for uid, valeurs in scores.items()
+         for index, score in enumerate(valeurs)
+         if score >= seuil_verifier and index not in observations_ambigues),
+        reverse=True,
+    )
+    for score, index, uid in aretes:
+        if index in observations_utilisees or uid in associations:
+            continue
+        observations_utilisees.add(index)
+        associations[uid] = score
 
     propositions = []
-    for uid, score in resultats:
+    for uid in etudiants_ids:
+        score = score_max.get(uid)
         if score is None:
             statut = StatutIA.non_reconnu
-        elif score >= seuil_present:
-            statut = StatutIA.a_verifier if ambigu else StatutIA.present
+        elif uid in etudiants_ambigus:
+            statut = StatutIA.a_verifier
+        elif uid in associations and associations[uid] >= seuil_present:
+            statut = StatutIA.present
         elif score >= seuil_verifier:
             statut = StatutIA.a_verifier
         else:
             statut = StatutIA.non_reconnu
-        propositions.append(Proposition(etudiant_id=uid, statut=statut, score=score))
+        propositions.append(Proposition(etudiant_id=uid, statut=statut,
+                                        score=round(score, 4) if score is not None else None))
     return propositions

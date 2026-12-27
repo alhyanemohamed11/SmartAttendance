@@ -73,6 +73,9 @@ class ServiceIA:
             audios,
         )
 
+    def revoquer_voix(self, demandeur: Profil, etudiant_id: str) -> None:
+        return self.service_voix.revoquer_voix(demandeur, etudiant_id)
+
     def reconnaitre_voix(
         self,
         demandeur: Profil,

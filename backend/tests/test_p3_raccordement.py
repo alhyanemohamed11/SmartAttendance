@@ -2,7 +2,7 @@
 
 L'application construite sans services injectés (comme `uvicorn`) doit
 utiliser `ServiceVisage` sur les mêmes données que les services métier,
-garder le vocal en 503 et respecter `IA_FORCE_UNAVAILABLE`.
+garder le mode combiné indisponible et respecter `IA_FORCE_UNAVAILABLE`.
 """
 
 import pytest
@@ -69,6 +69,34 @@ def test_vocal_est_branche(app, client, monkeypatch):
     r = client.post("/api/reconnaissance/voix", headers=P1, files=AUDIO,
                     data={"seance_id": _seance(app, statut="planifiee")})
     assert (r.status_code, r.json()["code"]) == (422, "validation_echouee")
+
+
+def test_revoquer_route_vocale_est_reservee_a_l_admin(app, client):
+    from app.repositories.depot import Lot
+
+    depot = app.state.services.ia.service_voix.ctx.depot
+    lot = Lot()
+    lot.ecrire("empreintes_voix", "e1", {
+        "etudiant_id": "e1", "embedding": [0.0] * 192,
+    })
+    depot.appliquer(lot)
+    r = client.delete("/api/enrolement/voix/e1", headers=bearer("p1"))
+    assert (r.status_code, r.json()["code"]) == (403, "acces_refuse")
+    assert depot.lire("empreintes_voix", "e1") is not None
+
+
+def test_admin_peut_revoquer_route_vocale(app, client):
+    from app.repositories.depot import Lot
+
+    depot = app.state.services.ia.service_voix.ctx.depot
+    lot = Lot()
+    lot.ecrire("empreintes_voix", "e1", {
+        "etudiant_id": "e1", "embedding": [0.0] * 192,
+    })
+    depot.appliquer(lot)
+    r = client.delete("/api/enrolement/voix/e1", headers=bearer("a1"))
+    assert r.status_code == 204
+    assert depot.lire("empreintes_voix", "e1") is None
 
 def test_appel_manuel_toujours_disponible(app, client):
     r = client.get(f"/api/seances/{_seance(app, statut='planifiee')}/appel", headers=P1)
