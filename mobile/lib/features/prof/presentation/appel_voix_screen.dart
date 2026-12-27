@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:record/record.dart';
 
+import '../../../core/audio/segmentateur_vocal.dart';
 import '../../../core/models/api_models.dart';
 import '../../../core/models/models.dart';
 import '../../../core/network/api_exception.dart';
@@ -12,7 +15,7 @@ import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/common.dart';
 import '../application/appel_controller.dart';
-import '../../../core/audio/enregistreur_vocal.dart';
+import '../application/progression_appel_vocal.dart';
 
 class AppelVoixScreen extends ConsumerStatefulWidget {
   const AppelVoixScreen({super.key, required this.seanceId});
@@ -24,52 +27,236 @@ class AppelVoixScreen extends ConsumerStatefulWidget {
 }
 
 class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
+  final AudioRecorder _micro = AudioRecorder();
+  static const _progression = ProgressionAppelVocal();
+  StreamSubscription<Uint8List>? _flux;
   int _tour = 0;
-  bool _analyse = false;
+  int _analysesEnCours = 0;
+  bool _capture = false;
+  bool _pause = false;
+  bool _terminee = false;
   bool _validation = false;
   String? _erreur;
 
-  Future<void> _analyser(Uint8List audio) async {
-    if (_analyse) {
-      audio.fillRange(0, audio.length, 0);
-      return;
+  late final SegmentateurVocal _segmentateur = SegmentateurVocal(
+    contexteCapture: () {
+      final reconnus = ref
+          .read(appelControllerProvider)
+          .statuts
+          .entries
+          .where((e) => e.value == PresenceStatus.present)
+          .map((e) => e.key)
+          .toList(growable: false);
+      return ContexteSegmentVocal(
+        etudiantAttenduId: _idAttendu,
+        etudiantsDejaReconnus: reconnus,
+      );
+    },
+    onSegment: (audio, contexte) {
+      final attendu = contexte.etudiantAttenduId;
+      if (attendu == null || _terminee) {
+        audio.fillRange(0, audio.length, 0);
+        return;
+      }
+      unawaited(_analyser(audio, attendu, contexte.etudiantsDejaReconnus));
+    },
+  );
+
+  List<Etudiant> get _etudiants =>
+      ref.read(appelControllerProvider.notifier).etudiants;
+
+  String? get _idAttendu {
+    if (_tour < 0 || _tour >= _etudiants.length) return null;
+    return _etudiants[_tour].id;
+  }
+
+  Future<void> _demarrer() async {
+    try {
+      if (!await _micro.hasPermission()) {
+        setState(() => _erreur = 'Autorisez le micro pour démarrer l’appel.');
+        return;
+      }
+      final flux = await _micro.startStream(
+        const RecordConfig(
+          encoder: AudioEncoder.pcm16bits,
+          sampleRate: SegmentateurVocal.frequence,
+          numChannels: 1,
+        ),
+      );
+      _flux = flux.listen(
+        (bloc) {
+          if (_capture && !_pause) _segmentateur.ajouter(bloc);
+        },
+        onError: (_) {
+          if (mounted) {
+            setState(() => _erreur = 'Le flux du micro a été interrompu.');
+          }
+        },
+      );
+      if (mounted) {
+        setState(() {
+          _capture = true;
+          _erreur = null;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _erreur = 'Démarrage du micro impossible.');
     }
+  }
+
+  Future<void> _basculerPause() async {
+    try {
+      if (_pause) {
+        await _micro.resume();
+        if (mounted) setState(() => _pause = false);
+      } else {
+        _segmentateur.terminer();
+        await _micro.pause();
+        if (mounted) setState(() => _pause = true);
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _erreur = 'Impossible de modifier la capture.');
+      }
+    }
+  }
+
+  void _passer() {
+    if (_tour >= _etudiants.length) return;
+    final statuts = ref.read(appelControllerProvider).statuts;
+    final suivant = _progression.passer(
+      courant: _tour,
+      ids: _etudiants.map((e) => e.id).toList(growable: false),
+      dejaTranches: statuts.entries
+          .where(
+            (e) =>
+                e.value == PresenceStatus.present ||
+                e.value == PresenceStatus.absent,
+          )
+          .map((e) => e.key)
+          .toSet(),
+    );
+    setState(() => _tour = suivant);
+  }
+
+  void _revenir() {
+    if (_tour > 0) setState(() => _tour--);
+  }
+
+  Future<void> _terminerCapture() async {
+    if (!_capture || _terminee) return;
     setState(() {
-      _analyse = true;
-      _erreur = null;
+      _capture = false;
+      _pause = false;
     });
+    try {
+      await _micro.stop();
+    } catch (_) {
+      // La fermeture du flux suffit si le plugin a déjà arrêté la capture.
+    }
+    await _flux?.cancel();
+    _flux = null;
+    _segmentateur.terminer();
+    final controller = ref.read(appelControllerProvider.notifier);
+    for (final etudiant in _etudiants) {
+      if (ref.read(appelControllerProvider).statuts[etudiant.id] ==
+          PresenceStatus.nonReconnu) {
+        controller.marquer(etudiant.id, PresenceStatus.absent);
+      }
+    }
+    if (mounted) setState(() => _terminee = true);
+  }
+
+  Future<void> _analyser(
+    Uint8List audio,
+    String attenduCapture,
+    List<String> reconnusCapture,
+  ) async {
+    if (mounted) {
+      setState(() {
+        _analysesEnCours++;
+        _erreur = null;
+      });
+    }
     try {
       final form = FormData()
         ..fields.add(MapEntry('seance_id', widget.seanceId))
+        ..fields.add(MapEntry('etudiant_attendu_id', attenduCapture))
+        ..fields.addAll(
+          reconnusCapture.map((id) => MapEntry('etudiants_reconnus', id)),
+        )
         ..files.add(
           MapEntry(
-            'audios',
+            'audio',
             MultipartFile.fromBytes(
               audio,
-              filename: 'appel_voix.m4a',
-              contentType: DioMediaType('audio', 'mp4'),
+              filename: 'segment.wav',
+              contentType: DioMediaType('audio', 'wav'),
             ),
           ),
         );
       final reponse = await ref
           .read(apiClientProvider)
-          .postMultipart('/api/reconnaissance/voix', formData: form);
+          .postMultipart('/api/reconnaissance/voix/segment', formData: form);
       if (reponse is! Map) throw StateError('Réponse vocale invalide.');
       final resultat = Reconnaissance.fromJson(
         Map<String, dynamic>.from(reponse),
       );
-      ref
-          .read(appelControllerProvider.notifier)
-          .fusionnerResultatsVoix(resultat);
-      _tour++;
+      if (resultat.seanceId != widget.seanceId ||
+          resultat.mode != AppelMode.voix) {
+        throw StateError('Réponse vocale associée à une autre séance.');
+      }
+      final controller = ref.read(appelControllerProvider.notifier);
+      var attenduReconnu = false;
+      for (final ligne in resultat.resultats) {
+        if (!_etudiants.any((e) => e.id == ligne.etudiantId)) continue;
+        if (ligne.statut == PresenceStatus.present) {
+          controller.marquer(ligne.etudiantId, PresenceStatus.present);
+          if (ligne.etudiantId == attenduCapture) attenduReconnu = true;
+        } else if (ligne.statut == PresenceStatus.aVerifier &&
+            ref.read(appelControllerProvider).statuts[ligne.etudiantId] !=
+                PresenceStatus.present) {
+          controller.marquer(ligne.etudiantId, PresenceStatus.aVerifier);
+        }
+      }
+      // Une réponse tardive ne déplace jamais un attendu différent de celui
+      // capturé avec ce segment. Un autre étudiant reconnu ne fait pas avancer.
+      final prochain = attenduReconnu
+          ? _progression.reponse(
+              courant: _tour,
+              attenduCapture: attenduCapture,
+              etudiantReconnu: attenduCapture,
+              ids: _etudiants.map((e) => e.id).toList(growable: false),
+            )
+          : null;
+      if (prochain != null && mounted) {
+        setState(
+          () => _tour = _progression.passer(
+            courant: _tour,
+            ids: _etudiants.map((e) => e.id).toList(growable: false),
+            dejaTranches: ref
+                .read(appelControllerProvider)
+                .statuts
+                .entries
+                .where(
+                  (e) =>
+                      e.value == PresenceStatus.present ||
+                      e.value == PresenceStatus.absent,
+                )
+                .map((e) => e.key)
+                .toSet(),
+          ),
+        );
+      }
     } on ApiException catch (e) {
-      _erreur = '${e.message} Réessayez avec un nouvel enregistrement.';
+      if (mounted) setState(() => _erreur = e.message);
     } catch (_) {
-      _erreur =
-          'Analyse impossible. L’enregistrement a été supprimé; réessayez.';
+      if (mounted) {
+        setState(() => _erreur = 'Analyse impossible; aucun statut modifié.');
+      }
     } finally {
       audio.fillRange(0, audio.length, 0);
-      if (mounted) setState(() => _analyse = false);
+      if (mounted) setState(() => _analysesEnCours--);
     }
   }
 
@@ -111,10 +298,17 @@ class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
 
   String _libelle(PresenceStatus statut) => switch (statut) {
     PresenceStatus.present => 'Présent proposé',
-    PresenceStatus.absent => 'Absent, marqué par le professeur',
+    PresenceStatus.absent => 'Absent proposé · à confirmer',
     PresenceStatus.aVerifier => 'À vérifier',
     PresenceStatus.nonReconnu => 'Pas encore confirmé',
   };
+
+  @override
+  void dispose() {
+    unawaited(_flux?.cancel() ?? Future<void>.value());
+    unawaited(_micro.cancel().whenComplete(_micro.dispose));
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -134,14 +328,22 @@ class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 16),
-            if (courant != null) ...[
+            if (!_capture && !_terminee)
+              FilledButton.icon(
+                onPressed: _demarrer,
+                icon: const Icon(Icons.mic),
+                label: const Text('Démarrer l’appel'),
+              ),
+            if (courant != null && !_terminee) ...[
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Étudiant ${_tour + 1} sur ${etudiants.length}'),
+                      Text(
+                        'Étudiant ${_tour + 1} sur ${etudiants.length} · attendu',
+                      ),
                       const SizedBox(height: 6),
                       Text(
                         '${courant.prenom} ${courant.nom}',
@@ -149,27 +351,13 @@ class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
                       ),
                       const SizedBox(height: 8),
                       const Text(
-                        'Demandez à cet étudiant de prononcer une phrase courte, puis enregistrez un seul extrait.',
+                        'Appelez cet étudiant. L’appel vocal segmente automatiquement les réponses après un silence.',
                       ),
-                      const SizedBox(height: 12),
-                      if (!_analyse)
-                        EnregistreurVocal(onAudio: _analyser)
-                      else
-                        const LinearProgressIndicator(),
-                      if (_erreur != null) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          _erreur!,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),
               ),
-            ] else
+            ] else if (courant == null && !_terminee)
               const Card(
                 child: Padding(
                   padding: EdgeInsets.all(16),
@@ -178,11 +366,65 @@ class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
                   ),
                 ),
               ),
+            if (_capture)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _revenir,
+                      icon: const Icon(Icons.skip_previous),
+                      label: const Text('Revenir'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _passer,
+                      icon: const Icon(Icons.skip_next),
+                      label: const Text('Passer'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _basculerPause,
+                      icon: Icon(_pause ? Icons.play_arrow : Icons.pause),
+                      label: Text(_pause ? 'Reprendre' : 'Pause'),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: _terminerCapture,
+                      icon: const Icon(Icons.stop),
+                      label: const Text('Terminer'),
+                    ),
+                  ],
+                ),
+              ),
+            if (_terminee)
+              const Card(
+                child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Text(
+                    'Capture terminée. Vérifiez les présents, les absences proposées et les cas à vérifier.',
+                  ),
+                ),
+              ),
+            if (_erreur != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _erreur!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+            if (_analysesEnCours > 0) ...[
+              const SizedBox(height: 8),
+              LinearProgressIndicator(value: null),
+              Text('Analyse de $_analysesEnCours segment(s) en cours…'),
+            ],
             const SizedBox(height: 12),
-            Text('Résultats cumulés · $_tour enregistrement(s)'),
+            Text('Liste du groupe · ${etudiants.length} étudiant(s)'),
             const SizedBox(height: 8),
             for (final etudiant in etudiants)
               Card(
+                color: _idAttendu == etudiant.id && !_terminee
+                    ? Theme.of(context).colorScheme.primaryContainer
+                    : null,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Column(
@@ -196,7 +438,9 @@ class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
                           ),
                         ),
                         leading: Icon(
-                          Icons.record_voice_over,
+                          _idAttendu == etudiant.id && !_terminee
+                              ? Icons.record_voice_over
+                              : Icons.person_outline,
                           color:
                               (appel.statuts[etudiant.id] ??
                                       PresenceStatus.nonReconnu) ==
@@ -205,35 +449,40 @@ class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
                               : AppColors.majorelle,
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                        child: Wrap(
-                          spacing: 8,
-                          children: [
-                            OutlinedButton(
-                              onPressed: () => controller.marquer(
-                                etudiant.id,
-                                PresenceStatus.present,
+                      if (_terminee)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          child: Wrap(
+                            spacing: 8,
+                            children: [
+                              OutlinedButton(
+                                onPressed: () => controller.marquer(
+                                  etudiant.id,
+                                  PresenceStatus.present,
+                                ),
+                                child: const Text('Confirmer présent'),
                               ),
-                              child: const Text('Confirmer présent'),
-                            ),
-                            OutlinedButton(
-                              onPressed: () => controller.marquer(
-                                etudiant.id,
-                                PresenceStatus.absent,
+                              OutlinedButton(
+                                onPressed: () => controller.marquer(
+                                  etudiant.id,
+                                  PresenceStatus.absent,
+                                ),
+                                child: const Text('Marquer absent'),
                               ),
-                              child: const Text('Marquer absent'),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
               ),
             const SizedBox(height: 12),
             FilledButton.icon(
-              onPressed: appel.estDefinitif && !_validation && !_analyse
+              onPressed:
+                  _terminee &&
+                      appel.estDefinitif &&
+                      !_validation &&
+                      _analysesEnCours == 0
                   ? _valider
                   : null,
               icon: _validation
