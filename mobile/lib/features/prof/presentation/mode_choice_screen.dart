@@ -61,6 +61,8 @@ class _ModeChoiceScreenState extends ConsumerState<ModeChoiceScreen> {
               : '/prof/appel/$id/camera',
         );
       case AppelMode.voix:
+        ref.read(appelControllerProvider.notifier).preparerAppelVoix();
+        context.push('/prof/appel/$id/voix');
       case AppelMode.combine:
         showToast(
           context,
@@ -135,9 +137,8 @@ class _ModeChoiceScreenState extends ConsumerState<ModeChoiceScreen> {
                           mode: AppelMode.voix,
                           title: 'Voix',
                           subtitle: 'Vérification du locuteur',
-                          selected: false,
-                          disabled: true,
-                          onTap: () {},
+                          selected: st.mode == AppelMode.voix,
+                          onTap: () => notifier.choisirMode(AppelMode.voix),
                         ),
                       ),
                       const SizedBox(width: 12),
