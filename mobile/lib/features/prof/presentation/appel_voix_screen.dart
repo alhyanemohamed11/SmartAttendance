@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -37,6 +38,8 @@ class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
   bool _terminee = false;
   bool _validation = false;
   String? _erreur;
+  final Map<String, ReconnaissanceResultat> _derniersResultats = {};
+  Map<String, double> _derniersSeuils = const {};
 
   late final SegmentateurVocal _segmentateur = SegmentateurVocal(
     contexteCapture: () {
@@ -205,6 +208,14 @@ class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
       if (resultat.seanceId != widget.seanceId ||
           resultat.mode != AppelMode.voix) {
         throw StateError('Réponse vocale associée à une autre séance.');
+      }
+      if (mounted) {
+        setState(() {
+          _derniersSeuils = resultat.seuils;
+          for (final ligne in resultat.resultats) {
+            _derniersResultats[ligne.etudiantId] = ligne;
+          }
+        });
       }
       final controller = ref.read(appelControllerProvider.notifier);
       var attenduReconnu = false;
@@ -449,6 +460,20 @@ class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
                               : AppColors.majorelle,
                         ),
                       ),
+                      if (kDebugMode &&
+                          _derniersResultats.containsKey(etudiant.id))
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              'DEBUG · score ${_derniersResultats[etudiant.id]!.score?.toStringAsFixed(4) ?? "aucun"}'
+                              ' · présent ≥ ${_derniersSeuils["present"]?.toStringAsFixed(2) ?? "?"}'
+                              ' · à vérifier ≥ ${_derniersSeuils["verifier"]?.toStringAsFixed(2) ?? "?"}',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                        ),
                       if (_terminee)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
