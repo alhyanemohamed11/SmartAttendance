@@ -39,10 +39,17 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Enrôlement vocal'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pumpAndSettle();
+    expect(find.text('Enregistrer'), findsOneWidget);
+    expect(tester.takeException(), isNull);
 
     router.go('/prof/appel/s-1/voix');
     await tester.pumpAndSettle();
     expect(find.text('Appel vocal'), findsOneWidget);
+    expect(tester.takeException(), isNull);
 
     router.dispose();
   });
