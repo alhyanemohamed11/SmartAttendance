@@ -231,7 +231,7 @@ Conséquences : aucun embedding (`embedding_visage`, `empreintes_voix`) ne peut
 3. **Affectation obligatoire** : une séance n'est créée que si l'affectation `(professeur, module, groupe)` existe.
 4. **Conflit horaire** : un professeur ou un groupe ne peut pas avoir deux séances qui se chevauchent.
 5. **Suppression protégée** : filière, groupe, module ou affectation référencés par une autre donnée → 409 `ressource_referencee`.
-6. **Suppression d'utilisateur** = désactivation logique (`actif=false`), jamais d'effacement : les absences et journaux restent cohérents.
+6. **Comptes** — La route historique désactive le compte. La route dédiée `/definitif` réserve le profil (`suppression_en_cours=true`, accès bloqué), supprime l’UID dans Auth puis efface profil, données biométriques et notifications personnelles dans une transaction Firestore. Une interruption peut nécessiter une nouvelle confirmation. Les journaux restent conservés. Les références scolaires bloquent la suppression.
 7. **Matricule unique** : vérifié dans une transaction à la création / modification.
 8. **Biométrie** : enrôlement refusé sans `consentement_biometrique=true`. Les photos et audios ne sont jamais écrits sur disque ni en base : traités en mémoire puis libérés.
 

@@ -125,6 +125,7 @@ Les détails internes des erreurs 500 restent dans les logs.
 | GET | /api/utilisateurs/{id} | A | Détail |
 | PATCH | /api/utilisateurs/{id} | A | Modification |
 | DELETE | /api/utilisateurs/{id} | A | Désactivation |
+| DELETE | /api/utilisateurs/{id}/definitif | A | Effacement irréversible avec `?confirmer=true`. Refus si compte courant ou dossier scolaire lié. 204 si terminé, 503 si résultat incertain. Actualiser puis réessayer si le compte reste présent. |
 | GET | /api/etudiants | A P | Liste des étudiants |
 
 Filtres utilisateurs :

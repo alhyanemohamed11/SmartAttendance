@@ -3,6 +3,7 @@
 import secrets
 import string
 
+from ...errors import ApiError
 from ...repositories.comptes import EmailExistant
 from ...repositories.depot import Lot
 from ...repositories.profils import Profil, construire_profil
@@ -186,6 +187,8 @@ class UtilisateursMetier:
         champs = donnees.model_dump(exclude_unset=True)
         with self.depot.verrou():
             u = self._lire(id)
+            if u.get("suppression_en_cours"):
+                raise conflit("suppression_en_cours", "Terminez la suppression du compte.")
             etudiant = u.get("role") == Role.etudiant.value
             if not etudiant and ({"groupe_id", "matricule"} & champs.keys()):
                 raise invalide("groupe_id et matricule ne concernent que les étudiants.")
@@ -232,3 +235,66 @@ class UtilisateursMetier:
         if not u.get("actif"):
             return
         self.modifier(demandeur, id, UtilisateurUpdate(actif=False))
+
+    def supprimer_definitivement(self, demandeur: Profil, id: str) -> None:
+        """Deux transactions courtes. Aucun appel Auth dans une transaction rejouable."""
+        if demandeur.role is not Role.admin:
+            raise refuse()
+        if id == demandeur.id:
+            raise conflit("compte_personnel", "Impossible de supprimer votre propre compte.")
+
+        def verifier(depot):
+            u = depot.lire("utilisateurs", id)
+            if u is None:
+                raise introuvable("Compte")
+            role = Role(u["role"])
+            liens = {
+                Role.etudiant: (("absences", "etudiant_id"), ("reclamations", "etudiant_id")),
+                Role.professeur: (("affectations", "professeur_id"), ("seances", "professeur_id"),
+                                  ("absences", "professeur_id")),
+                Role.admin: (("reclamations", "traitee_par"), ("seances", "validee_par"),
+                             ("absences", "valide_par")),
+            }
+            for collection, champ in liens[role]:
+                if depot.lister(collection, champs=[], **{champ: id}):
+                    raise conflit("ressource_referencee",
+                                  f"Suppression bloquée. Données liées dans {collection}.")
+            if role is Role.etudiant:
+                if any(id in (s.get("brouillon") or {})
+                       for _, s in depot.lister("seances", champs=["brouillon"])):
+                    raise conflit("ressource_referencee", "Cet étudiant figure dans un appel.")
+            notes = depot.lister("notifications", champs=[], utilisateur_id=id)
+            if len(notes) > 495:
+                raise conflit("lot_trop_grand", "Trop de notifications pour une seule opération.")
+            return u, notes
+
+        def reserver(depot):
+            u, _ = verifier(depot)
+            if not u.get("suppression_en_cours"):
+                lot = Lot()
+                lot.maj("utilisateurs", id, {"suppression_en_cours": True, "actif": False})
+                depot.appliquer(lot)
+
+        def terminer(depot):
+            u, notes = verifier(depot)
+            if not u.get("suppression_en_cours"):
+                raise conflit("compte_modifie", "Le compte a changé. Actualisez la liste.")
+            lot = Lot()
+            for nid, _ in notes:
+                lot.supprimer("notifications", nid)
+            for collection in ("etudiants", "professeurs", "empreintes_voix", "utilisateurs"):
+                lot.supprimer(collection, id)
+            journaliser(self.ctx, lot, demandeur, "compte", "compte.supprime",
+                        "Compte supprimé définitivement", {"uid": id})
+            depot.appliquer(lot)
+
+        try:
+            self.depot.atomique(reserver)
+            # Un UID déjà absent est accepté pour reprendre après une coupure.
+            self.ctx.comptes.supprimer(id)
+            self.depot.atomique(terminer)
+        except ApiError:
+            raise
+        except Exception as exc:
+            raise ApiError(503, "suppression_incomplete",
+                           "Suppression non confirmée. Actualisez et réessayez si le compte reste visible.") from exc

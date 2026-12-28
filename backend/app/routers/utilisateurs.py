@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, Response, status
 
+from ..errors import ApiError
 from ..deps import Admin, AdminOuProf, PaginationDep, ServicesDep
 from ..schemas.communs import Role
 from ..schemas.utilisateurs import (
@@ -39,6 +40,14 @@ def detail_utilisateur(id: str, admin: Admin, services: ServicesDep):
 @router.patch("/utilisateurs/{id}", response_model=UtilisateurOut)
 def modifier_utilisateur(id: str, donnees: UtilisateurUpdate, admin: Admin, services: ServicesDep):
     return services.utilisateurs.modifier(admin, id, donnees)
+
+
+@router.delete("/utilisateurs/{id}/definitif", status_code=status.HTTP_204_NO_CONTENT)
+def supprimer_compte(id: str, admin: Admin, services: ServicesDep, confirmer: bool = False) -> Response:
+    if not confirmer:
+        raise ApiError(409, "confirmation_requise", "Confirmez la suppression définitive.")
+    services.utilisateurs.supprimer_definitivement(admin, id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.delete("/utilisateurs/{id}", status_code=status.HTTP_204_NO_CONTENT)
