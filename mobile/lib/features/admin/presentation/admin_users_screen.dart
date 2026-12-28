@@ -144,7 +144,6 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                   itemBuilder: (context, i) => _UserTile(
                     user: list[i],
                     enrole: enroles.contains(list[i].id),
-                    enroleVoix: list[i].enroleVoix ?? false,
                   ),
                 ),
               ),
@@ -156,15 +155,10 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
 }
 
 class _UserTile extends StatelessWidget {
-  const _UserTile({
-    required this.user,
-    required this.enrole,
-    required this.enroleVoix,
-  });
+  const _UserTile({required this.user, required this.enrole});
 
   final AppUser user;
   final bool enrole;
-  final bool enroleVoix;
 
   @override
   Widget build(BuildContext context) {
@@ -225,49 +219,21 @@ class _UserTile extends StatelessWidget {
             ),
           ),
           if (user.role == Role.etudiant)
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                enrole
-                    ? const StatusChip(
-                        label: 'Enrôlé',
-                        fg: AppColors.palm,
-                        bg: AppColors.palmSoft,
-                        icon: Icons.face_rounded,
-                        dense: true,
-                      )
-                    : const StatusChip(
-                        label: 'À enrôler',
-                        fg: AppColors.saffronDark,
-                        bg: AppColors.saffronSoft,
-                        icon: Icons.face_retouching_natural_rounded,
-                        dense: true,
-                      ),
-                if (user.actif)
-                  TextButton.icon(
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      minimumSize: const Size(0, 32),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    onPressed: () =>
-                        context.push('/admin/enrolement-voix/${user.id}'),
-                    icon: Icon(
-                      Icons.mic,
-                      size: 16,
-                      color: enroleVoix ? AppColors.palm : AppColors.majorelle,
-                    ),
-                    label: Text(
-                      enroleVoix ? 'Voix · enrôlée' : 'Voix · à enrôler',
-                      style: AppText.body(
-                        10,
-                        color: enroleVoix ? AppColors.palm : AppColors.inkSoft,
-                      ),
-                    ),
-                  ),
-              ],
-            )
+            enrole
+                ? const StatusChip(
+                    label: 'Enrôlé',
+                    fg: AppColors.palm,
+                    bg: AppColors.palmSoft,
+                    icon: Icons.face_rounded,
+                    dense: true,
+                  )
+                : const StatusChip(
+                    label: 'À enrôler',
+                    fg: AppColors.saffronDark,
+                    bg: AppColors.saffronSoft,
+                    icon: Icons.face_retouching_natural_rounded,
+                    dense: true,
+                  )
           else
             const Icon(Icons.chevron_right_rounded, color: AppColors.inkMuted),
         ],

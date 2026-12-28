@@ -7,7 +7,7 @@ import 'package:smart_attendance/features/admin/application/admin_providers.dart
 import 'package:smart_attendance/features/admin/presentation/enrolement_list_screen.dart';
 
 void main() {
-  testWidgets('l’action Voix ouvre l’enrôlement vocal de l’étudiant', (
+  testWidgets('la liste conserve seulement l’enrôlement facial', (
     tester,
   ) async {
     final router = GoRouter(
@@ -16,13 +16,6 @@ void main() {
         GoRoute(
           path: '/admin/enrolement',
           builder: (context, state) => const EnrolementListScreen(),
-        ),
-        GoRoute(
-          path: '/admin/enrolement-voix/:id',
-          builder: (context, state) => Scaffold(
-            appBar: AppBar(title: const Text('Enrôlement vocal')),
-            body: Text('Étudiant ${state.pathParameters['id']}'),
-          ),
         ),
       ],
     );
@@ -48,14 +41,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Voix'), findsOneWidget);
-    expect(find.text('À enrôler'), findsNWidgets(2));
-    expect(find.byIcon(Icons.mic), findsOneWidget);
-    await tester.tap(find.text('Voix'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Enrôlement vocal'), findsOneWidget);
-    expect(find.text('Étudiant e-voix-1'), findsOneWidget);
+    expect(find.text('Voix'), findsNothing);
+    expect(find.text('À enrôler'), findsOneWidget);
+    expect(find.byIcon(Icons.mic), findsNothing);
     router.dispose();
   });
 }

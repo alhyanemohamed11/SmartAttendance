@@ -136,7 +136,7 @@ class _ModeChoiceScreenState extends ConsumerState<ModeChoiceScreen> {
                         child: _ModeCard(
                           mode: AppelMode.voix,
                           title: 'Voix',
-                          subtitle: 'Appel automatique 1:1',
+                          subtitle: 'Appel simple · dictée Android',
                           selected: st.mode == AppelMode.voix,
                           onTap: () => notifier.choisirMode(AppelMode.voix),
                         ),

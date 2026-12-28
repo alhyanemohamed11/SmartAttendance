@@ -8,7 +8,7 @@ import 'package:smart_attendance/features/admin/presentation/admin_users_screen.
 
 void main() {
   testWidgets(
-    'un étudiant actif facialement enrôlé peut ouvrir son enrôlement vocal',
+    'un étudiant actif ne propose plus d’enrôlement vocal',
     (tester) async {
       final router = GoRouter(
         initialLocation: '/admin/utilisateurs',
@@ -16,12 +16,6 @@ void main() {
           GoRoute(
             path: '/admin/utilisateurs',
             builder: (_, __) => const AdminUsersScreen(),
-          ),
-          GoRoute(
-            path: '/admin/enrolement-voix/:id',
-            builder: (_, state) => Scaffold(
-              body: Text('Enrôlement vocal ${state.pathParameters['id']}'),
-            ),
           ),
         ],
       );
@@ -62,11 +56,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Voix · à enrôler'), findsOneWidget);
-      await tester.tap(find.text('Voix · à enrôler'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Enrôlement vocal e-face'), findsOneWidget);
+      expect(find.text('Voix · à enrôler'), findsNothing);
+      expect(find.text('Enrôlé'), findsOneWidget);
       router.dispose();
     },
   );
