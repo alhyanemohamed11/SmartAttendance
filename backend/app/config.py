@@ -4,7 +4,7 @@ from enum import Enum
 from functools import lru_cache
 from typing import Annotated
 
-from pydantic import field_validator, model_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -46,6 +46,16 @@ class Settings(BaseSettings):
     # répondent 503 et le mobile bascule sur l'appel manuel.
     ia_force_unavailable: bool = False
 
+    # Emails aux étudiants (absence, seuil atteint) via le SMTP de Gmail.
+    # SMTP_PASSWORD est un « mot de passe d'application » Google (16 lettres),
+    # jamais le mot de passe du compte, et uniquement dans `.env`.
+    email_enabled: bool = False
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: SecretStr | None = None
+    email_from_name: str = "SmartAttendance"
+
     # Paramètres par défaut, utilisés tant que `parametres/application`
     # n'existe pas en base (CONTRAT_FIRESTORE.md §2.14).
     seuil_bas: float = 0.90
@@ -64,10 +74,16 @@ class Settings(BaseSettings):
         return v
 
     @field_validator("firebase_credentials", "firestore_emulator_host", "firebase_auth_emulator_host",
-                     mode="before")
+                     "smtp_user", "smtp_password", mode="before")
     @classmethod
     def _vide_vers_none(cls, v: object) -> object:
         return v or None
+
+    @model_validator(mode="after")
+    def _emails_complets(self) -> "Settings":
+        if self.email_enabled and not (self.smtp_user and self.smtp_password):
+            raise ValueError("EMAIL_ENABLED=true exige SMTP_USER et SMTP_PASSWORD.")
+        return self
 
     @model_validator(mode="after")
     def _securite_production(self) -> "Settings":

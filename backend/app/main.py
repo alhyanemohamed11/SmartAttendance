@@ -31,6 +31,21 @@ from .services.metier import Contexte, services_metier
 logger = logging.getLogger("smartattendance.http")
 
 
+def construire_emails(settings: Settings):
+    """Service d'envoi d'emails : désactivé sauf `EMAIL_ENABLED=true`."""
+    from .services.emails import ClientSmtp, EmailArrierePlan, EmailDesactive
+
+    if not settings.email_enabled:
+        return EmailDesactive()
+    client = ClientSmtp(
+        hote=settings.smtp_host, port=settings.smtp_port, utilisateur=settings.smtp_user,
+        mot_de_passe=settings.smtp_password.get_secret_value(), nom_expediteur=settings.email_from_name,
+    )
+    logger.info("Emails activés : expéditeur %s via %s:%d", settings.smtp_user,
+                settings.smtp_host, settings.smtp_port)
+    return EmailArrierePlan(client)
+
+
 def create_app(
     settings: Settings | None = None,
     *,
@@ -91,7 +106,7 @@ def create_app(
     if services is None:
         contexte = Contexte(
             depot=depot, comptes=comptes, fuseau=settings.app_timezone,
-            parametres_defaut=settings.parametres_defaut,
+            parametres_defaut=settings.parametres_defaut, emails=construire_emails(settings),
         )
         services = services_metier(contexte)
         if not settings.ia_force_unavailable:

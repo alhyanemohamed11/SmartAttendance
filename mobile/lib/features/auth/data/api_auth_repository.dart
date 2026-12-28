@@ -91,6 +91,11 @@ class ApiAuthRepository implements AuthRepository {
   @override
   Future<void> logout() => _safeLogout();
 
+  /// Lien envoyé par Firebase Authentication (pas d'appel à FastAPI).
+  @override
+  Future<void> demanderReinitialisationMotDePasse(String email) =>
+      _firebase.sendPasswordReset(email);
+
   @override
   Future<String?> idToken({bool forceRefresh = false}) =>
       _tokenProvider.getToken(forceRefresh: forceRefresh);

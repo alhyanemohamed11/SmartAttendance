@@ -33,4 +33,16 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<String?> idToken({bool forceRefresh = false}) async => 'mock-token';
+
+  /// Mode fictif : aucun email n'est envoyé.
+  @override
+  Future<void> demanderReinitialisationMotDePasse(String email) async {
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    if (!email.contains('@')) {
+      throw const AuthException(
+        'Adresse email invalide.',
+        code: 'email_invalide',
+      );
+    }
+  }
 }

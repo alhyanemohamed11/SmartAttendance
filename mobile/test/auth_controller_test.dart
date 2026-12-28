@@ -48,6 +48,9 @@ class _FakeRepo implements AuthRepository {
 
   @override
   Future<String?> idToken({bool forceRefresh = false}) async => 'token';
+
+  @override
+  Future<void> demanderReinitialisationMotDePasse(String email) async {}
 }
 
 void main() {
