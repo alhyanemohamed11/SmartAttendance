@@ -39,6 +39,7 @@ class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
   bool _validation = false;
   String? _erreur;
   final Map<String, ReconnaissanceResultat> _derniersResultats = {};
+  final Map<String, String> _retoursSegment = {};
   Map<String, double> _derniersSeuils = const {};
 
   late final SegmentateurVocal _segmentateur = SegmentateurVocal(
@@ -164,7 +165,9 @@ class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
     for (final etudiant in _etudiants) {
       if (ref.read(appelControllerProvider).statuts[etudiant.id] ==
           PresenceStatus.nonReconnu) {
-        controller.marquer(etudiant.id, PresenceStatus.absent);
+        // Un échec de reconnaissance vocale ne prouve pas une absence.
+        // Laisser le professeur trancher dans l’écran de vérification.
+        controller.marquer(etudiant.id, PresenceStatus.aVerifier);
       }
     }
     if (mounted) setState(() => _terminee = true);
@@ -230,6 +233,29 @@ class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
           controller.marquer(ligne.etudiantId, PresenceStatus.aVerifier);
         }
       }
+      final attenduLigne = resultat.resultats
+          .where((ligne) => ligne.etudiantId == attenduCapture)
+          .firstOrNull;
+      final autrePresent = resultat.resultats
+          .where(
+            (ligne) =>
+                ligne.etudiantId != attenduCapture &&
+                ligne.statut == PresenceStatus.present,
+          )
+          .firstOrNull;
+      final retour = switch (attenduLigne?.statut) {
+        PresenceStatus.present => 'Voix reconnue.',
+        PresenceStatus.aVerifier =>
+          'Voix détectée, mais correspondance incertaine. Vérifiez cet étudiant.',
+        _ when autrePresent != null =>
+          'Ce segment correspond plutôt à ${_nomEtudiant(autrePresent.etudiantId)}. '
+              'L’étudiant attendu n’est pas confirmé ; réessayez si nécessaire.',
+        _ => 'Aucune correspondance vocale pour cet étudiant sur ce segment. '
+            'Réessayez : aucun statut absent n’est déduit de ce seul segment.',
+      };
+      if (mounted) {
+        setState(() => _retoursSegment[attenduCapture] = retour);
+      }
       // Une réponse tardive ne déplace jamais un attendu différent de celui
       // capturé avec ce segment. Un autre étudiant reconnu ne fait pas avancer.
       final prochain = attenduReconnu
@@ -269,6 +295,13 @@ class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
       audio.fillRange(0, audio.length, 0);
       if (mounted) setState(() => _analysesEnCours--);
     }
+  }
+
+  String _nomEtudiant(String id) {
+    for (final etudiant in _etudiants) {
+      if (etudiant.id == id) return '${etudiant.prenom} ${etudiant.nom}';
+    }
+    return 'un autre étudiant';
   }
 
   Future<void> _valider() async {
@@ -364,6 +397,13 @@ class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
                       const Text(
                         'Appelez cet étudiant. L’appel vocal segmente automatiquement les réponses après un silence.',
                       ),
+                      if (_retoursSegment.containsKey(courant.id)) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          _retoursSegment[courant.id]!,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -412,7 +452,7 @@ class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
                 child: Padding(
                   padding: EdgeInsets.all(16),
                   child: Text(
-                    'Capture terminée. Vérifiez les présents, les absences proposées et les cas à vérifier.',
+                    'Capture terminée. Confirmez manuellement les étudiants à vérifier : une voix non reconnue ne suffit pas à conclure à une absence.',
                   ),
                 ),
               ),
