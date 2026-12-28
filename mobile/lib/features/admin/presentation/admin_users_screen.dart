@@ -2,11 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/models/models.dart';
+import '../../../core/network/api_exception.dart';
+import '../../../core/providers.dart' show apiClientProvider;
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/common.dart';
+import '../../auth/application/auth_controller.dart' show authControllerProvider;
 import '../application/admin_providers.dart';
+import '../application/gestion_providers.dart' show professeursProvider;
+import 'gestion_widgets.dart' show confirmerAction;
 
 class AdminUsersScreen extends ConsumerStatefulWidget {
   const AdminUsersScreen({super.key});
@@ -18,6 +24,53 @@ class AdminUsersScreen extends ConsumerStatefulWidget {
 class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
   Role _role = Role.etudiant;
   String _query = '';
+  bool _enCours = false;
+
+  bool _peutSupprimer(AppUser cible) {
+    if (AppConfig.useMock) return false;
+    final session = ref.read(authControllerProvider);
+    return session.role == Role.admin && session.uid != cible.id;
+  }
+
+  Future<void> _supprimer(AppUser cible) async {
+    if (_enCours || !_peutSupprimer(cible)) return;
+    setState(() => _enCours = true);
+    try {
+      final accord = await confirmerAction(
+        context,
+        titre: 'Supprimer définitivement ?',
+        message: '${cible.nomComplet}\n${cible.email}\n\n'
+            'Le compte, le profil, les empreintes et les notifications '
+            'seront effacés sans retour possible. Les dossiers scolaires '
+            'liés bloquent cette suppression.',
+        confirmer: 'Supprimer définitivement',
+      );
+      if (!mounted || !accord || !_peutSupprimer(cible)) return;
+      final api = ref.read(apiClientProvider);
+      final id = Uri.encodeComponent(cible.id);
+      await api.delete('/api/utilisateurs/$id/definitif?confirmer=true');
+      if (!mounted) return;
+      ref.invalidate(comptesProvider);
+      ref.invalidate(etudiantsProvider);
+      ref.invalidate(professeursProvider);
+      ref.invalidate(dashboardProvider);
+      ref.invalidate(journalProvider);
+      showToast(context, 'Compte supprimé pour ${cible.nomComplet}');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.isNetwork || e.statusCode == 404 || e.statusCode == 503) {
+        ref.invalidate(comptesProvider);
+      }
+      showToast(
+        context,
+        e.isNetwork ? 'Connexion interrompue. Vérifiez la liste.' : e.message,
+      );
+    } catch (_) {
+      if (mounted) showToast(context, 'Vérifiez la liste avant de réessayer.');
+    } finally {
+      if (mounted) setState(() => _enCours = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -143,6 +196,9 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                   separatorBuilder: (_, __) => const SizedBox(height: 8),
                   itemBuilder: (context, i) => _UserTile(
                     user: list[i],
+                    onSupprimer: !_enCours && _peutSupprimer(list[i])
+                        ? () => _supprimer(list[i])
+                        : null,
                     enrole: enroles.contains(list[i].id),
                   ),
                 ),
@@ -155,7 +211,13 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
 }
 
 class _UserTile extends StatelessWidget {
-  const _UserTile({required this.user, required this.enrole});
+  const _UserTile({
+    required this.user,
+    required this.enrole,
+    required this.onSupprimer,
+  });
+
+  final VoidCallback? onSupprimer;
 
   final AppUser user;
   final bool enrole;
@@ -234,8 +296,15 @@ class _UserTile extends StatelessWidget {
                     icon: Icons.face_retouching_natural_rounded,
                     dense: true,
                   )
-          else
+          else if (onSupprimer == null)
             const Icon(Icons.chevron_right_rounded, color: AppColors.inkMuted),
+          if (onSupprimer != null)
+            IconButton(
+              tooltip: 'Supprimer définitivement le compte de ${user.nomComplet}',
+              icon: const Icon(Icons.delete_outline_rounded),
+              color: AppColors.terracotta,
+              onPressed: onSupprimer,
+            ),
         ],
       ),
     );
