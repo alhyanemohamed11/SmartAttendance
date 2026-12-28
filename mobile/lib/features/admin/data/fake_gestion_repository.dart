@@ -8,7 +8,7 @@ import 'gestion_repository.dart';
 ///
 /// Elle reproduit les règles d'intégrité du contrat API (codes uniques,
 /// affectation obligatoire pour une séance, chevauchements, séance validée
-/// non supprimable) pour que les formulaires se comportent comme avec le
+/// protégée par confirmation) pour que les formulaires se comportent comme avec le
 /// vrai serveur. Les données disparaissent à l'arrêt de l'application.
 class FakeGestionRepository implements GestionRepository {
   FakeGestionRepository({this.latence = const Duration(milliseconds: 350)}) {
@@ -432,13 +432,19 @@ class FakeGestionRepository implements GestionRepository {
   }
 
   @override
-  Future<void> supprimerSeance(String id) async {
+  Future<void> supprimerSeance(
+    String id, {
+    bool confirmerValidee = false,
+  }) async {
     await _attendre();
     final i = _seances.indexWhere((s) => s.id == id);
     if (i < 0) {
       throw const GestionException('Séance introuvable.', code: 'introuvable');
     }
-    if (_seances[i].validee) {
+    if (confirmerValidee && !_seances[i].validee) {
+      throw const GestionException('Statut modifié.', code: 'statut_modifie');
+    }
+    if (_seances[i].validee && !confirmerValidee) {
       throw const GestionException(
         'L\u2019appel de cette séance est déjà validé.',
         code: 'seance_deja_validee',
@@ -514,5 +520,55 @@ class FakeGestionRepository implements GestionRepository {
           ? 'Temp-$n-Fst'
           : null,
     );
+  }
+
+  @override
+  Future<void> supprimerGroupe(String id) async {
+    final g = _groupe(id);
+    if (g.effectif > 0 ||
+        _affectations.any((a) => a.groupeId == id) ||
+        _seances.any((s) => s.groupeId == id)) {
+      throw const GestionException(
+        'Ce groupe est encore utilisé.',
+        code: 'ressource_referencee',
+      );
+    }
+    _groupes.remove(g);
+  }
+
+  @override
+  Future<void> supprimerModule(String id) async {
+    final m = _module(id);
+    if (_affectations.any((a) => a.moduleId == id) ||
+        _seances.any((s) => s.moduleId == id)) {
+      throw const GestionException(
+        'Ce module est encore utilisé.',
+        code: 'ressource_referencee',
+      );
+    }
+    _modules.remove(m);
+  }
+
+  @override
+  Future<void> supprimerAffectation(String id) async {
+    final a = _affectations.firstWhere(
+      (a) => a.id == id,
+      orElse: () => throw const GestionException(
+        'Affectation introuvable.',
+        code: 'introuvable',
+      ),
+    );
+    if (_seances.any(
+      (s) =>
+          s.moduleId == a.moduleId &&
+          s.groupeId == a.groupeId &&
+          s.professeurId == a.professeurId,
+    )) {
+      throw const GestionException(
+        'Cette affectation a encore des séances.',
+        code: 'ressource_referencee',
+      );
+    }
+    _affectations.remove(a);
   }
 }

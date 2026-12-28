@@ -447,3 +447,36 @@ def test_parametres(client):
 def test_journaux_filtres(client):
     j = client.get("/api/admin/journaux?type=validation&limit=5", headers=A).json()
     assert len(j) == 5 and {x["type"] for x in j} == {"validation"}
+
+
+def test_suppression_validee_admin_uniquement(client, contexte):
+    assert valider(client, ["e1"]).is_success
+    depot = contexte.depot
+    url = f"/api/seances/{CRYPTO}?confirmer_validee=true"
+    for h in (E, P):
+        assert client.delete(url, headers=h).status_code == 403
+    assert client.delete(f"/api/seances/{CRYPTO}", headers=A).status_code == 409
+    assert depot.lister("absences", seance_id=CRYPTO)
+    assert depot.lister("notifications", **{"ref.seance_id": CRYPTO})
+    autres = depot.lister("absences", seance_id=RESEAUX_P3)
+    assert client.delete(url, headers=A).status_code == 204
+    assert depot.lire("seances", CRYPTO) is None
+    assert not depot.lister("absences", seance_id=CRYPTO)
+    assert not depot.lister("notifications", **{"ref.seance_id": CRYPTO})
+    assert depot.lister("absences", seance_id=RESEAUX_P3) == autres
+    assert depot.lister("journaux", action="seance.validee.supprimee")
+    assert client.delete(url, headers=A).status_code == 404
+
+
+def test_suppression_validee_protege_reclamation(client, contexte):
+    url = f"/api/seances/{CRYPTO}?confirmer_validee=true"
+    assert client.delete(url, headers=A).status_code == 409
+    assert valider(client, ["e1"]).is_success
+    depot = contexte.depot
+    aid = depot.lister("absences", seance_id=CRYPTO)[0][0]
+    assert client.post("/api/reclamations", headers=E, json={
+        "absence_id": aid, "motif": "autre", "description": "Erreur de présence."
+    }).is_success
+    erreur(client.delete(url, headers=A), 409, "ressource_referencee")
+    assert all(depot.lire(c, i) for c, i in (
+        ("seances", CRYPTO), ("absences", aid), ("reclamations", aid)))

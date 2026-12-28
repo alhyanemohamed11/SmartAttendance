@@ -128,9 +128,11 @@ class ApiGestionRepository implements GestionRepository {
   );
 
   @override
-  Future<void> supprimerSeance(String id) => _garde(() async {
-    await _api.delete('/api/seances/$id');
-  });
+  Future<void> supprimerSeance(String id, {bool confirmerValidee = false}) =>
+      _garde(() async {
+        final option = confirmerValidee ? '?confirmer_validee=true' : '';
+        await _api.delete('/api/seances/${Uri.encodeComponent(id)}$option');
+      });
 
   @override
   Future<UtilisateurCree> creerUtilisateur(UtilisateurCreate requete) => _garde(
@@ -138,4 +140,16 @@ class ApiGestionRepository implements GestionRepository {
       _objet(await _api.post('/api/utilisateurs', body: requete.toJson())),
     ),
   );
+  @override
+  Future<void> supprimerGroupe(String id) => _garde(() async {
+    await _api.delete('/api/groupes/${Uri.encodeComponent(id)}');
+  });
+  @override
+  Future<void> supprimerModule(String id) => _garde(() async {
+    await _api.delete('/api/modules/${Uri.encodeComponent(id)}');
+  });
+  @override
+  Future<void> supprimerAffectation(String id) => _garde(() async {
+    await _api.delete('/api/affectations/${Uri.encodeComponent(id)}');
+  });
 }

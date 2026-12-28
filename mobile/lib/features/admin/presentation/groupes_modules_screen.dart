@@ -6,7 +6,10 @@ import '../../../core/models/models.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/common.dart';
+import '../application/admin_providers.dart'
+    show dashboardProvider, journalProvider;
 import '../application/gestion_providers.dart';
+import '../data/gestion_repository.dart';
 import 'gestion_widgets.dart';
 
 /// Référentiel pédagogique : groupes (et filières), modules, affectations.
@@ -23,6 +26,50 @@ class GroupesModulesScreen extends ConsumerStatefulWidget {
 
 class _GroupesModulesScreenState extends ConsumerState<GroupesModulesScreen> {
   int _tab = 0;
+  bool _busy = false;
+
+  Widget _poubelle(
+    String titre,
+    String detail,
+    Future<void> Function(GestionRepository) supprimer,
+  ) {
+    return IconButton(
+      tooltip: titre,
+      color: AppColors.terracotta,
+      icon: const Icon(Icons.delete_outline_rounded),
+      onPressed: _busy
+          ? null
+          : () async {
+              final ok = await confirmerAction(
+                context,
+                titre: '$titre ?',
+                message: detail,
+                confirmer: 'Supprimer',
+              );
+              if (!mounted || !ok || _busy) return;
+              setState(() => _busy = true);
+              try {
+                await supprimer(ref.read(gestionRepositoryProvider));
+                if (!mounted) return;
+                ref.invalidate(dashboardProvider);
+                ref.invalidate(journalProvider);
+                await _rafraichir();
+                if (mounted) showToast(context, 'Suppression effectuée');
+              } catch (e) {
+                if (mounted)
+                  showToast(
+                    context,
+                    e is GestionException
+                        ? e.message
+                        : 'Suppression impossible.',
+                    icon: Icons.error_outline_rounded,
+                  );
+              } finally {
+                if (mounted) setState(() => _busy = false);
+              }
+            },
+    );
+  }
 
   Future<void> _rafraichir() async {
     ref.invalidate(filieresProvider);
@@ -213,6 +260,11 @@ class _GroupesModulesScreenState extends ConsumerState<GroupesModulesScreen> {
                                   ],
                                 ),
                               ),
+                              _poubelle(
+                                'Supprimer le groupe',
+                                '${g.code} · ${g.libelle}',
+                                (r) => r.supprimerGroupe(g.id),
+                              ),
                             ],
                           ),
                         ),
@@ -293,6 +345,11 @@ class _GroupesModulesScreenState extends ConsumerState<GroupesModulesScreen> {
                                     ),
                                   ],
                                 ),
+                              ),
+                              _poubelle(
+                                'Supprimer le module',
+                                '${m.code} · ${m.libelle}',
+                                (r) => r.supprimerModule(m.id),
                               ),
                             ],
                           ),
@@ -377,6 +434,11 @@ class _GroupesModulesScreenState extends ConsumerState<GroupesModulesScreen> {
                                     ),
                                   ],
                                 ),
+                              ),
+                              _poubelle(
+                                'Supprimer l’affectation',
+                                '${a.prof} · ${a.module} · ${a.groupe}',
+                                (r) => r.supprimerAffectation(a.id),
                               ),
                             ],
                           ),

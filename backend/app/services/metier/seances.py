@@ -198,14 +198,39 @@ class SeancesMetier:
         s.update(champs)
         return seance_out(id, s)
 
-    def supprimer(self, demandeur: Profil, id: str) -> None:
-        with self.depot.verrou():
-            s = self._lire(id)
+    def supprimer(self, demandeur: Profil, id: str, *, confirmer_validee: bool = False) -> None:
+        if confirmer_validee and demandeur.role is not Role.admin:
+            raise refuse("Seul un administrateur peut supprimer une séance validée.")
+
+        def supprimer_dans(depot):
+            s = depot.lire("seances", id)
+            if s is None:
+                raise introuvable("Séance")
             self._proprietaire(demandeur, s)
-            self._modifiable(s)
+            if not confirmer_validee:
+                self._modifiable(s)
+            elif s["statut"] != SeanceStatut.validee.value:
+                raise conflit("statut_modifie", "Le statut a changé. Actualisez les séances.")
+
             lot = Lot()
+            if confirmer_validee:
+                if depot.lister("reclamations", champs=[], seance_id=id):
+                    raise conflit("ressource_referencee", "Une réclamation est liée à cette séance.")
+                absences = depot.lister("absences", champs=[], seance_id=id)
+                notifications = depot.lister("notifications", champs=[], **{"ref.seance_id": id})
+                if len(absences) + len(notifications) > 498:
+                    raise conflit("lot_trop_grand", "Trop de données liées pour une seule suppression.")
+                for aid, _ in absences:
+                    lot.supprimer("absences", aid)
+                for nid, _ in notifications:
+                    lot.supprimer("notifications", nid)
+                journaliser(self.ctx, lot, demandeur, "validation", "seance.validee.supprimee",
+                            f"Séance validée supprimée · {s.get('module_libelle', '')}",
+                            {"seance_id": id, "absences": len(absences), "notifications": len(notifications)})
             lot.supprimer("seances", id)
-            self.depot.appliquer(lot)
+            depot.appliquer(lot)
+
+        self.depot.atomique(supprimer_dans)
 
     # ------------------------------------------------------------------ Appel
 
