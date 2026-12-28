@@ -28,6 +28,7 @@ import '../../features/etudiant/presentation/etudiant_home_screen.dart';
 import '../../features/etudiant/presentation/notifications_screen.dart';
 import '../../features/etudiant/presentation/reclamation_form_screen.dart';
 import '../../features/prof/presentation/analyse_screen.dart';
+import '../../features/prof/presentation/appel_voix_screen.dart';
 import '../../features/prof/presentation/camera_screen.dart';
 import '../../features/prof/presentation/confirmation_screen.dart';
 import '../../features/prof/presentation/ia_indisponible_screen.dart';
@@ -110,6 +111,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/prof/appel/:id/camera',
         builder: (context, state) =>
             CameraScreen(seanceId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/prof/appel/:id/voix',
+        builder: (context, state) =>
+            AppelVoixScreen(seanceId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/prof/appel/:id/analyse',

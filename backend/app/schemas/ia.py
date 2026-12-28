@@ -28,3 +28,13 @@ class ReconnaissanceOut(Schema):
     nb_photos: int = 0
     nb_visages_detectes: int = 0
     resultats: list[ResultatReconnaissance]
+
+
+class ReconnaissanceSegmentOut(Schema):
+    """Résultat non persistant d'un segment de l'appel vocal continu."""
+
+    seance_id: str
+    mode: AppelMode = AppelMode.voix
+    metrique: Metrique = Metrique.similarite_cosinus
+    seuils: dict[str, float]
+    resultats: list[ResultatReconnaissance]

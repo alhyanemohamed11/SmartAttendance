@@ -188,6 +188,46 @@ class AppelController extends Notifier<AppelState> {
     state = state.copyWith(mode: m);
   }
 
+  /// Prépare le mode vocal sans convertir les étudiants non entendus en absents.
+  void preparerAppelVoix() {
+    state = state.copyWith(
+      mode: AppelMode.voix,
+      statuts: {
+        for (final etudiant in etudiants)
+          etudiant.id: PresenceStatus.nonReconnu,
+      },
+      matches: const [],
+    );
+  }
+
+  /// Cumule les réponses successives, en gardant les constats antérieurs.
+  void fusionnerResultatsVoix(Reconnaissance resultat) {
+    if (resultat.mode != AppelMode.voix ||
+        resultat.seanceId != state.seance?.id) {
+      throw StateError('Réponse vocale associée à une autre séance.');
+    }
+    final ids = etudiants.map((e) => e.id).toSet();
+    final recus = <String>{};
+    final statuts = Map<String, PresenceStatus>.from(state.statuts);
+    for (final r in resultat.resultats) {
+      if (!ids.contains(r.etudiantId) || !recus.add(r.etudiantId) ||
+          r.statut == PresenceStatus.absent) {
+        throw StateError('Résultat vocal invalide.');
+      }
+      final precedent = statuts[r.etudiantId] ?? PresenceStatus.nonReconnu;
+      if (precedent == PresenceStatus.aVerifier ||
+          r.statut == PresenceStatus.aVerifier) {
+        statuts[r.etudiantId] = PresenceStatus.aVerifier;
+      } else if (precedent == PresenceStatus.present ||
+          r.statut == PresenceStatus.present) {
+        statuts[r.etudiantId] = PresenceStatus.present;
+      } else {
+        statuts[r.etudiantId] = PresenceStatus.nonReconnu;
+      }
+    }
+    state = state.copyWith(mode: AppelMode.voix, statuts: statuts);
+  }
+
   void setSimulerPanne(bool v) {
     state = state.copyWith(simulerPanne: v);
   }
