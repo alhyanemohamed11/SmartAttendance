@@ -14,14 +14,14 @@ class ContexteSegmentVocal {
 }
 
 class SegmentateurVocal {
-  SegmentateurVocal({required this.onSegment, required this.contexteCapture});
+  SegmentateurVocal({required this.onSegment, required this.contexteCapture, this.minimumTrames = 75});
 
   static const int frequence = 16000;
   static const int _octetsParTrame = 640; // 20 ms, PCM16 mono.
   static const int _silenceFin = 35; // 700 ms.
   static const int _preRoll = 15; // 300 ms.
   static const int _dureeMaxTrames = 1500; // 30 s.
-  static const int _voixMinimum = 75; // 1,5 s de trames actives.
+  final int minimumTrames; // Une trame représente 20 ms.
   static const double _seuilRms = 420;
 
   final void Function(Uint8List wav, ContexteSegmentVocal contexte) onSegment;
@@ -91,7 +91,7 @@ class SegmentateurVocal {
   void _emettre() {
     final contexte = _contexte;
     if (_actif &&
-        _voix >= _voixMinimum &&
+        _voix >= minimumTrames &&
         _segmentFrames.isNotEmpty &&
         contexte != null) {
       final pcm = BytesBuilder(copy: false);

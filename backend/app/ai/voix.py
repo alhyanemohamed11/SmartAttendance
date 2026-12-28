@@ -85,7 +85,7 @@ def _decoder(audio: bytes):
     return torch.from_numpy(data).unsqueeze(0)
 
 
-def _garder_parole(wav):
+def _garder_parole(wav, minimum_s=DUREE_PAROLE_MIN_S):
     """Retire le silence avec Silero VAD ; refuse si trop peu de parole."""
     from silero_vad import collect_chunks, get_speech_timestamps
 
@@ -94,17 +94,17 @@ def _garder_parole(wav):
     if not ts:
         raise AudioInvalide("Aucune parole détectée.")
     parole = collect_chunks(ts, mono)
-    if parole.shape[0] / FREQUENCE_AUDIO < DUREE_PAROLE_MIN_S:
-        raise AudioInvalide("Pas assez de parole (1,5 s minimum).")
+    if parole.shape[0] / FREQUENCE_AUDIO < minimum_s:
+        raise AudioInvalide(f"Pas assez de parole ({minimum_s} s minimum).")
     return parole.unsqueeze(0)
 
 
-def extraire_embedding(audio: bytes) -> np.ndarray:
+def extraire_embedding(audio: bytes, *, minimum_s: float = DUREE_PAROLE_MIN_S) -> np.ndarray:
     """Audio brut -> embedding ECAPA 192D float32, normalisé L2."""
     import numpy as np
     import torch
 
-    wav = _garder_parole(_decoder(audio))
+    wav = _garder_parole(_decoder(audio), minimum_s)
     with torch.no_grad():
         emb = _get_encodeur().encode_batch(wav).squeeze().cpu().numpy()
     emb = emb.astype(np.float32)

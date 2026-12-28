@@ -16,7 +16,7 @@ import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/common.dart';
 import '../application/appel_controller.dart';
-import '../application/progression_appel_vocal.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 
 class AppelVoixScreen extends ConsumerStatefulWidget {
   const AppelVoixScreen({super.key, required this.seanceId});
@@ -27,10 +27,8 @@ class AppelVoixScreen extends ConsumerStatefulWidget {
   ConsumerState<AppelVoixScreen> createState() => _AppelVoixScreenState();
 }
 
-class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
+class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> with WidgetsBindingObserver {
   final AudioRecorder _micro = AudioRecorder();
-  static const _progression = ProgressionAppelVocal();
-  StreamSubscription<Uint8List>? _flux;
   int _tour = 0;
   int _analysesEnCours = 0;
   bool _capture = false;
@@ -39,269 +37,241 @@ class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
   bool _validation = false;
   String? _erreur;
   final Map<String, ReconnaissanceResultat> _derniersResultats = {};
-  final Map<String, String> _retoursSegment = {};
   Map<String, double> _derniersSeuils = const {};
 
-  late final SegmentateurVocal _segmentateur = SegmentateurVocal(
-    contexteCapture: () {
-      final reconnus = ref
-          .read(appelControllerProvider)
-          .statuts
-          .entries
-          .where((e) => e.value == PresenceStatus.present)
-          .map((e) => e.key)
-          .toList(growable: false);
-      return ContexteSegmentVocal(
-        etudiantAttenduId: _idAttendu,
-        etudiantsDejaReconnus: reconnus,
-      );
-    },
-    onSegment: (audio, contexte) {
-      final attendu = contexte.etudiantAttenduId;
-      if (attendu == null || _terminee) {
-        audio.fillRange(0, audio.length, 0);
-        return;
-      }
-      unawaited(_analyser(audio, attendu, contexte.etudiantsDejaReconnus));
-    },
-  );
+  late final _tts = FlutterTts();
+  bool _occupe = false;
+  bool _permission = false;
+  int _version = 0;
+  Completer<Uint8List?>? _attente;
+  String _phase = 'Le téléphone annoncera chaque nom. Attendez le signal visuel pour répondre.';
 
   List<Etudiant> get _etudiants =>
       ref.read(appelControllerProvider.notifier).etudiants;
 
-  String? get _idAttendu {
-    if (_tour < 0 || _tour >= _etudiants.length) return null;
-    return _etudiants[_tour].id;
+  String? get _idAttendu =>
+      _tour < _etudiants.length ? _etudiants[_tour].id : null;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
   }
 
-  Future<void> _demarrer() async {
-    try {
-      if (!await _micro.hasPermission()) {
-        setState(() => _erreur = 'Autorisez le micro pour démarrer l’appel.');
-        return;
-      }
-      final flux = await _micro.startStream(
-        const RecordConfig(
-          encoder: AudioEncoder.pcm16bits,
-          sampleRate: SegmentateurVocal.frequence,
-          numChannels: 1,
-        ),
-      );
-      _flux = flux.listen(
-        (bloc) {
-          if (_capture && !_pause) _segmentateur.ajouter(bloc);
-        },
-        onError: (_) {
-          if (mounted) {
-            setState(() => _erreur = 'Le flux du micro a été interrompu.');
-          }
-        },
-      );
-      if (mounted) {
-        setState(() {
-          _capture = true;
-          _erreur = null;
-        });
-      }
-    } catch (_) {
-      if (mounted) setState(() => _erreur = 'Démarrage du micro impossible.');
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused && _capture && !_pause) {
+      _basculerPause();
     }
   }
 
-  Future<void> _basculerPause() async {
+  bool _actif(int version) =>
+      mounted && _capture && !_pause && version == _version;
+
+  void _interrompre() {
+    _version++;
+    final attente = _attente;
+    if (attente != null && !attente.isCompleted) attente.complete(null);
+    unawaited(_arreterVoix());
+  }
+
+  Future<void> _arreterVoix() async {
     try {
-      if (_pause) {
-        await _micro.resume();
-        if (mounted) setState(() => _pause = false);
-      } else {
-        _segmentateur.terminer();
-        await _micro.pause();
-        if (mounted) setState(() => _pause = true);
-      }
+      await _tts.stop();
     } catch (_) {
-      if (mounted) {
-        setState(() => _erreur = 'Impossible de modifier la capture.');
+      // Le moteur peut être indisponible sur cet appareil.
+    }
+  }
+
+  Future<void> _demarrer() async {
+    if (_permission || _capture || _etudiants.isEmpty) return;
+    setState(() => _permission = true);
+    try {
+      if (!await _micro.hasPermission()) {
+        if (mounted) setState(() => _erreur = 'Autorisez le microphone.');
+        return;
       }
+      if (!mounted) return;
+      setState(() => _capture = true);
+      unawaited(_boucle());
+    } catch (_) {
+      if (mounted) setState(() => _erreur = 'Microphone indisponible.');
+    } finally {
+      if (mounted) setState(() => _permission = false);
+    }
+  }
+
+  Future<Uint8List?> _ecouter(int version, String id) async {
+    final attente = Completer<Uint8List?>();
+    _attente = attente;
+    final segments = SegmentateurVocal(
+      minimumTrames: 20,
+      contexteCapture: () => ContexteSegmentVocal(
+        etudiantAttenduId: id, etudiantsDejaReconnus: const [],
+      ),
+      onSegment: (wav, _) {
+        if (_actif(version) && !attente.isCompleted) {
+          attente.complete(wav);
+        } else {
+          wav.fillRange(0, wav.length, 0);
+        }
+      },
+    );
+    final flux = await _micro.startStream(const RecordConfig(
+      encoder: AudioEncoder.pcm16bits,
+      sampleRate: SegmentateurVocal.frequence,
+      numChannels: 1,
+    ));
+    StreamSubscription<Uint8List>? abonnement;
+    try {
+      if (!_actif(version)) return null;
+      setState(() => _phase = 'Micro ouvert · Répondez maintenant (5 s)');
+      abonnement = flux.listen((bloc) {
+        if (_actif(version) && !attente.isCompleted) segments.ajouter(bloc);
+      }, onError: (Object erreur) {
+        if (!attente.isCompleted) attente.completeError(erreur);
+      }, onDone: () {
+        if (!attente.isCompleted) {
+          attente.completeError(StateError('Micro interrompu'));
+        }
+      });
+      final limite = Timer(const Duration(seconds: 5), () {
+        if (attente.isCompleted) return;
+        segments.terminer();
+        if (!attente.isCompleted) attente.complete(null);
+      });
+      try {
+        return await attente.future;
+      } finally {
+        limite.cancel();
+      }
+    } finally {
+      _attente = null;
+      try {
+        await _micro.stop();
+      } finally {
+        await abonnement?.cancel();
+      }
+    }
+  }
+
+  Future<void> _boucle() async {
+    if (_occupe || !_capture || _pause) return;
+    _occupe = true;
+    try {
+      while (mounted && _capture && !_pause && _idAttendu != null) {
+        final version = _version;
+        final personne = _etudiants[_tour];
+        final id = personne.id;
+        Uint8List? audio;
+        try {
+          setState(() {
+            _erreur = null;
+            _phase = 'Annonce du nom · Micro coupé';
+          });
+          await _tts.awaitSpeakCompletion(true);
+          final langue = await _tts.setLanguage('fr-FR');
+          if (!_actif(version)) continue;
+          if (langue != 1) throw StateError('Voix française indisponible');
+          final fin = await _tts.speak('${personne.prenom} ${personne.nom}')
+              .timeout(const Duration(seconds: 12));
+          if (!_actif(version)) continue;
+          if (fin != 1) throw StateError('Annonce interrompue');
+          await Future<void>.delayed(const Duration(milliseconds: 350));
+          if (!_actif(version)) continue;
+          audio = await _ecouter(version, id);
+          if (!_actif(version)) continue;
+          var statut = PresenceStatus.aVerifier;
+          if (audio != null) {
+            setState(() {
+              _phase = 'Vérification de la voix · Micro coupé';
+              _analysesEnCours = 1;
+            });
+            final form = FormData()
+              ..fields.add(MapEntry('seance_id', widget.seanceId))
+              ..fields.add(MapEntry('etudiant_attendu_id', id))
+              ..files.add(MapEntry('audio', MultipartFile.fromBytes(
+                audio, filename: 'segment.wav',
+                contentType: DioMediaType('audio', 'wav'),
+              )));
+            final brut = await ref.read(apiClientProvider)
+                .postMultipart('/api/reconnaissance/voix/segment', formData: form);
+            if (!_actif(version)) continue;
+            if (brut is! Map) throw StateError('Réponse invalide');
+            final resultat = Reconnaissance.fromJson(Map<String, dynamic>.from(brut));
+            if (resultat.seanceId != widget.seanceId ||
+                resultat.mode != AppelMode.voix ||
+                resultat.resultats.length > 1 ||
+                resultat.resultats.any((ligne) => ligne.etudiantId != id)) {
+              throw StateError('Réponse incompatible avec la vérification 1:1');
+            }
+            _derniersSeuils = resultat.seuils;
+            if (resultat.resultats.isNotEmpty) {
+              final ligne = resultat.resultats.single;
+              _derniersResultats[id] = ligne;
+              if (ligne.statut == PresenceStatus.present) {
+                statut = PresenceStatus.present;
+              }
+            }
+          }
+          ref.read(appelControllerProvider.notifier).marquer(id, statut);
+          setState(() => _tour++);
+        } catch (e) {
+          if (!_actif(version)) continue;
+          setState(() {
+            _pause = true;
+            _erreur = e is ApiException ? e.message :
+                'Appel interrompu. Vérifiez la voix française, le micro et le serveur, puis reprenez.';
+          });
+          await _arreterVoix();
+        } finally {
+          if (audio != null) audio.fillRange(0, audio.length, 0);
+          if (mounted) setState(() => _analysesEnCours = 0);
+        }
+      }
+      if (mounted && _capture && _idAttendu == null) _terminerCapture();
+    } finally {
+      _occupe = false;
+      if (!mounted) await _micro.dispose();
+    }
+  }
+
+  void _basculerPause() {
+    setState(() => _pause = !_pause);
+    if (_pause) {
+      _interrompre();
+    } else {
+      unawaited(_boucle());
     }
   }
 
   void _passer() {
-    if (_tour >= _etudiants.length) return;
-    final statuts = ref.read(appelControllerProvider).statuts;
-    final suivant = _progression.passer(
-      courant: _tour,
-      ids: _etudiants.map((e) => e.id).toList(growable: false),
-      dejaTranches: statuts.entries
-          .where(
-            (e) =>
-                e.value == PresenceStatus.present ||
-                e.value == PresenceStatus.absent,
-          )
-          .map((e) => e.key)
-          .toSet(),
-    );
-    setState(() => _tour = suivant);
+    if (_idAttendu == null) return;
+    _interrompre();
+    setState(() => _tour++);
+    if (_idAttendu == null) _terminerCapture();
   }
 
   void _revenir() {
-    if (_tour > 0) setState(() => _tour--);
+    if (_tour == 0) return;
+    _interrompre();
+    setState(() => _tour--);
   }
 
-  Future<void> _terminerCapture() async {
-    if (!_capture || _terminee) return;
-    setState(() {
-      _capture = false;
-      _pause = false;
-    });
-    try {
-      await _micro.stop();
-    } catch (_) {
-      // La fermeture du flux suffit si le plugin a déjà arrêté la capture.
-    }
-    await _flux?.cancel();
-    _flux = null;
-    _segmentateur.terminer();
+  void _terminerCapture() {
+    _interrompre();
     final controller = ref.read(appelControllerProvider.notifier);
     for (final etudiant in _etudiants) {
       if (ref.read(appelControllerProvider).statuts[etudiant.id] ==
           PresenceStatus.nonReconnu) {
-        // Un échec de reconnaissance vocale ne prouve pas une absence.
-        // Laisser le professeur trancher dans l’écran de vérification.
         controller.marquer(etudiant.id, PresenceStatus.aVerifier);
       }
     }
-    if (mounted) setState(() => _terminee = true);
-  }
-
-  Future<void> _analyser(
-    Uint8List audio,
-    String attenduCapture,
-    List<String> reconnusCapture,
-  ) async {
-    if (mounted) {
-      setState(() {
-        _analysesEnCours++;
-        _erreur = null;
-      });
-    }
-    try {
-      final form = FormData()
-        ..fields.add(MapEntry('seance_id', widget.seanceId))
-        ..fields.add(MapEntry('etudiant_attendu_id', attenduCapture))
-        ..fields.addAll(
-          reconnusCapture.map((id) => MapEntry('etudiants_reconnus', id)),
-        )
-        ..files.add(
-          MapEntry(
-            'audio',
-            MultipartFile.fromBytes(
-              audio,
-              filename: 'segment.wav',
-              contentType: DioMediaType('audio', 'wav'),
-            ),
-          ),
-        );
-      final reponse = await ref
-          .read(apiClientProvider)
-          .postMultipart('/api/reconnaissance/voix/segment', formData: form);
-      if (reponse is! Map) throw StateError('Réponse vocale invalide.');
-      final resultat = Reconnaissance.fromJson(
-        Map<String, dynamic>.from(reponse),
-      );
-      if (resultat.seanceId != widget.seanceId ||
-          resultat.mode != AppelMode.voix) {
-        throw StateError('Réponse vocale associée à une autre séance.');
-      }
-      if (mounted) {
-        setState(() {
-          _derniersSeuils = resultat.seuils;
-          for (final ligne in resultat.resultats) {
-            _derniersResultats[ligne.etudiantId] = ligne;
-          }
-        });
-      }
-      final controller = ref.read(appelControllerProvider.notifier);
-      var attenduReconnu = false;
-      for (final ligne in resultat.resultats) {
-        if (!_etudiants.any((e) => e.id == ligne.etudiantId)) continue;
-        if (ligne.statut == PresenceStatus.present) {
-          controller.marquer(ligne.etudiantId, PresenceStatus.present);
-          if (ligne.etudiantId == attenduCapture) attenduReconnu = true;
-        } else if (ligne.statut == PresenceStatus.aVerifier &&
-            ref.read(appelControllerProvider).statuts[ligne.etudiantId] !=
-                PresenceStatus.present) {
-          controller.marquer(ligne.etudiantId, PresenceStatus.aVerifier);
-        }
-      }
-      final attenduLigne = resultat.resultats
-          .where((ligne) => ligne.etudiantId == attenduCapture)
-          .firstOrNull;
-      final autrePresent = resultat.resultats
-          .where(
-            (ligne) =>
-                ligne.etudiantId != attenduCapture &&
-                ligne.statut == PresenceStatus.present,
-          )
-          .firstOrNull;
-      final retour = switch (attenduLigne?.statut) {
-        PresenceStatus.present => 'Voix reconnue.',
-        PresenceStatus.aVerifier =>
-          'Voix détectée, mais correspondance incertaine. Vérifiez cet étudiant.',
-        _ when autrePresent != null =>
-          'Ce segment correspond plutôt à ${_nomEtudiant(autrePresent.etudiantId)}. '
-              'L’étudiant attendu n’est pas confirmé ; réessayez si nécessaire.',
-        _ => 'Aucune correspondance vocale pour cet étudiant sur ce segment. '
-            'Réessayez : aucun statut absent n’est déduit de ce seul segment.',
-      };
-      if (mounted) {
-        setState(() => _retoursSegment[attenduCapture] = retour);
-      }
-      // Une réponse tardive ne déplace jamais un attendu différent de celui
-      // capturé avec ce segment. Un autre étudiant reconnu ne fait pas avancer.
-      final prochain = attenduReconnu
-          ? _progression.reponse(
-              courant: _tour,
-              attenduCapture: attenduCapture,
-              etudiantReconnu: attenduCapture,
-              ids: _etudiants.map((e) => e.id).toList(growable: false),
-            )
-          : null;
-      if (prochain != null && mounted) {
-        setState(
-          () => _tour = _progression.passer(
-            courant: _tour,
-            ids: _etudiants.map((e) => e.id).toList(growable: false),
-            dejaTranches: ref
-                .read(appelControllerProvider)
-                .statuts
-                .entries
-                .where(
-                  (e) =>
-                      e.value == PresenceStatus.present ||
-                      e.value == PresenceStatus.absent,
-                )
-                .map((e) => e.key)
-                .toSet(),
-          ),
-        );
-      }
-    } on ApiException catch (e) {
-      if (mounted) setState(() => _erreur = e.message);
-    } catch (_) {
-      if (mounted) {
-        setState(() => _erreur = 'Analyse impossible; aucun statut modifié.');
-      }
-    } finally {
-      audio.fillRange(0, audio.length, 0);
-      if (mounted) setState(() => _analysesEnCours--);
-    }
-  }
-
-  String _nomEtudiant(String id) {
-    for (final etudiant in _etudiants) {
-      if (etudiant.id == id) return '${etudiant.prenom} ${etudiant.nom}';
-    }
-    return 'un autre étudiant';
+    setState(() {
+      _capture = false;
+      _terminee = true;
+      _erreur = null;
+    });
   }
 
   Future<void> _valider() async {
@@ -349,8 +319,9 @@ class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
 
   @override
   void dispose() {
-    unawaited(_flux?.cancel() ?? Future<void>.value());
-    unawaited(_micro.cancel().whenComplete(_micro.dispose));
+    WidgetsBinding.instance.removeObserver(this);
+    if (_capture) _interrompre();
+    if (!_occupe) unawaited(_micro.dispose());
     super.dispose();
   }
 
@@ -374,9 +345,9 @@ class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
             const SizedBox(height: 16),
             if (!_capture && !_terminee)
               FilledButton.icon(
-                onPressed: _demarrer,
+                onPressed: _permission || etudiants.isEmpty ? null : _demarrer,
                 icon: const Icon(Icons.mic),
-                label: const Text('Démarrer l’appel'),
+                label: const Text('Démarrer l’appel automatique'),
               ),
             if (courant != null && !_terminee) ...[
               Card(
@@ -394,16 +365,7 @@ class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       const SizedBox(height: 8),
-                      const Text(
-                        'Appelez cet étudiant. L’appel vocal segmente automatiquement les réponses après un silence.',
-                      ),
-                      if (_retoursSegment.containsKey(courant.id)) ...[
-                        const SizedBox(height: 10),
-                        Text(
-                          _retoursSegment[courant.id]!,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      ],
+                      Text(_pause ? 'En pause · Reprendre pour répéter le nom' : _phase),
                     ],
                   ),
                 ),

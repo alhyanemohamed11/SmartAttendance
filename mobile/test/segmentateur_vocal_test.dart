@@ -12,6 +12,27 @@ Uint8List trame(int amplitude) {
 }
 
 void main() {
+  test('appel automatique : 400 ms de parole minimum par tour', () {
+    for (final duree in [19, 20, 30]) {
+      var nombre = 0;
+      final micro = SegmentateurVocal(
+        minimumTrames: 20,
+        contexteCapture: () => const ContexteSegmentVocal(
+          etudiantAttenduId: 'bilal', etudiantsDejaReconnus: [],
+        ),
+        onSegment: (_, contexte) {
+          expect(contexte.etudiantAttenduId, 'bilal');
+          nombre++;
+        },
+      );
+      for (var i = 0; i < duree; i++) {
+        micro.ajouter(trame(1200));
+      }
+      micro.terminer();
+      expect(nombre, duree >= 20 ? 1 : 0);
+    }
+  });
+
   test('produit un WAV mono 16 kHz après 1,5 s de parole et un silence', () {
     final segments = <(Uint8List, ContexteSegmentVocal)>[];
     final decoupeur = SegmentateurVocal(
