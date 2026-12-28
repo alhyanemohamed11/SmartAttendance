@@ -13,6 +13,13 @@ bool reponsePresence(String texte) {
   return const {'present', 'presente', 'presence'}.contains(mot);
 }
 
+bool reponseAbsence(String texte) {
+  final mot = texte.trim().toLowerCase()
+      .replaceAll(RegExp('[éèêë]'), 'e')
+      .replaceAll(RegExp(r'[.!,…\s]+$'), '');
+  return const {'absent', 'absente', 'absence'}.contains(mot);
+}
+
 class AppelVoixScreen extends ConsumerStatefulWidget {
   const AppelVoixScreen({super.key, required this.seanceId});
   final String seanceId;
@@ -57,10 +64,13 @@ class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
       if (!mounted) return;
       if (reponsePresence(texte)) {
         _marquer(id, PresenceStatus.present, texte: texte);
+      } else if (reponseAbsence(texte)) {
+        _marquer(id, PresenceStatus.absent, texte: texte);
+      } else if (texte.isEmpty) {
+        _marquer(id, PresenceStatus.absent, texte: 'aucune réponse');
       } else {
-        _message = texte.isEmpty
-            ? 'Aucune réponse. Réessayez ou choisissez manuellement.'
-            : '« $texte » — réponse à vérifier. Réessayez ou choisissez manuellement.';
+        _message =
+            '« $texte » — réponse à vérifier. Réessayez ou choisissez manuellement.';
       }
     } on PlatformException catch (e) {
       _message = e.message ?? 'Dictée indisponible. Utilisez les boutons manuels.';
@@ -107,7 +117,9 @@ class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
                     Text(actif.nomComplet, style: Theme.of(context).textTheme.headlineSmall),
                     Text(actif.matricule),
                     const SizedBox(height: 12),
-                    const Text('Appelez ce nom, puis touchez Écouter. Attendez le signal du micro avant la réponse.'),
+                    const Text(
+                      'Appelez ce nom, puis touchez Écouter : « Présent » marque présent, « Absent » ou aucune réponse marque absent.',
+                    ),
                     FilledButton.icon(
                       icon: const Icon(Icons.mic),
                       label: const Text('Écouter la réponse'),
@@ -135,10 +147,17 @@ class _AppelVoixScreenState extends ConsumerState<AppelVoixScreen> {
                   for (int i = _index - 1; i >= 0; i--)
                     ListTile(
                       title: Text('${i + 1}. ${liste[i].nomComplet}'),
-                      subtitle: Text(_textes.containsKey(liste[i].id)
-                          ? 'Présent · « ${_textes[liste[i].id]} »'
-                          : appel.statuts[liste[i].id] == PresenceStatus.present
-                              ? 'Présent · manuel' : 'Absent · manuel'),
+                      subtitle: Text(() {
+                        final estPresent =
+                            appel.statuts[liste[i].id] == PresenceStatus.present;
+                        final etiquette = estPresent ? 'Présent' : 'Absent';
+                        final detail = _textes[liste[i].id];
+                        if (detail == null) return '$etiquette · manuel';
+                        if (detail == 'aucune réponse') {
+                          return '$etiquette · aucune réponse (silence)';
+                        }
+                        return '$etiquette · « $detail »';
+                      }()),
                       trailing: IconButton(
                         tooltip: 'Corriger le statut',
                         icon: const Icon(Icons.swap_horiz),

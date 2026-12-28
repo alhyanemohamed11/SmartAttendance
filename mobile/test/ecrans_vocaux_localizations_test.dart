@@ -14,6 +14,15 @@ void main() {
     }
   });
 
+  test('accepte uniquement une réponse négative isolée pour absence', () {
+    for (final mot in ['absent', 'ABSENTE.', 'Absente !', 'absence', ' absent ']) {
+      expect(reponseAbsence(mot), isTrue, reason: mot);
+    }
+    for (final mot in ['', 'présent', 'pas absent', 'non absente', 'Bilal']) {
+      expect(reponseAbsence(mot), isFalse, reason: mot);
+    }
+  });
+
   testWidgets('sans liste, aucun micro ni validation', (tester) async {
     await tester.pumpWidget(const ProviderScope(
       child: MaterialApp(home: AppelVoixScreen(seanceId: 's-1')),
