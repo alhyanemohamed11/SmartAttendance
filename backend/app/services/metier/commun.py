@@ -13,6 +13,7 @@ from ...repositories.demo import nom_professeur
 from ...repositories.depot import Depot, Document, Lot
 from ...repositories.profils import CHAMPS_ETUDIANT, Profil  # noqa: F401 (réexport)
 from ...schemas.communs import Role
+from ..emails import EmailDesactive, EnvoiEmail
 from ..interfaces import Pagination
 
 T = TypeVar("T")
@@ -25,13 +26,14 @@ def _maintenant() -> datetime:
 
 @dataclass
 class Contexte:
-    """Ce dont les services ont besoin : données, comptes, fuseau, horloge."""
+    """Ce dont les services ont besoin : données, comptes, fuseau, horloge, emails."""
 
     depot: Depot
     comptes: Comptes
     fuseau: str = "Africa/Casablanca"
     parametres_defaut: dict[str, Any] = field(default_factory=dict)
     horloge: Callable[[], datetime] = _maintenant
+    emails: EnvoiEmail = field(default_factory=EmailDesactive)
 
     @property
     def tz(self) -> ZoneInfo:

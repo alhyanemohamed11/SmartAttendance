@@ -28,4 +28,9 @@ abstract class AuthRepository {
 
   /// ID token courant, `null` si personne n'est connecté.
   Future<String?> idToken({bool forceRefresh = false});
+
+  /// « Mot de passe oublié » : envoie un lien de réinitialisation à
+  /// [email]. Ne révèle pas si l'adresse possède un compte. Lève
+  /// `AuthException` (email invalide, réseau, trop de demandes).
+  Future<void> demanderReinitialisationMotDePasse(String email);
 }

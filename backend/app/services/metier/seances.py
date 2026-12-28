@@ -17,6 +17,7 @@ from ...schemas.seances import (
     ValiderRequest,
 )
 from ..interfaces import Pagination
+from .emails_etudiants import message_absence, message_seuil
 from .commun import (
     Contexte,
     conflit,
@@ -296,6 +297,10 @@ class SeancesMetier:
             seuil = self._seuil_absences()
             lot = Lot()
             notifications = 0
+            # Emails préparés ici, envoyés seulement après l'écriture réussie.
+            emails = []
+            profils = (dict(self.depot.lister("utilisateurs", role="etudiant"))
+                       if self.ctx.emails.actif and absents else {})
             for st in absents:
                 aid = f"{id}__{st.etudiant_id}"
                 lot.creer("absences", aid, {
@@ -310,6 +315,8 @@ class SeancesMetier:
                          f"{s.get('module_libelle', '')} · validée par {s.get('professeur_nom', '')}",
                          {"absence_id": aid, "seance_id": id})
                 notifications += 1
+                if st.etudiant_id in profils:
+                    emails.append(message_absence(self.ctx, st.etudiant_id, profils[st.etudiant_id], s))
                 # Rappel quand l'étudiant atteint le seuil d'absences du module.
                 deja = sum(1 for _, a in self.depot.lister("absences", champs=["module_id", "statut"],
                                                            etudiant_id=st.etudiant_id)
@@ -318,6 +325,8 @@ class SeancesMetier:
                     notifier(self.ctx, lot, st.etudiant_id, "rappel", "Seuil d'absences atteint",
                              f"{s.get('module_libelle', '')} · {seuil} absences", {"seance_id": id})
                     notifications += 1
+                    if st.etudiant_id in profils:
+                        emails.append(message_seuil(self.ctx, st.etudiant_id, profils[st.etudiant_id], s, seuil))
             maj = {
                 "statut": SeanceStatut.validee.value, "mode": requete.mode.value, "presents": presents,
                 "effectif": len(inscrits),
@@ -333,5 +342,7 @@ class SeancesMetier:
             except DocumentExistant:
                 raise conflit("seance_deja_validee", "L'appel de cette séance est déjà validé.")
         s.update(maj)
+        # Appel enregistré : les emails partent en arrière-plan (un échec n'annule rien).
+        self.ctx.emails.envoyer([m for m in emails if m is not None])
         return ValiderOut(seance=seance_out(id, s), presents=presents, absents=len(absents),
                           absences_creees=len(absents), notifications_envoyees=notifications)

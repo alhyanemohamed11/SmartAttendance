@@ -12,6 +12,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/zellige.dart';
 import '../application/auth_controller.dart';
 import '../data/auth_exception.dart';
+import 'mot_de_passe_oublie_sheet.dart';
 import 'server_config_screen.dart'; // NOUVEAU
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -295,11 +296,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
-                        onPressed: () => showToast(
-                          context,
-                          'Contactez l\u2019administration pour réinitialiser votre mot de passe.',
-                          icon: Icons.mail_outline_rounded,
-                        ),
+                        onPressed: _loading
+                            ? null
+                            : () => ouvrirMotDePasseOublie(
+                                context,
+                                _email.text,
+                              ),
                         child: const Text('Mot de passe oublié ?'),
                       ),
                     ),

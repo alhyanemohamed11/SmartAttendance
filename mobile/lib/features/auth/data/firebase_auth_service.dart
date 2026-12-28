@@ -84,6 +84,50 @@ class FirebaseAuthService {
   /// Déconnexion Firebase.
   Future<void> signOut() => _firebaseAuth.signOut();
 
+  /// Demande à Firebase d'envoyer un lien de réinitialisation du mot de
+  /// passe à [email] (lien sécurisé, à usage unique, page hébergée par
+  /// Firebase). L'email est rédigé en français.
+  ///
+  /// Un email sans compte ne lève pas d'erreur : on ne révèle jamais si
+  /// une adresse possède un compte.
+  Future<void> sendPasswordReset(String email) async {
+    try {
+      await _firebaseAuth.setLanguageCode('fr');
+      await _firebaseAuth.sendPasswordResetEmail(email: email.trim());
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'user-not-found') return;
+      throw mapResetError(e);
+    }
+  }
+
+  /// Erreurs de [sendPasswordReset] (messages adaptés à l'envoi du lien).
+  @visibleForTesting
+  static AuthException mapResetError(FirebaseAuthException e) {
+    switch (e.code) {
+      case 'invalid-email':
+      case 'missing-email':
+        return const AuthException(
+          'Adresse email invalide.',
+          code: 'email_invalide',
+        );
+      case 'too-many-requests':
+        return const AuthException(
+          'Trop de demandes. Réessayez dans quelques minutes.',
+          code: 'trop_de_tentatives',
+        );
+      case 'network-request-failed':
+        return const AuthException(
+          'Pas de connexion. Vérifiez votre réseau.',
+          code: 'reseau_indisponible',
+        );
+      default:
+        return const AuthException(
+          'Envoi impossible pour le moment. Réessayez.',
+          code: 'envoi_impossible',
+        );
+    }
+  }
+
   /// Traduit une [FirebaseAuthException] en [AuthException].
   ///
   /// « Compte inexistant » et « mauvais mot de passe » donnent le même
