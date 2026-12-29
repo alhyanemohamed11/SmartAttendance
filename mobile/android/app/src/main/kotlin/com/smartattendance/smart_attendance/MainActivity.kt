@@ -24,8 +24,9 @@ class MainActivity : FlutterActivity() {
                             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-FR")
-                            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-                            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "fr-FR")
+                            putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
+                            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
                             putExtra(RecognizerIntent.EXTRA_PROMPT, "Réponse de l’étudiant")
                         }
                         pending = result
@@ -51,9 +52,15 @@ class MainActivity : FlutterActivity() {
         }
         val callback = pending
         pending = null
-        val words = if (resultCode == Activity.RESULT_OK)
-            data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-        else null
+        val words = if (resultCode == Activity.RESULT_OK) {
+            val candidates = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS).orEmpty()
+            candidates.firstOrNull { candidate ->
+                val normalized = candidate.trim().lowercase()
+                    .replace(Regex("[éèêë]"), "e")
+                    .replace(Regex("[.!,…\\s]+$"), "")
+                normalized in setOf("present", "presente", "presence", "absent", "absente", "absence")
+            } ?: candidates.firstOrNull()
+        } else null
         callback?.success(words)
     }
 }

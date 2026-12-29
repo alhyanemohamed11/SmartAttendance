@@ -214,7 +214,10 @@ class BrouillonAppel {
 
   Map<String, dynamic> toJson() => {
     'mode': mode.api,
-    'statuts': [for (final s in statuts) s.toJson()],
+    'statuts': [
+      for (final s in statuts)
+        {'etudiant_id': s.etudiantId, 'statut': s.statut.api},
+    ],
   };
 }
 

@@ -82,11 +82,13 @@ class ProfHistoriqueScreen extends ConsumerWidget {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  '${list.length} appels validés',
+                                  '${list.length} appel${list.length > 1 ? 's' : ''} validé${list.length > 1 ? 's' : ''}',
                                   style: AppText.display(
                                     21,
                                     color: Colors.white,
                                   ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                                 const SizedBox(height: 10),
                                 Container(
@@ -107,12 +109,16 @@ class ProfHistoriqueScreen extends ConsumerWidget {
                                         color: AppColors.saffron,
                                       ),
                                       const SizedBox(width: 6),
-                                      Text(
-                                        '$visage par reconnaissance faciale',
-                                        style: AppText.body(
-                                          12,
-                                          weight: FontWeight.w700,
-                                          color: Colors.white,
+                                      Flexible(
+                                        child: Text(
+                                          '$visage par reconnaissance faciale',
+                                          style: AppText.body(
+                                            12,
+                                            weight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
                                     ],
