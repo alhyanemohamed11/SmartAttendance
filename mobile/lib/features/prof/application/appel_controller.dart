@@ -207,6 +207,19 @@ class AppelController extends Notifier<AppelState> {
     );
   }
 
+  /// Remet tous les étudiants à `nonReconnu` pour recommencer l'appel vocal.
+  void reinitialiserAppelVoix() {
+    _brouillonVoix = true;
+    state = state.copyWith(
+      mode: AppelMode.voix,
+      statuts: {
+        for (final etudiant in etudiants)
+          etudiant.id: PresenceStatus.nonReconnu,
+      },
+      matches: const [],
+    );
+  }
+
   /// Cumule les réponses successives, en gardant les constats antérieurs.
   void fusionnerResultatsVoix(Reconnaissance resultat) {
     if (resultat.mode != AppelMode.voix ||

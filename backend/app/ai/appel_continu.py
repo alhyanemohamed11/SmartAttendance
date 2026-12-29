@@ -20,7 +20,7 @@ def normaliser(s):
 
 def analyser(texte, attendu, suivant=""):
     """Un segment contient au plus un nom complet puis une réponse."""
-    from rapidfuzz.fuzz import token_sort_ratio
+    from rapidfuzz.fuzz import ratio, token_sort_ratio
     vide = {"nom": "", "reponse": ""}
     if "?" in texte or not attendu.strip():
         return vide
@@ -35,13 +35,23 @@ def analyser(texte, attendu, suivant=""):
     if not mots:
         return {"nom": "", "reponse": rep}
     nom = " ".join(mots)
+    nom_compact = "".join(mots)
     def score(cible):
         cible = normaliser(cible)
-        if not cible or len(cible.split()) != len(mots):
+        cible_mots = cible.split()
+        if not cible_mots:
             return 0
-        return token_sort_ratio(nom, cible)
+        # Exige au moins 2 mots quand le nom cible en comporte plusieurs
+        # (évite qu'un prénom seul ne déclenche un faux positif), tout en
+        # tolérant une coupure d'espace ("Al Hayane" vs "alhayane").
+        if len(cible_mots) >= 2 and len(mots) < 2:
+            return 0
+        if abs(len(cible_mots) - len(mots)) > 1:
+            return 0
+        cible_compact = "".join(cible_mots)
+        return max(token_sort_ratio(nom, cible), ratio(nom_compact, cible_compact))
     a, b = score(attendu), score(suivant)
-    if max(a, b) < 87 or abs(a - b) < 8:
+    if max(a, b) < 74 or abs(a - b) < 8:
         return vide
     return {"nom": "actuel" if a > b else "suivant", "reponse": rep}
 
@@ -49,8 +59,8 @@ def analyser(texte, attendu, suivant=""):
 @lru_cache(maxsize=1)
 def modele():
     from faster_whisper import WhisperModel
-    return WhisperModel(os.getenv("APPEL_MODELE", "small"), device="cpu",
-                        compute_type="int8", cpu_threads=4)
+    return WhisperModel(os.getenv("APPEL_MODELE", "base"), device="cpu",
+                        compute_type="int8", cpu_threads=os.cpu_count() or 4)
 
 
 def pcm(wav):
@@ -74,7 +84,9 @@ def traiter(wav, attendu, suivant):
     if not _lock.acquire(timeout=5):
         raise ApiError(503, "dictee_occupee", "Transcription occupée.")
     try:
-        segments, _ = modele().transcribe(audio, language="fr", beam_size=3,
+        prompt = ", ".join(p for p in (attendu.strip(), suivant.strip(), "présent", "présente", "absent", "absente") if p)
+        segments, _ = modele().transcribe(audio, language="fr", beam_size=1,
+            initial_prompt=prompt, without_timestamps=True,
             condition_on_previous_text=False, vad_filter=False, temperature=0.0)
         texte = " ".join(s.text.strip() for s in segments if s.no_speech_prob < 0.65).strip()
         return {"texte": texte, **analyser(texte, attendu, suivant)}
