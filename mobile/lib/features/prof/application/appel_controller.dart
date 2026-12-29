@@ -81,6 +81,7 @@ class AppelController extends Notifier<AppelState> {
   AppelState build() => const AppelState();
 
   List<Etudiant> etudiants = [];
+  bool _brouillonVoix = false;
 
   ValiderResultat? resultat;
 
@@ -92,6 +93,7 @@ class AppelController extends Notifier<AppelState> {
       throw StateError('Séance déjà validée.');
     }
 
+    _brouillonVoix = data.mode == AppelMode.voix;
     etudiants =
         data.etudiants.map((e) => e.etudiant).toList();
 
@@ -190,6 +192,11 @@ class AppelController extends Notifier<AppelState> {
 
   /// Prépare le mode vocal sans convertir les étudiants non entendus en absents.
   void preparerAppelVoix() {
+    if (_brouillonVoix) {
+      state = state.copyWith(mode: AppelMode.voix, matches: const []);
+      return;
+    }
+    _brouillonVoix = true;
     state = state.copyWith(
       mode: AppelMode.voix,
       statuts: {
