@@ -8,7 +8,8 @@ Ce module délègue les traitements :
 
 from ..errors import ApiError
 from ..repositories.profils import Profil
-from ..schemas.ia import EnrolementOut, ReconnaissanceOut
+from ..schemas.ia import (EnrolementOut, ReconnaissanceOut,
+                          ReconnaissanceSegmentOut)
 from ..services.interfaces import Fichier
 
 from .service_visage import ServiceVisage
@@ -73,6 +74,9 @@ class ServiceIA:
             audios,
         )
 
+    def revoquer_voix(self, demandeur: Profil, etudiant_id: str) -> None:
+        return self.service_voix.revoquer_voix(demandeur, etudiant_id)
+
     def reconnaitre_voix(
         self,
         demandeur: Profil,
@@ -84,6 +88,14 @@ class ServiceIA:
             demandeur,
             seance_id,
             audios,
+        )
+
+    def reconnaitre_segment_voix(
+        self, demandeur: Profil, seance_id: str, etudiant_attendu_id: str,
+        etudiants_reconnus: list[str], audio: Fichier,
+    ) -> ReconnaissanceSegmentOut:
+        return self.service_voix.reconnaitre_segment_voix(
+            demandeur, seance_id, etudiant_attendu_id, etudiants_reconnus, audio,
         )
 
     def reconnaitre_combinee(

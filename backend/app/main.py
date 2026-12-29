@@ -114,8 +114,10 @@ def create_app(
             # qu'ils ne sont pas implémentés (CONTRAT_IA.md §10 et §22).
             from .ai.service import ServiceIA
             from .ai.service_visage import ServiceVisage
+            from .ai.service_voix import ServiceVoix
 
-            services.ia = ServiceIA(ServiceVisage(contexte))
+            services.ia = ServiceIA(ServiceVisage(contexte),
+                                    service_voix=ServiceVoix(contexte))
     app.state.services = services
 
     if settings.cors_origins:

@@ -372,6 +372,10 @@ class IAService(Protocol):
         audios: list[Fichier],
     ) -> EnrolementOut: ...
 
+    def revoquer_voix(
+        self, demandeur: Profil, etudiant_id: str
+    ) -> None: ...
+
     # Reconnaissance faciale : vidéo de la salle.
     def reconnaitre(
         self,

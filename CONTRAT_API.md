@@ -257,8 +257,10 @@ Filtres :
 |---|---|---|---|
 | POST | /api/enrolement/visage | A | EnrolementOut |
 | POST | /api/enrolement/voix | A | EnrolementOut |
+| DELETE | /api/enrolement/voix/{etudiant_id} | A | 204, empreinte supprimée |
 | POST | /api/reconnaissance | P | ReconnaissanceOut |
 | POST | /api/reconnaissance/voix | P | ReconnaissanceOut |
+| POST | /api/reconnaissance/voix/segment | P | ReconnaissanceSegmentOut |
 | POST | /api/reconnaissance/combinee | P | ReconnaissanceOut |
 
 ## 4. Schémas JSON
@@ -834,6 +836,9 @@ Formats :
 
 Taille maximale : 10 Mo par fichier.
 
+Révocation : `DELETE /api/enrolement/voix/{etudiant_id}` (rôle A).
+Supprime l'empreinte de `empreintes_voix` et retourne HTTP 204.
+
 ### 5.3 EnrolementOut
 
 ```json
@@ -913,6 +918,42 @@ Rôle : P.
 | audios | Fichiers | 1 à 10 |
 
 Métrique : similarite_cosinus.
+
+### 5.6.1 Segment vocal continu
+
+POST /api/reconnaissance/voix/segment
+
+Rôle : P, uniquement le professeur propriétaire de la séance.
+
+| Champ multipart | Type | Contrainte |
+|---|---|---|
+| seance_id | Texte | Obligatoire |
+| etudiant_attendu_id | Texte | Étudiant de la séance |
+| etudiants_reconnus | Textes répétés | IDs déjà reconnus, tous du groupe |
+| audio | Fichier | Un WAV mono PCM 16 kHz, 10 Mo maximum |
+
+Durée audio maximale : 30 secondes. La parole utile doit durer au moins
+1,5 seconde. Un segment sans parole exploitable renvoie `resultats: []` et
+ne modifie aucun statut. Le serveur compare d'abord l'étudiant attendu,
+puis les étudiants du groupe qui ne figurent pas dans `etudiants_reconnus`.
+La réponse ne contient que les correspondances présentes ou à vérifier.
+Une ambiguïté renvoie les candidats concernés avec `a_verifier`.
+
+Exemple de réponse sans correspondance :
+
+```json
+{
+  "seance_id": "s2",
+  "mode": "voix",
+  "metrique": "similarite_cosinus",
+  "seuils": {"present": 0.75, "verifier": 0.55},
+  "resultats": []
+}
+```
+
+Cette route est sans écriture : elle ne sauvegarde pas l'audio, le brouillon
+ou une absence. Seul `POST /api/absences/valider` enregistre les absences,
+après confirmation du professeur.
 
 ### 5.7 Reconnaissance combinée
 
