@@ -181,6 +181,35 @@ class _EnrolementListScreenState extends ConsumerState<EnrolementListScreen> {
                                   ],
                                 ),
                               ),
+                              Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Tooltip(
+                                    message: 'Enrôler la voix',
+                                    child: TextButton.icon(
+                                      icon: Icon(
+                                        Icons.mic,
+                                        color: e.enroleVoix
+                                            ? AppColors.palm
+                                            : AppColors.majorelle,
+                                      ),
+                                      label: const Text('Voix'),
+                                      onPressed: () => context.push(
+                                        '/admin/enrolement-voix/${e.id}',
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    e.enroleVoix ? 'Enrôlée' : 'À enrôler',
+                                    style: AppText.body(
+                                      11,
+                                      color: e.enroleVoix
+                                          ? AppColors.palm
+                                          : AppColors.inkSoft,
+                                    ),
+                                  ),
+                                ],
+                              ),
                               if (enroles.contains(e.id))
                                 const StatusChip(
                                   label: 'Enrôlé',

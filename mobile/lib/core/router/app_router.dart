@@ -1,3 +1,4 @@
+import '../../features/admin/presentation/enrolement_voix_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -178,6 +179,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/admin/enrolement/:id',
         builder: (context, state) =>
             EnrolementScreen(etudiantId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/admin/enrolement-voix/:id',
+        builder: (context, state) =>
+            EnrolementVoixScreen(etudiantId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/admin/reclamations/:id',

@@ -5,7 +5,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Capture des photos pour SmartAttendance.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Microphone pour la prise de présence.</string>
+	<string>Enregistrement vocal pour la prise de présence et l’enrôlement avec consentement.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

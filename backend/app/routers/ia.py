@@ -478,16 +478,3 @@ async def reconnaitre_combinee(
         fichier_video,
         fichiers_audio,
     )
-
-
-
-@router.post("/appel-continu/transcrire")
-async def transcrire_appel(prof: Prof, audio: UploadFile = File(...),
-                           attendu: str = Form(..., max_length=200),
-                           suivant: str = Form("", max_length=200)):
-    """Aide à la saisie uniquement. La validation garde ses contrôles habituels."""
-    from ..ai.appel_continu import traiter
-    contenu = await audio.read(960045)
-    if len(contenu) > 960044:
-        raise ApiError(413, "audio_trop_long", "Segment limité à 30 secondes.")
-    return await run_in_threadpool(traiter, contenu, attendu, suivant)

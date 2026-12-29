@@ -174,32 +174,100 @@ class ServiceVoix:
                 len(reconnus) != len(etudiants_reconnus)):
             raise _invalide("Les étudiants doivent appartenir au groupe de la séance.")
 
-        # Un seul profil vocal est consulté, même si la voix ne correspond pas.
-        uid = etudiant_attendu_id
+        # Aucun étudiant déjà reconnu ne peut être attribué à nouveau.
+        candidats = [etudiant_attendu_id] + [
+            uid for uid in ids
+            if uid != etudiant_attendu_id and uid not in reconnus
+        ]
+        try:
+            observation = _embedding(audio)
+        except voix.AudioInvalide:
+            # Silence, bruit ou parole trop courte : aucune proposition et aucun
+            # changement de statut côté client.
+            p = ParametresMetier(self.ctx).valeurs()
+            return ReconnaissanceSegmentOut(
+                seance_id=seance_id,
+                seuils={"present": p.voix_seuil_present,
+                        "verifier": p.voix_seuil_verifier},
+                resultats=[],
+            )
+
+        references = {}
+        for uid in candidats:
+            doc = self.ctx.depot.lire("empreintes_voix", uid, champs=["embedding"])
+            if doc and doc.get("embedding"):
+                references[uid] = doc["embedding"]
+
         p = ParametresMetier(self.ctx).valeurs()
         present, verifier = p.voix_seuil_present, p.voix_seuil_verifier
-        resultat = ResultatReconnaissance(
-            etudiant_id=uid, statut=voix.StatutIA.a_verifier, score=None,
-        )
-        doc = self.ctx.depot.lire("empreintes_voix", uid, champs=["embedding"])
-        if doc and doc.get("embedding"):
-            try:
-                # Seuil expérimental réservé aux réponses courtes de cet appel.
-                observation = voix.extraire_embedding(audio.contenu, minimum_s=0.4)
-            except voix.AudioInvalide:
-                pass
-            except (ImportError, OSError, RuntimeError) as exc:
-                raise _indisponible() from exc
+        # Comparer d'abord l'attendu. Si ce n'est pas une correspondance nette,
+        # sonder les autres étudiants encore admissibles.
+        attendu = voix.comparer_voix(
+            [observation], [etudiant_attendu_id], references, present, verifier,
+        )[0]
+        autres_ids = [uid for uid in candidats if uid != etudiant_attendu_id]
+        autres = voix.comparer_voix(
+            [observation], autres_ids, references, present, verifier,
+        ) if autres_ids else []
+        autres_valides = [r for r in autres
+                          if r.score is not None and r.score >= verifier]
+        meilleur_autre = max(autres_valides, key=lambda r: r.score or 0, default=None)
+
+        if attendu.statut is voix.StatutIA.present:
+            if (meilleur_autre is not None and attendu.score is not None and
+                    abs(attendu.score - meilleur_autre.score) <= voix.MARGE_AMBIGUITE):
+                reconnues = [
+                    ResultatReconnaissance(etudiant_id=attendu.etudiant_id,
+                                           statut=voix.StatutIA.a_verifier,
+                                           score=attendu.score),
+                    ResultatReconnaissance(etudiant_id=meilleur_autre.etudiant_id,
+                                           statut=voix.StatutIA.a_verifier,
+                                           score=meilleur_autre.score),
+                ]
+            elif (meilleur_autre is not None and
+                  meilleur_autre.statut is voix.StatutIA.present and
+                  meilleur_autre.score is not None and attendu.score is not None and
+                  meilleur_autre.score > attendu.score + voix.MARGE_AMBIGUITE):
+                # Un autre étudiant a répondu nettement : l'attendu reste en attente.
+                reconnues = [ResultatReconnaissance(
+                    etudiant_id=meilleur_autre.etudiant_id,
+                    statut=voix.StatutIA.present,
+                    score=meilleur_autre.score,
+                )]
             else:
-                match = voix.comparer_voix(
-                    [observation], [uid], {uid: doc["embedding"]}, present, verifier,
-                )[0]
-                resultat.score = match.score
-                if match.statut is voix.StatutIA.present:
-                    resultat.statut = voix.StatutIA.present
+                reconnues = [ResultatReconnaissance(
+                    etudiant_id=attendu.etudiant_id,
+                    statut=voix.StatutIA.present,
+                    score=attendu.score,
+                )]
+        elif attendu.statut is voix.StatutIA.a_verifier:
+            reconnues = [ResultatReconnaissance(
+                etudiant_id=attendu.etudiant_id,
+                statut=voix.StatutIA.a_verifier,
+                score=attendu.score,
+            )]
+            if (meilleur_autre is not None and meilleur_autre.score is not None and
+                    attendu.score is not None and
+                    abs(attendu.score - meilleur_autre.score) <= voix.MARGE_AMBIGUITE):
+                reconnues.append(ResultatReconnaissance(
+                    etudiant_id=meilleur_autre.etudiant_id,
+                    statut=voix.StatutIA.a_verifier,
+                    score=meilleur_autre.score,
+                ))
+            elif (meilleur_autre is not None and
+                  meilleur_autre.statut is voix.StatutIA.present):
+                reconnues.append(ResultatReconnaissance(
+                    etudiant_id=meilleur_autre.etudiant_id,
+                    statut=voix.StatutIA.present,
+                    score=meilleur_autre.score,
+                ))
+        else:
+            reconnues = [ResultatReconnaissance(
+                etudiant_id=r.etudiant_id, statut=r.statut, score=r.score,
+            ) for r in autres if r.statut is not voix.StatutIA.non_reconnu]
 
         return ReconnaissanceSegmentOut(
             seance_id=seance_id,
             seuils={"present": present, "verifier": verifier},
-            resultats=[resultat],
+            resultats=reconnues,
         )

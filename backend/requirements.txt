@@ -6,7 +6,3 @@ pydantic-settings>=2.3,<3
 firebase-admin>=6.5,<8
 python-multipart>=0.0.9
 tzdata>=2024.1  # fuseau Africa/Casablanca sous Windows
-
-# Appel vocal continu (transcription et comparaison des noms)
-faster-whisper>=1.1,<2
-rapidfuzz>=3.9,<4
